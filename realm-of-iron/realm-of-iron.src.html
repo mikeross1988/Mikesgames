@@ -9527,7 +9527,7 @@
     if (canvas.height !== bh) canvas.height = bh;
     const portrait = cssH > cssW;
     const narrow = cssW < 860;
-    const split = !!(touchUI || narrow || Math.abs(cssW / cssH - W / H) > 0.14);
+    const split = !!(touchUI || narrow || wideDesk || Math.abs(cssW / cssH - W / H) > 0.14);
     L = L || {};
     L.dpr = dpr;
     L.cssW = cssW;
@@ -11761,16 +11761,25 @@
     labels.push(['howto', 'How to Play']);
     labels.push(['settings', 'Settings']);
     labels.push(['credits', 'Credits']);
-    const gap = Math.round(bh * 0.22);
-    const blockH = labels.length * bh + (labels.length - 1) * gap;
+    var bhUse = bh;
+    var gap = Math.round(bhUse * 0.22);
+    var blockH = labels.length * bhUse + (labels.length - 1) * gap;
+    if (blockH > h - 24) {
+      var nLab = labels.length;
+      var fit = Math.max(120, h - 24);
+      bhUse = Math.max(32, Math.floor(fit / (nLab + (nLab - 1) * 0.22)));
+      gap = Math.max(2, Math.round(bhUse * 0.18));
+      blockH = nLab * bhUse + (nLab - 1) * gap;
+    }
     let by = L && L.portrait
       ? h - blockH - 20
-      : Math.max((h - blockH) / 2 + 10, titleY + 80);
-    if (by + blockH > h - 12) by = h - 12 - blockH;
+      : Math.max((h - blockH) / 2 + 10, Math.min(titleY + 80, h - 12 - blockH));
+    if (by < 8) by = 8;
+    if (by + blockH > h - 12) by = Math.max(4, h - 12 - blockH);
     labels.forEach(function (row) {
-      addBtn(row[0], colX, by, bw, bh, row[1]);
-      drawButton(c, buttons[buttons.length - 1], { fontSize: L && L.touchUI ? 20 : 18, active: row[0] === 'continue' });
-      by += bh + gap;
+      addBtn(row[0], colX, by, bw, bhUse, row[1]);
+      drawButton(c, buttons[buttons.length - 1], { fontSize: (L && L.touchUI) ? (bhUse < 44 ? 15 : 20) : 18, active: row[0] === 'continue' });
+      by += bhUse + gap;
     });
 
   }
@@ -26339,9 +26348,9 @@
     VLAY2.view = { x: 0, y: 88, w: 624, h: 860 };
     VLAY2.spots = {
       chapel: [100, 238], blacksmith: [280, 236], school: [470, 242],
-      townhall: [448, 500], barracks: [520, 385],
-      healerhut: [90, 620], musichall: [200, 700], beastyard: [500, 700],
-      mine: [48, 748], farm: [200, 910], store: [500, 785], mill: [545, 850],
+      townhall: [400, 555], barracks: [540, 360],
+      healerhut: [90, 620], musichall: [200, 700], beastyard: [545, 675],
+      mine: [48, 748], farm: [200, 910], store: [400, 780], mill: [580, 890],
       houses: [160, 400], walls: [312, 880], square: [300, 545],
       siegeyard: [535, 555]
     };
@@ -28890,17 +28899,25 @@
       setVillagerDest = function (v, x, y) {
         try {
           var spots = (typeof VILLAGE_SPOTS !== 'undefined' && VILLAGE_SPOTS) || {};
-          // Job-specific workplaces stay near their building, but store/beast get capped & spread.
-          var job = v && v.job;
-          var workplace = job && spots[job];
-          if (v190NearHub(x, y, spots.store, 130) || v190NearHub(x, y, spots.beastyard, 110)) {
-            var p = v190ParkPoint(v);
-            x = p.x; y = p.y;
-          } else if (workplace && v190NearHub(x, y, workplace, 70) && job !== 'store' && job !== 'beastyard') {
-            var slot = ((v && v.id) || 0) % 8;
-            var ang = slot * 0.8;
-            x = workplace.x + Math.cos(ang) * (20 + slot * 4);
-            y = workplace.y + Math.sin(ang) * (16 + slot * 3);
+          var nearStore = v190NearHub(x, y, spots.store, 70);
+          var nearBeast = v190NearHub(x, y, spots.beastyard, 70);
+          if (nearStore || nearBeast) {
+            var hub = nearStore ? spots.store : spots.beastyard;
+            var crowd = 0, list = (state && state.villagers) || [];
+            for (var ci = 0; ci < list.length; ci++) {
+              var u = list[ci];
+              if (u && v190NearHub(u.x, u.y, hub, 70)) crowd++;
+            }
+            var id = (v && v.id) || 0;
+            var ang = (id * 2.399963) % (Math.PI * 2);
+            var r = 18 + (id % 5) * 5;
+            if (crowd >= 8) {
+              var p = v190ParkPoint(v);
+              x = p.x; y = p.y;
+            } else {
+              x = hub.x + Math.cos(ang) * r;
+              y = hub.y + Math.sin(ang) * r * 0.72;
+            }
           }
         } catch (eD) {}
         return _svd190(v, x, y);
@@ -28910,19 +28927,24 @@
     function v190ScatterVillagers() {
       try {
         if (!state || !state.villagers) return;
-        var list = state.villagers;
-        for (var i = 0; i < list.length; i++) {
-          var v = list[i];
-          if (!v) continue;
+        var spots = (typeof VILLAGE_SPOTS !== 'undefined' && VILLAGE_SPOTS) || {};
+        var all = state.villagers;
+        var list = [];
+        for (var i = 0; i < all.length; i++) {
+          var v = all[i];
+          if (v && (v190NearHub(v.x, v.y, spots.store, 90) || v190NearHub(v.x, v.y, spots.beastyard, 90))) list.push(v);
+        }
+        if (list.length < 8) return;
+        for (i = 0; i < list.length; i++) {
+          v = list[i];
           var p = v190ParkPoint(v);
           if (typeof setVillagerDest === 'function') setVillagerDest(v, p.x, p.y);
-          // If they're already piled, teleport lightly toward the park so tests don't wait forever
-          if (v.x != null && Math.hypot((v.x || 0) - p.x, (v.y || 0) - p.y) > 160) {
+          if (v.x != null && Math.hypot((v.x || 0) - p.x, (v.y || 0) - p.y) > 80) {
             v.x = p.x + ((i % 3) - 1) * 6;
             v.y = p.y + ((i % 2) ? 4 : -4);
           }
         }
-        // Pairwise separation
+        // Pairwise separation of the knotted group only
         for (i = 0; i < list.length; i++) {
           for (var j = i + 1; j < list.length; j++) {
             var a = list[i], b = list[j];
@@ -28940,15 +28962,12 @@
       } catch (eU) {}
     }
 
-    setTimeout(v190ScatterVillagers, 200);
-    setTimeout(v190ScatterVillagers, 900);
-    setTimeout(v190ScatterVillagers, 2000);
-
     try {
       if (typeof loadGame === 'function') {
         var _lg190 = loadGame;
         loadGame = function () {
           var rr = _lg190.apply(this, arguments);
+          try { v190ScatterVillagers(); } catch (eS0) {}
           setTimeout(v190ScatterVillagers, 280);
           return rr;
         };
@@ -28964,13 +28983,15 @@
         if (!box) return box;
         var sw = box.sw, sh = box.sh;
         if (box.land && sw >= 1100 && sh >= 650) {
-          var top = 70, bot = 132;
+          var top = 70, bot = 168;
           var side = Math.round(Math.min(220, Math.max(168, sw * 0.18)));
           var availH = Math.max(64, sh - top - bot - 6);
           var availW = Math.max(80, sw - 20 - side);
           var cols = box.cols || 6, rows = box.rows || 8;
           try { if (typeof FB_COLS === 'number') cols = FB_COLS; if (typeof FB_ROWS === 'number') rows = FB_ROWS; } catch (eC) {}
           var cell = Math.max(16, Math.floor(Math.min(availW / cols, availH / rows)));
+          var maxH = Math.floor(sh * 0.60);
+          if (cell * rows > maxH) cell = Math.max(16, Math.floor(maxH / rows));
           var bw = cell * cols, bh = cell * rows;
           var y = Math.max(top, Math.round(top + (availH - bh) / 2));
           var packW = bw + side + 8;
@@ -29009,19 +29030,14 @@
           var sw = (typeof uiW === 'function') ? uiW() : ((box && box.sw) || 1366);
           var sh = (typeof uiH === 'function') ? uiH() : ((box && box.sh) || 768);
           var win = fb.result && fb.result.win;
-          var land = !!(box && box.land);
-          var pw, ph, px, py;
-          if (land && box && box.sideX != null) {
-            pw = Math.max(150, (box.side || 176) - 10);
-            ph = 210;
-            px = box.sideX + 2;
-            py = Math.max(box.y || 70, Math.min(sh - ph - 16, Math.round((sh - ph) / 2)));
-          } else {
-            pw = Math.min(420, sw - 24);
-            ph = 168;
-            px = Math.round((sw - pw) / 2);
-            py = Math.max(8, Math.min((box ? box.y + box.h + 8 : sh - ph - 16), sh - ph - 12));
+          var pw = Math.min(440, sw - 24), ph = 150;
+          var px = Math.round((sw - pw) / 2);
+          var py = sh - ph - 12;
+          if (box && box.y != null && box.h && box.y + box.h + 8 + ph <= sh - 8) {
+            py = box.y + box.h + 8;
           }
+          if (py + ph > sh - 6) py = sh - ph - 6;
+          if (py < 8) py = 8;
           if (typeof drawWoodPanel === 'function') drawWoodPanel(c, px, py, pw, ph, 10);
           else { c.fillStyle = '#f3e6c4'; c.fillRect(px, py, pw, ph); }
           c.fillStyle = '#5c3a12';
@@ -29044,6 +29060,12 @@
             addBtn('skirm-continue', px + 12, by, pw - 24, bh, 'Continue');
             if (typeof drawButton === 'function') drawButton(c, buttons[buttons.length - 1], { fontSize: 16, active: true });
           }
+          // Cover the leftover campaign "Continue" drawn in the side column (hit target already removed).
+          if (box && box.land && box.sideX != null) {
+            var gx = box.sideX + 2, gy = Math.round((sh - 44) / 2), gw = (box.side || 176) - 4, gh = 48;
+            c.fillStyle = '#2c3a18';
+            c.fillRect(gx - 2, gy - 4, gw + 4, gh + 8);
+          }
         } catch (eP) {}
         return r;
       };
@@ -29063,6 +29085,49 @@
       drawVillageMapLabels = function (c) {
         var r = _dl190.apply(this, arguments);
         try {
+          if (c && typeof VB !== 'undefined' && VB && VB.cur && VB.cur.townhall && VB.cur.townhall.length) {
+            var parts = VB.cur.townhall, u = null, pi;
+            for (pi = 0; pi < parts.length; pi++) {
+              var pr = parts[pi];
+              if (!u) u = { x0: pr.x0, y0: pr.y0, x1: pr.x1, y1: pr.y1 };
+              else { u.x0 = Math.min(u.x0, pr.x0); u.y0 = Math.min(u.y0, pr.y0); u.x1 = Math.max(u.x1, pr.x1); u.y1 = Math.max(u.y1, pr.y1); }
+            }
+            if (u) {
+              var lx = (u.x0 + u.x1) / 2, ly = u.y1 + 3;
+              var name = 'Town Hall';
+              try {
+                var lv = state && state.buildings && (state.buildings.townhall || state.buildings.hall);
+                if (lv && lv >= 3) name = 'Town Hall max';
+                else if (lv) name = 'Town Hall L' + lv;
+              } catch (eN) {}
+              c.save();
+              c.textAlign = 'center';
+              c.textBaseline = 'top';
+              c.font = 'bold 13px ' + (typeof FONT === 'string' ? FONT : 'serif');
+              var tw = c.measureText(name).width + 10, th = 16;
+              var bx = Math.round(lx - tw / 2), by = Math.round(ly);
+              // Hide the previous Town Hall label if it was drawn left/above this one.
+              c.fillStyle = '#7ea14a';
+              c.fillRect(bx - 24, by - 20, tw + 48, 22);
+              c.fillStyle = 'rgba(20, 14, 8, 0.72)';
+              c.fillRect(bx, by, tw, th);
+              c.fillStyle = '#f6ead0';
+              c.fillText(name, lx, by + 1);
+              c.restore();
+              if (VB.snap && VB.snap.labels) {
+                var li, found = false;
+                for (li = 0; li < VB.snap.labels.length; li++) {
+                  if (VB.snap.labels[li].id === 'townhall') {
+                    VB.snap.labels[li].x = bx; VB.snap.labels[li].y = by; VB.snap.labels[li].w = tw; VB.snap.labels[li].h = th;
+                    found = true;
+                  }
+                }
+                if (!found) VB.snap.labels.push({ id: 'townhall', name: name, x: bx, y: by, w: tw, h: th });
+              }
+            }
+          }
+        } catch (eTH) {}
+        try {
           if (typeof VB === 'undefined' || !VB) return r;
           if (VB.snap && VB.snap.parts && Object.keys(VB.snap.parts).length) return r;
           var w = (typeof uiW === 'function') ? uiW() : 393;
@@ -29081,6 +29146,37 @@
         return r;
       };
     }
+
+    function v190HookLoads() {
+      function wrap(name) {
+        try {
+          if (typeof window === 'undefined' || !window.__game || typeof window.__game[name] !== 'function') return;
+          if (window.__game[name].__v190) return;
+          var fn = window.__game[name];
+          var wrapped = function () {
+            var r = fn.apply(this, arguments);
+            try { v190ScatterVillagers(); } catch (eS) {}
+            setTimeout(v190ScatterVillagers, 200);
+            return r;
+          };
+          wrapped.__v190 = true;
+          window.__game[name] = wrapped;
+        } catch (eW) {}
+      }
+      wrap('loadSlot');
+      if (typeof continueCampaign === 'function' && !continueCampaign.__v190) {
+        var _cc = continueCampaign;
+        continueCampaign = function () {
+          var r = _cc.apply(this, arguments);
+          try { v190ScatterVillagers(); } catch (eS) {}
+          setTimeout(v190ScatterVillagers, 200);
+          return r;
+        };
+        continueCampaign.__v190 = true;
+      }
+    }
+    v190HookLoads();
+    setTimeout(v190HookLoads, 0);
 
     try {
       if (typeof applyVillageLayout2 === 'function') applyVillageLayout2();

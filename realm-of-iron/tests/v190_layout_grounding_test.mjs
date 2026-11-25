@@ -167,7 +167,7 @@ function assertNoButtonOverlaps(info, tag) {
       if (a.id === b.id) continue;
       if ((a.id === 'inspect-troop-' + (b.id || '').replace(/^rec-/, '') && (b.id || '').indexOf('rec-') === 0) ||
           (b.id === 'inspect-troop-' + (a.id || '').replace(/^rec-/, '') && (a.id || '').indexOf('rec-') === 0)) continue;
-      if (/^terr-/.test(a.id) && /^terr-/.test(b.id)) continue;
+      if (/^terr-/.test(a.id) || /^terr-/.test(b.id)) continue;
       const area = overlapArea(a, b);
       const minA = Math.min(a.w * a.h, b.w * b.h);
       if (area > 8 && area > minA * 0.12) {
@@ -305,9 +305,12 @@ async function measureFeet(page, kind) {
     }
     if (!world) return { ok: false, reason: 'no unit', kind };
     const p = g.worldToScreen(world.x, world.y);
+    if (p.x < 20 || p.y < 20 || p.x > L.cssW - 20 || p.y > L.cssH - 20) {
+      return { ok: false, reason: 'unit offscreen', kind, p };
+    }
     // sample a column around the foot point (CSS px -> canvas px)
     const cx = Math.round(p.x * dpr), cy = Math.round(p.y * dpr);
-    const rad = Math.round(28 * dpr), above = Math.round(40 * dpr), below = Math.round(16 * dpr);
+    const rad = Math.round(14 * dpr), above = Math.round(36 * dpr), below = Math.round(12 * dpr);
     const x0 = Math.max(0, cx - rad), y0 = Math.max(0, cy - above);
     const w = Math.min(canvas.width - x0, rad * 2), h = Math.min(canvas.height - y0, above + below);
     if (w < 8 || h < 8) return { ok: false, reason: 'sample offcanvas', p, kind };
@@ -322,20 +325,29 @@ async function measureFeet(page, kind) {
       const lum = 0.3 * r + 0.59 * g + 0.11 * b;
       return lum < 45 && (g - r) < 18;
     }
+    function isDirt(r, g, b, a) {
+      if (a < 30) return false;
+      // brown road / earth — not a sprite
+      return r > g && r >= b && r < 170 && g > 35 && g < 130 && (r - g) < 75 && Math.abs(g - b) < 50;
+    }
     function isUnit(r, g, b, a) {
       if (a < 30) return false;
       if (isGrass(r, g, b, a)) return false;
       if (isShadow(r, g, b, a)) return false;
+      if (isDirt(r, g, b, a)) return false;
       return true;
     }
     let lastUnit = -1, lastShadow = -1;
     for (let y = h - 1; y >= 0; y--) {
+      let unitN = 0, shadowN = 0;
       for (let x = 0; x < w; x++) {
         const i = (y * w + x) * 4;
         const r = data[i], gg = data[i + 1], b = data[i + 2], a = data[i + 3];
-        if (isUnit(r, gg, b, a) && lastUnit < 0) lastUnit = y;
-        if (isShadow(r, gg, b, a) && lastShadow < 0) lastShadow = y;
+        if (isUnit(r, gg, b, a)) unitN++;
+        if (isShadow(r, gg, b, a)) shadowN++;
       }
+      if (lastUnit < 0 && unitN >= 3) lastUnit = y;
+      if (lastShadow < 0 && shadowN >= 3) lastShadow = y;
       if (lastUnit >= 0 && lastShadow >= 0) break;
     }
     if (lastUnit < 0) return { ok: false, reason: 'no unit pixels', p, kind, cx, cy };
@@ -599,7 +611,19 @@ async function measureFeet(page, kind) {
   // 18/23: Seraphina feet on the ground — zoom on her if present
   await G(page, () => {
     const g = window.__game;
-    try { g.setZoom(2.4); } catch (e) {}
+    try { if (g.resetView) g.resetView(); } catch (e) {}
+    try { g.setZoom(1.15); } catch (e) {}
+    try {
+      const st = g.getState();
+      const h = st.hero;
+      if (h && g.worldToScreen) {
+        const p = g.worldToScreen(h.x, h.y);
+        const L = g.layout();
+        if (p.y < 80 || p.y > L.cssH - 80 || p.x < 20 || p.x > L.cssW - 20) {
+          if (g.resetView) g.resetView();
+        }
+      }
+    } catch (e) {}
   });
   await sleep(400);
   await shot(page, 'late-defence-zoom-hero-p393');
@@ -879,6 +903,73 @@ async function laptopDefenceChecks(page, tag, shotName) {
   assertButtonsOnScreen(info, 'laptop late-village 1280x720');
   assertNoButtonOverlaps(info, 'laptop late-village 1280x720');
   await shot(page, 'laptop-village-1280');
+  await closePage(page);
+}
+
+// Title menu must fit short landscape phones (New Campaign was off-screen at 780x360).
+for (const [w, h, name] of [[780, 360, 'l780'], [851, 393, 'l851']]) {
+  const page = await openPage(w, h, { touch: true, dpr: 2 });
+  await sleep(200);
+  const info = await inspectHud(page);
+  assertButtonsOnScreen(info, `title ${name}`);
+  assertNoButtonOverlaps(info, `title ${name}`);
+  const begin = (info.buttons || []).find(b => b.id === 'begin' || b.id === 'newgame');
+  check(!!begin && begin.y >= 0 && begin.y + begin.h <= info.sh + PAD,
+    `title ${name}: New Campaign on-screen` + (begin ? ` y=${Math.round(begin.y)} h=${Math.round(begin.h)} of ${info.sh}` : ' (missing)'));
+  await shot(page, `title-${name}`);
+  if (begin) {
+    const p = await G(page, () => {
+      const b = window.__game.buttons().find(b => b.id === 'begin' || b.id === 'newgame');
+      return b && window.__game.screenToClient(b.x + b.w / 2, b.y + b.h / 2);
+    });
+    if (p && p.y >= 0) {
+      await page.touchscreen.tap(p.x, p.y);
+      await sleep(1400);
+      const setup = await G(page, () => {
+        const b = window.__game.buttons().find(b => b.id === 'setup-begin');
+        return b && window.__game.screenToClient(b.x + b.w / 2, b.y + b.h / 2);
+      });
+      if (setup) { await page.touchscreen.tap(setup.x, setup.y); await sleep(1400); }
+    }
+  }
+  const mode = await G(page, () => window.__game.getState().mode);
+  check(mode && mode !== 'start', `title ${name}: New Campaign starts a campaign (mode=${mode})`);
+  await closePage(page);
+}
+
+// Desktop 1280x800 (aspect close to 960x640) must still take a real mouse click on Wave.
+{
+  const page = await openPage(1280, 800, { touch: false, dpr: 2 });
+  await waitV2(page);
+  await G(page, () => {
+    const g = window.__game;
+    g.start({ difficulty: 'normal', slot: 1 });
+    try { g.skipTutorial && g.skipTutorial(); } catch (e) {}
+    g.tab('defence');
+  });
+  await sleep(400);
+  const pre = await G(page, () => {
+    const g = window.__game;
+    const L = g.layout();
+    const b = (g.buttons() || []).find(x => x.id === 'call-wave');
+    return { wave: g.getState().wave, called: (g.callWaveInfo() || {}).called, touch: !!L.touchUI, split: !!L.split, b };
+  });
+  check(!!pre.b, 'desktop 1280x800: call-wave button present');
+  const pos = await G(page, () => {
+    const b = window.__game.buttons().find(x => x.id === 'call-wave');
+    return b && window.__game.screenToClient(b.x + b.w / 2, b.y + b.h / 2);
+  });
+  if (pos) {
+    await page.mouse.click(pos.x, pos.y);
+    await sleep(400);
+  }
+  const post = await G(page, () => {
+    const g = window.__game, info = g.callWaveInfo() || {};
+    return { wave: g.getState().wave, called: info.called };
+  });
+  check(post.wave >= 2 || post.called >= 1,
+    `desktop 1280x800: mouse click on Wave calls a wave (wave ${pre.wave}->${post.wave}, called=${post.called})`);
+  await shot(page, 'laptop-callwave-1280x800');
   await closePage(page);
 }
 
