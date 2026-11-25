@@ -1,0 +1,8 @@
+{
+  "units": [
+    { "id": "scout-a",  "x": 60,  "y": 80,  "vx": 80, "vy": 40,  "radius": 14, "color": "#3d8bfd", "team": "blue" },
+    { "id": "scout-b",  "x": 200, "y": 120, "vx": -50, "vy": 70,  "radius": 14, "color": "#3d8bfd", "team": "blue" },
+    { "id": "raider-a", "x": 280, "y": 400, "vx": -40, "vy": -60, "radius": 16, "color": "#e05d4c", "team": "red" },
+    { "id": "raider-b", "x": 140, "y": 500, "vx": 70,  "vy": -30, "radius": 16, "color": "#e05d4c", "team": "red" }
+  ]
+}

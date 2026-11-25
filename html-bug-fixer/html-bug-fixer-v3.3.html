@@ -1,0 +1,853 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HTML Bug Fixer</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: system-ui, -apple-system, sans-serif;
+    background: #0f1115;
+    color: #e6e6e6;
+    line-height: 1.5;
+  }
+  header {
+    background: #1a1d23;
+    padding: 1rem 1.5rem;
+    border-bottom: 1px solid #2a2d35;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 1rem;
+  }
+  h1 { margin: 0; font-size: 1.5rem; color: #4ade80; }
+  .stats { display: flex; gap: 1.5rem; font-size: 0.95rem; }
+  .stats span { color: #a3a3a3; }
+  .stats strong { color: #fff; }
+  main { padding: 1.5rem; max-width: 1400px; margin: 0 auto; }
+  .level-info {
+    background: #1a1d23;
+    padding: 1rem 1.25rem;
+    border-radius: 8px;
+    margin-bottom: 1.25rem;
+    border-left: 4px solid #4ade80;
+  }
+  .level-info h2 { margin: 0 0 0.5rem; font-size: 1.2rem; }
+  .level-info p { margin: 0; color: #ccc; }
+  .workspace {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1.25rem;
+  }
+  @media (max-width: 900px) {
+    .workspace { grid-template-columns: 1fr; }
+  }
+  .panel {
+    background: #1a1d23;
+    border-radius: 8px;
+    overflow: hidden;
+    border: 1px solid #2a2d35;
+  }
+  .panel-header {
+    background: #242830;
+    padding: 0.6rem 1rem;
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: #a3a3a3;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  textarea {
+    width: 100%;
+    height: 320px;
+    background: #0d0f12;
+    color: #e6e6e6;
+    border: none;
+    padding: 1rem;
+    font-family: 'SF Mono', 'Consolas', 'Monaco', monospace;
+    font-size: 0.95rem;
+    line-height: 1.6;
+    resize: vertical;
+    outline: none;
+  }
+  .preview-frame {
+    width: 100%;
+    height: 320px;
+    border: none;
+    background: #fff;
+  }
+  .controls {
+    padding: 0.75rem 1rem;
+    background: #242830;
+    display: flex;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+  }
+  button {
+    background: #4ade80;
+    color: #0f1115;
+    border: none;
+    padding: 0.6rem 1.2rem;
+    border-radius: 6px;
+    font-weight: 600;
+    cursor: pointer;
+    font-size: 0.95rem;
+  }
+  button:hover { background: #22c55e; }
+  button.secondary {
+    background: #374151;
+    color: #e6e6e6;
+  }
+  button.secondary:hover { background: #4b5563; }
+  button:disabled { opacity: 0.5; cursor: not-allowed; }
+  .feedback {
+    margin-top: 1.25rem;
+    padding: 1rem 1.25rem;
+    border-radius: 8px;
+    display: none;
+  }
+  .feedback.success {
+    background: #14532d;
+    border: 1px solid #4ade80;
+    color: #bbf7d0;
+  }
+  .feedback.error {
+    background: #450a0a;
+    border: 1px solid #ef4444;
+    color: #fecaca;
+  }
+  .feedback code, .level-explain code {
+    background: #1a1d23;
+    color: #e6e6e6;
+    padding: 0.15rem 0.4rem;
+    border-radius: 4px;
+    font-family: monospace;
+    font-size: 0.9em;
+    display: inline-block;
+    max-width: 100%;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+    box-decoration-break: clone;
+    -webkit-box-decoration-break: clone;
+    vertical-align: middle;
+  }
+  .level-desc {
+    margin: 0.75rem 0;
+    padding: 0.75rem;
+    background: #ffffff;
+    border-radius: 6px;
+    color: #000000;
+    font-size: 1.15rem;
+    min-height: 2.5rem;
+    line-height: 1.5;
+    border: 2px solid #4ade80;
+  }
+  .level-explain {
+    margin-top: 0.75rem;
+    padding: 1rem;
+    background: #dcfce7;
+    border-radius: 6px;
+    color: #000000;
+    font-size: 1.05rem;
+    min-height: 3rem;
+    line-height: 1.5;
+    border: 2px solid #166534;
+  }
+  .level-explain strong { color: #000000; }
+  .progress-bar {
+    height: 6px;
+    background: #2a2d35;
+    border-radius: 3px;
+    margin: 0.5rem 0 1rem;
+    overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%;
+    background: #4ade80;
+    width: 0%;
+    transition: width 0.3s;
+  }
+  .start-screen {
+    text-align: center;
+    padding: 3rem 1.5rem;
+  }
+  .start-screen h2 { font-size: 2rem; margin-bottom: 0.5rem; }
+  .start-screen p { color: #a3a3a3; max-width: 500px; margin: 0 auto 2rem; }
+  .start-screen .can-do {
+    text-align: left;
+    max-width: 34rem;
+    margin: 0 auto 1.5rem;
+    background: #1a1d23;
+    border: 1px solid #2a2d35;
+    border-radius: 8px;
+    padding: 0.85rem 1.1rem 0.6rem;
+  }
+  .start-screen .can-do h3 {
+    margin: 0 0 0.65rem;
+    color: #4ade80;
+    font-size: 1.1rem;
+    text-align: center;
+  }
+  .start-screen .can-do ul {
+    margin: 0;
+    padding: 0 0 0 1.15rem;
+  }
+  .start-screen .can-do li {
+    margin: 0 0 0.45rem;
+    color: #e6e6e6;
+    font-size: 0.92rem;
+    line-height: 1.4;
+  }
+  @media (max-width: 500px) {
+    .start-screen { padding: 1.25rem 0.85rem 1.5rem; }
+    .start-screen h2 { font-size: 1.45rem; }
+    .start-screen p { margin: 0 auto 1rem; font-size: 0.95rem; }
+  }
+  #game { display: none; }
+</style>
+</head>
+<body>
+
+<div id="startScreen" class="start-screen">
+  <h2>HTML Bug Fixer v3</h2>
+  <p>Starts from absolute zero — what a tag is and how to open and close it. Then builds up step by step. Perfect if you've never written HTML before. Edit the code, watch the live preview, and check your work.</p>
+  <button onclick="startGame()">Start from Beginning</button>
+  <button class="secondary" onclick="localStorage.removeItem('htmlFixerProgress'); startGame();" style="margin-left:0.5rem;">Clear Progress & Start</button>
+</div>
+
+<div id="game">
+  <header>
+    <h1>HTML Bug Fixer</h1>
+    <div class="stats">
+      <span>Level: <strong id="levelNum">1</strong> / <strong id="totalLevels">21</strong></span>
+      <span>Score: <strong id="score">0</strong></span>
+    </div>
+  </header>
+
+  <main>
+    <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+
+    <div class="level-info">
+      <h2 id="levelTitle">Level 1</h2>
+      <div id="levelDesc" class="level-desc"></div>
+      <div id="levelExplain" class="level-explain"></div>
+    </div>
+
+    <div class="workspace">
+      <div class="panel">
+        <div class="panel-header">
+          <span id="editorLabel">Your code</span>
+          <span id="attemptCount">Attempts: 0</span>
+        </div>
+        <textarea id="codeEditor" spellcheck="false"></textarea>
+        <div class="controls">
+          <button onclick="checkCode()">Check Fix</button>
+          <button class="secondary" onclick="showSolution()">Show Solution</button>
+          <button class="secondary" onclick="resetLevel()">Reset</button>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-header">Live Preview</div>
+        <div id="preview" class="preview-frame" style="background:#fff; color:#222; padding:20px; overflow:auto; font-family:system-ui,sans-serif; line-height:1.5;"></div>
+      </div>
+    </div>
+
+    <div id="feedback" class="feedback"></div>
+  </main>
+</div>
+
+<script>
+const levels = [
+  // ===== ABSOLUTE ZERO =====
+  {
+    title: "What is a Tag?",
+    check: (d, raw) => { const ps = d.querySelectorAll('body > p'); return ps.length === 1 && normText(ps[0].textContent) === 'hello' && /<\/p>/i.test(raw); },
+    failHint: (d, raw) => {
+      if (!/<p\b/i.test(raw)) return 'You need a paragraph tag. Start with ' + tag('<p>') + ', put Hello in the middle, and close with ' + tag('</p>') + '.';
+      if (!/<\/p>/i.test(raw)) return 'You started a ' + tag('<p>') + ' tag but did not close it. Add ' + tag('</p>') + ' at the end.';
+      const p = d.querySelector('body > p');
+      if (!p || normText(p.textContent) !== 'hello') return 'The text inside the tag should be Hello.';
+      return 'Check that you have exactly one paragraph tag, opened and closed, with the word Hello inside.';
+    },
+    desc: "A tag looks like this: <p>Hello</p>. Type exactly that. The <p> opens it, the text is in the middle, and </p> closes it. The / is what makes the second one a closer.",
+    broken: ``,
+    correct: `<p>Hello</p>`,
+    explanation: "A tag is a little label that tells the browser what something is. You open it, put text in the middle, and close it with a slash. For example, `<p>Hello</p>` — the / in `</p>` is what says this bit is finished."
+  },
+  {
+    title: "Open and Close a Tag",
+    check: (d, raw) => { const hs = d.querySelectorAll('body > h1'); return hs.length === 1 && normText(hs[0].textContent) === 'hello world' && /<\/h1>/i.test(raw); },
+    failHint: (d, raw) => {
+      if (!/<h1\b/i.test(raw)) return 'Use an ' + tag('<h1>') + ' heading (the biggest one), not a different tag.';
+      if (!/<\/h1>/i.test(raw)) return 'You opened ' + tag('<h1>') + ' but did not close it. The closer is ' + tag('</h1>') + ' — note the slash right after the <.';
+      const h = d.querySelector('body > h1');
+      if (!h || normText(h.textContent) !== 'hello world') return 'The heading text should say Hello World.';
+      return 'Check the opening ' + tag('<h1>') + ' (no slash), the text Hello World, and the closing ' + tag('</h1>') + '.';
+    },
+    desc: "Type an opening <h1> tag, the words Hello World, then the closing </h1> tag. Notice the / in the closing tag.",
+    broken: ``,
+    correct: `<h1>Hello World</h1>`,
+    explanation: "An opening tag has no slash, like `<h1>`. A closing tag has a slash right after the <, like `</h1>`. That slash is the signal that the heading is done. If you miss it, the browser thinks the tag is still open."
+  },
+  {
+    title: "Two Tags Together",
+    check: (d, raw) => { const h1 = d.querySelectorAll('body > h1'); const p = d.querySelectorAll('body > p'); return h1.length === 1 && p.length === 1 && normText(h1[0].textContent) === 'hi' && normText(p[0].textContent) === 'welcome' && /<\/h1>/i.test(raw) && /<\/p>/i.test(raw); },
+    failHint: (d, raw) => {
+      const h1 = d.querySelector('body > h1');
+      const p = d.querySelector('body > p');
+      if (!h1) return 'Add a heading that says Hi, using ' + tag('<h1>') + ' and ' + tag('</h1>') + '.';
+      if (!p) return 'You also need a paragraph that says Welcome, using ' + tag('<p>') + ' and ' + tag('</p>') + '.';
+      if (!/<\/h1>/i.test(raw)) return 'Close your heading with ' + tag('</h1>') + '.';
+      if (!/<\/p>/i.test(raw)) return 'Close your paragraph with ' + tag('</p>') + '.';
+      if (normText(h1.textContent) !== 'hi') return 'The heading text should say Hi.';
+      if (normText(p.textContent) !== 'welcome') return 'The paragraph text should say Welcome.';
+      return 'You need both a heading (Hi) and a paragraph (Welcome), each opened and closed.';
+    },
+    desc: "Make a heading that says Hi and a paragraph that says Welcome. Each one needs its own open and close.",
+    broken: ``,
+    correct: `<h1>Hi</h1>
+<p>Welcome</p>`,
+    explanation: "Each thing on the page needs its own open tag and its own close tag. You can put several tags one after another. For example, `<h1>Hi</h1><p>Welcome</p>` gives you a heading and then a paragraph."
+  },
+  // ===== BASICS =====
+  {
+    title: "Your First Heading",
+    check: (d, raw) => { const hs = d.querySelectorAll('body > h1'); return hs.length === 1 && normText(hs[0].textContent) === 'hello html' && /<\/h1>/i.test(raw); },
+    failHint: (d, raw) => {
+      if (/<h[2-6]\b/i.test(raw) && !/<h1\b/i.test(raw)) return 'This level wants the biggest heading, ' + tag('<h1>') + ', not a smaller one like ' + tag('<h2>') + '.';
+      if (!/<h1\b/i.test(raw)) return 'Type an ' + tag('<h1>') + ' heading that says Hello HTML.';
+      if (!/<\/h1>/i.test(raw)) return 'Close the heading with ' + tag('</h1>') + '.';
+      const h = d.querySelector('body > h1');
+      if (!h || normText(h.textContent) !== 'hello html') return 'The heading text should say Hello HTML.';
+      return 'Use one ' + tag('<h1>') + ' heading that says Hello HTML, and close it.';
+    },
+    desc: "Type an <h1> tag that says \"Hello HTML\". Nothing else.",
+    broken: ``,
+    correct: `<h1>Hello HTML</h1>`,
+    explanation: "`<h1>` is the biggest heading on a page, used for the main title. Tags start with < and end with >, and the closer has a slash. A heading looks like `<h1>Hello HTML</h1>`."
+  },
+  {
+    title: "Heading and Paragraph",
+    check: (d, raw) => { const h1 = d.querySelectorAll('body > h1'); const p = d.querySelectorAll('body > p'); return h1.length === 1 && p.length === 1 && normText(h1[0].textContent) === 'my page' && normText(p[0].textContent) === 'this is my first paragraph.' && /<\/h1>/i.test(raw) && /<\/p>/i.test(raw); },
+    failHint: (d, raw) => {
+      const h1 = d.querySelector('body > h1');
+      const p = d.querySelector('body > p');
+      if (!h1) return 'Add a heading that says My Page, using ' + tag('<h1>') + '.';
+      if (!p) return 'Add a paragraph under the heading that says This is my first paragraph.';
+      if (!/<\/h1>/i.test(raw) || !/<\/p>/i.test(raw)) return 'Close each tag: ' + tag('</h1>') + ' for the heading and ' + tag('</p>') + ' for the paragraph.';
+      if (normText(h1.textContent) !== 'my page') return 'The heading text should say My Page.';
+      if (normText(p.textContent) !== 'this is my first paragraph.') return 'The paragraph text should say This is my first paragraph.';
+      return 'You need both a heading (My Page) and a paragraph (This is my first paragraph.), each opened and closed.';
+    },
+    desc: "Add a heading that says \"My Page\" and a paragraph that says \"This is my first paragraph.\"",
+    broken: ``,
+    correct: `<h1>My Page</h1>
+<p>This is my first paragraph.</p>`,
+    explanation: "A heading (`<h1>`) is the title, and a paragraph (`<p>`) is a block of normal text. Each one must be opened and closed. Together they look like `<h1>My Page</h1><p>This is my first paragraph.</p>`."
+  },
+  {
+    title: "Make a Link",
+    check: (d, raw) => { const as = d.querySelectorAll('body a'); return as.length === 1 && hrefNorm(as[0].getAttribute('href')) === 'https://example.com' && normText(as[0].textContent) === 'click me' && /<\/a>/i.test(raw); },
+    failHint: (d, raw) => {
+      const a = d.querySelector('a');
+      if (!/<a\b/i.test(raw) || !a) return 'You need an ' + tag('<a>') + ' tag to make a link.';
+      const href = a.getAttribute('href') || '';
+      if (!href) return 'Your link is missing an href — that is the address the link goes to, like href="https://example.com".';
+      if (/^http:\/\//i.test(href) && !/^https:\/\//i.test(href)) return 'Use https:// for this address, not http://.';
+      if (hrefNorm(href) !== 'https://example.com') return 'The href should be https://example.com (with an s in https).';
+      if (!/<\/a>/i.test(raw)) return 'You opened ' + tag('<a>') + ' but never closed it. Add ' + tag('</a>') + ' at the end.';
+      if (normText(a.textContent) !== 'click me') return 'The clickable text should say Click me, not ' + escapeHtml(a.textContent.replace(/\s+/g, ' ').trim() || '(blank)') + '.';
+      return 'Check the href is https://example.com and the link text says Click me.';
+    },
+    desc: "Create a link to https://example.com with the text \"Click me\".",
+    broken: ``,
+    correct: `<a href="https://example.com">Click me</a>`,
+    explanation: "The `<a>` tag makes a clickable link. The href attribute is the address the link goes to, and the text between the tags is what you click. For this level use https:// (with an s). A correct link looks like `<a href=\"https://example.com\">Click me</a>`"
+  },
+  {
+    title: "Add an Image",
+    check: (d) => { const imgs = d.querySelectorAll('body img'); return imgs.length === 1 && normText(imgs[0].getAttribute('src')) === 'photo.jpg' && normText(imgs[0].getAttribute('alt')) === 'a photo'; },
+    failHint: (d, raw) => {
+      const img = d.querySelector('img');
+      if (!img) return 'You need an ' + tag('<img>') + ' tag to show a picture.';
+      if (normText(img.getAttribute('src')) !== 'photo.jpg') return 'Set src to photo.jpg — that is the file name of the picture.';
+      if (img.getAttribute('alt') === null || !/<img\b[^>]*\balt\s*=/i.test(raw)) return 'The image is missing an alt attribute — a short description for people who cannot see the picture.';
+      if (normText(img.getAttribute('alt')) !== 'a photo') return 'The alt text should say A photo.';
+      return 'An image needs both src="photo.jpg" and alt="A photo".';
+    },
+    desc: "Add an image. Use src=\"photo.jpg\" and alt=\"A photo\".",
+    broken: ``,
+    correct: `<img src="photo.jpg" alt="A photo">`,
+    explanation: "The `<img>` tag puts a picture on the page. `src` is the file name, and `alt` is a short description for people who cannot see the image. Images do not need a closing tag: `<img src=\"photo.jpg\" alt=\"A photo\">`."
+  },
+  {
+    title: "Unordered List",
+    check: (d, raw) => { const uls = d.querySelectorAll('body > ul'); if (uls.length !== 1) return false; const items = [...uls[0].querySelectorAll('li')].map(li => normText(li.textContent)); return items.length === 3 && items[0] === 'html' && items[1] === 'css' && items[2] === 'javascript' && (raw.match(/<\/li>/gi) || []).length >= 3 && /<\/ul>/i.test(raw); },
+    failHint: (d, raw) => {
+      const ul = d.querySelector('body > ul');
+      if (!ul) return 'Wrap the list in ' + tag('<ul>') + ' ... ' + tag('</ul>') + ' to make a bulleted list.';
+      const items = [...ul.querySelectorAll('li')].map(li => normText(li.textContent));
+      if ((raw.match(/<\/li>/gi) || []).length < 3) return 'Close every list item with ' + tag('</li>') + '. You need three items: HTML, CSS, and JavaScript.';
+      if (items.length !== 3) return 'This list should have exactly three items: HTML, CSS, and JavaScript.';
+      if (items[0] !== 'html' || items[1] !== 'css' || items[2] !== 'javascript') return 'The three items should be HTML, CSS, and JavaScript, in that order.';
+      if (!/<\/ul>/i.test(raw)) return 'Close the list with ' + tag('</ul>') + '.';
+      return 'Make a ' + tag('<ul>') + ' with three closed ' + tag('<li>') + ' items: HTML, CSS, and JavaScript.';
+    },
+    desc: "Make a bulleted list with three items: HTML, CSS, JavaScript.",
+    broken: ``,
+    correct: `<ul>
+  <li>HTML</li>
+  <li>CSS</li>
+  <li>JavaScript</li>
+</ul>`,
+    explanation: "A `<ul>` is a bulleted list. Each item goes in its own `<li>`, and every item needs a closer. For example: `<ul><li>HTML</li><li>CSS</li><li>JavaScript</li></ul>`."
+  },
+  {
+    title: "Basic Page Structure",
+    check: (d, raw) => /<!doctype html>/i.test(raw) && /<html[\s>]/i.test(raw) && /<\/html>/i.test(raw) && /<head[\s>]/i.test(raw) && /<body[\s>]/i.test(raw) && /<\/body>/i.test(raw) && !!d.querySelector('head > title') && d.querySelector('head > title').textContent.trim() !== '' && !!d.querySelector('body h1') && d.querySelector('body h1').textContent.trim() !== '',
+    failHint: (d, raw) => {
+      if (!/<!doctype html>/i.test(raw)) return 'Start the page with ' + tag('<!DOCTYPE html>') + ' so the browser knows this is modern HTML.';
+      if (!/<html[\s>]/i.test(raw) || !/<\/html>/i.test(raw)) return 'Wrap the whole page in ' + tag('<html>') + ' ... ' + tag('</html>') + '.';
+      if (!/<head[\s>]/i.test(raw)) return 'Add a ' + tag('<head>') + ' section — that is where the tab title goes.';
+      const title = d.querySelector('head > title');
+      if (!title || !title.textContent.trim()) return 'Put a ' + tag('<title>') + ' with some text inside the head.';
+      if (!/<body[\s>]/i.test(raw) || !/<\/body>/i.test(raw)) return 'Put the visible content inside ' + tag('<body>') + ' ... ' + tag('</body>') + '.';
+      const h1 = d.querySelector('body h1');
+      if (!h1 || !h1.textContent.trim()) return 'Add an ' + tag('<h1>') + ' heading inside the body, with some text in it.';
+      return 'A complete page needs a doctype, html, head with a title, and a body with an h1.';
+    },
+    desc: "Write a complete tiny HTML page with doctype, html, head (with title), and body containing an h1.",
+    broken: ``,
+    correct: `<!DOCTYPE html>
+<html>
+<head>
+  <title>My Page</title>
+</head>
+<body>
+  <h1>Hello</h1>
+</body>
+</html>`,
+    explanation: "Every real HTML page starts with a doctype, then `<html>`, a `<head>` (for the tab title), and a `<body>` (for what you see). The doctype tells the browser this is modern HTML. A tiny page looks like `<!DOCTYPE html><html><head><title>My Page</title></head><body><h1>Hello</h1></body></html>`."
+  },
+  // ===== INTERMEDIATE =====
+  {
+    title: "Ordered List",
+    check: (d, raw) => { const ols = d.querySelectorAll('body > ol'); if (ols.length !== 1) return false; const items = [...ols[0].querySelectorAll('li')].map(li => normText(li.textContent)); return items.length === 3 && items[0] === 'open editor' && items[1] === 'write code' && items[2] === 'save file' && (raw.match(/<\/li>/gi) || []).length >= 3 && /<\/ol>/i.test(raw); },
+    failHint: (d, raw) => {
+      const ol = d.querySelector('body > ol');
+      if (!ol) return 'Wrap the list in ' + tag('<ol>') + ' ... ' + tag('</ol>') + ' to make a numbered list.';
+      const items = [...ol.querySelectorAll('li')].map(li => normText(li.textContent));
+      if ((raw.match(/<\/li>/gi) || []).length < 3) return 'Close every list item with ' + tag('</li>') + '. You need three steps: Open editor, Write code, and Save file.';
+      if (items.length !== 3) return 'This list should have exactly three steps: Open editor, Write code, and Save file.';
+      if (items[0] !== 'open editor' || items[1] !== 'write code' || items[2] !== 'save file') return 'The three steps should be Open editor, Write code, and Save file, in that order.';
+      if (!/<\/ol>/i.test(raw)) return 'Close the list with ' + tag('</ol>') + '.';
+      return 'Make an ' + tag('<ol>') + ' with three closed ' + tag('<li>') + ' steps.';
+    },
+    desc: "Make a numbered list of three steps: Open editor, Write code, Save file.",
+    broken: ``,
+    correct: `<ol>
+  <li>Open editor</li>
+  <li>Write code</li>
+  <li>Save file</li>
+</ol>`,
+    explanation: "An `<ol>` is a numbered list (1, 2, 3). The items still go in `<li>` tags, just like a bulleted list. For example: `<ol><li>Open editor</li><li>Write code</li><li>Save file</li></ol>`."
+  },
+  {
+    title: "Simple Table",
+    check: (d) => { const table = d.querySelector('table'); if (!table) return false; const ths = [...table.querySelectorAll('th')].map(el => normText(el.textContent)); const tds = [...table.querySelectorAll('td')].map(el => normText(el.textContent)); return ths.length === 2 && ths[0] === 'name' && ths[1] === 'score' && tds.length === 2 && tds[0] === 'alice' && tds[1] === '100'; },
+    failHint: (d, raw) => {
+      const table = d.querySelector('table');
+      if (!table) return 'Start with a ' + tag('<table>') + ' to hold the rows.';
+      const ths = [...table.querySelectorAll('th')].map(el => normText(el.textContent));
+      const tds = [...table.querySelectorAll('td')].map(el => normText(el.textContent));
+      if (ths.length < 2) return 'Add a header row with two ' + tag('<th>') + ' cells: Name and Score.';
+      if (ths[0] !== 'name' || ths[1] !== 'score') return 'The header cells should say Name and Score.';
+      if (tds.length < 2) return 'Add a data row with two ' + tag('<td>') + ' cells: Alice and 100.';
+      if (tds[0] !== 'alice' || tds[1] !== '100') return 'The data cells should say Alice and 100.';
+      return 'Build a table with a header row (Name, Score) and one data row (Alice, 100).';
+    },
+    desc: "Create a table with headers Name and Score, and one row: Alice, 100.",
+    broken: ``,
+    correct: `<table>
+  <tr>
+    <th>Name</th>
+    <th>Score</th>
+  </tr>
+  <tr>
+    <td>Alice</td>
+    <td>100</td>
+  </tr>
+</table>`,
+    explanation: "A `<table>` holds rows, and each row is a `<tr>`. Use `<th>` for header cells and `<td>` for data cells. A tiny table looks like `<table><tr><th>Name</th><th>Score</th></tr><tr><td>Alice</td><td>100</td></tr></table>`."
+  },
+  {
+    title: "Basic Form",
+    check: (d) => !!d.querySelector('form input[type="text" i]#name') && !!d.querySelector('form button[type="submit" i], form input[type="submit" i]'),
+    failHint: (d, raw) => {
+      if (!d.querySelector('form')) return 'Wrap the fields in a ' + tag('<form>') + ' tag.';
+      if (!d.querySelector('form input[type="text" i]#name')) return 'Add a text input with id="name" inside the form.';
+      if (!d.querySelector('form button[type="submit" i], form input[type="submit" i]')) return 'Add a submit button so the form can be sent.';
+      return 'The form needs a text input (id="name") and a submit button.';
+    },
+    desc: "Make a form with a text input (id=\"name\") and a submit button.",
+    broken: ``,
+    correct: `<form>
+  <label for="name">Name:</label>
+  <input type="text" id="name" name="name">
+  <button type="submit">Submit</button>
+</form>`,
+    explanation: "A `<form>` is a box that collects what someone types. An `<input type=\"text\">` is a typing field, and a submit button sends it. For example: `<form><input type=\"text\" id=\"name\"><button type=\"submit\">Submit</button></form>`."
+  },
+  {
+    title: "Text Formatting",
+    check: (d) => !!d.querySelector('p strong') && !!d.querySelector('p em') && d.querySelector('p strong').textContent.trim() !== '' && d.querySelector('p em').textContent.trim() !== '',
+    failHint: (d, raw) => {
+      const p = d.querySelector('p');
+      if (!p) return 'Wrap your words in a ' + tag('<p>') + ' paragraph.';
+      if (!p.querySelector('strong')) return 'Put ' + tag('<strong>') + ' around the words you want to make bold / important.';
+      if (!p.querySelector('em')) return 'Put ' + tag('<em>') + ' around the words you want to italicize / emphasize.';
+      if (!normText(p.querySelector('strong').textContent) || !normText(p.querySelector('em').textContent)) return 'The bold and italic tags need some text inside them.';
+      return 'Write a paragraph that contains both ' + tag('<strong>') + ' and ' + tag('<em>') + ' text.';
+    },
+    desc: "Write a paragraph that has bold text and italic text.",
+    broken: ``,
+    correct: `<p>This is <strong>bold</strong> and this is <em>italic</em>.</p>`,
+    explanation: "`<strong>` makes text important (usually bold), and `<em>` emphasizes it (usually italic). Put them around the words you want to change, inside a paragraph. For example: `<p>This is <strong>bold</strong> and this is <em>italic</em>.</p>`."
+  },
+  {
+    title: "Div Container",
+    check: (d) => { const c = d.querySelector('div.card'); return !!c && !!c.querySelector('h2') && !!c.querySelector('p') && c.querySelector('h2').textContent.trim() !== '' && c.querySelector('p').textContent.trim() !== ''; },
+    failHint: (d, raw) => {
+      const c = d.querySelector('div.card');
+      if (!c) return 'Create a ' + tag('<div class="card">') + ' — the class name "card" is required.';
+      if (!c.querySelector('h2')) return 'Put an ' + tag('<h2>') + ' heading inside the card div.';
+      if (!c.querySelector('p')) return 'Put a ' + tag('<p>') + ' paragraph inside the card div too.';
+      if (!normText(c.querySelector('h2').textContent) || !normText(c.querySelector('p').textContent)) return 'Give both the heading and the paragraph some text.';
+      return 'The card div should contain an h2 and a p, each with some text.';
+    },
+    desc: "Create a <div class=\"card\"> that contains an h2 and a p.",
+    broken: ``,
+    correct: `<div class="card">
+  <h2>Card Title</h2>
+  <p>Card text here.</p>
+</div>`,
+    explanation: "A `<div>` is a generic box you can group things in. The class name (like card) is a label so you can style that box later with CSS. For example: `<div class=\"card\"><h2>Card Title</h2><p>Card text here.</p></div>`."
+  },
+  {
+    title: "Semantic Tags",
+    check: (d) => ['header','main','footer'].every(t => { const e = d.querySelector(t); return !!e && e.textContent.trim() !== ''; }),
+    failHint: (d, raw) => {
+      const missing = ['header', 'main', 'footer'].filter(t => { const e = d.querySelector(t); return !e || !e.textContent.trim(); });
+      if (missing.length) return 'Add a ' + tag('<' + missing[0] + '>') + ' section with some text inside. You need header, main, and footer.';
+      return 'Build a skeleton with ' + tag('<header>') + ', ' + tag('<main>') + ', and ' + tag('<footer>') + ', each with some text.';
+    },
+    desc: "Build a page skeleton with <header>, <main>, and <footer>.",
+    broken: ``,
+    correct: `<header>
+  <h1>Site Title</h1>
+</header>
+<main>
+  <p>Main content.</p>
+</main>
+<footer>
+  <p>Footer text.</p>
+</footer>`,
+    explanation: "Semantic tags tell the browser and screen readers what a section means, which helps accessibility and SEO. `<header>` is the top, `<main>` is the main content, and `<footer>` is the bottom — clearer than using only divs. For example: `<header><h1>Title</h1></header><main><p>Hello</p></main><footer><p>Bye</p></footer>`."
+  },
+  // ===== BUG FIXING =====
+  {
+    title: "Fix Unclosed Paragraph",
+    check: (d, raw) => { const h1 = d.querySelector('h1'); const p = d.querySelector('p'); return !!h1 && !!p && normText(h1.textContent) === 'welcome' && normText(p.textContent) === 'this paragraph is not closed.' && /<\/p>/i.test(raw); },
+    failHint: (d, raw) => {
+      if (!/<\/p>/i.test(raw)) return 'The paragraph is still missing its closing tag. Add ' + tag('</p>') + ' at the end to close the paragraph.';
+      const h1 = d.querySelector('h1');
+      const p = d.querySelector('p');
+      if (!h1 || !p) return 'Keep the heading and the paragraph, and make sure the paragraph is closed.';
+      return 'Close the paragraph with ' + tag('</p>') + ' and leave the heading as it is.';
+    },
+    desc: "The paragraph is missing its closing tag. Fix it.",
+    broken: `<h1>Welcome</h1>
+<p>This paragraph is not closed.`,
+    correct: `<h1>Welcome</h1>
+<p>This paragraph is not closed.</p>`,
+    explanation: "Every opening tag needs a matching closer, or the browser has to guess where the tag ends and the layout can break. Look for a `<p>` that never gets a `</p>`. A fixed paragraph looks like `<p>This paragraph is not closed.</p>`."
+  },
+  {
+    title: "Fix Missing Quotes",
+    check: (d, raw) => { const a = d.querySelector('a'); const q = raw.match(/<a\b[^>]*\bhref\s*=\s*(["'])([^"']*)\1/i); return !!a && !!q && hrefNorm(q[2]) === 'https://example.com' && hrefNorm(a.getAttribute('href')) === 'https://example.com' && normText(a.textContent) === 'visit'; },
+    failHint: (d, raw) => {
+      const q = raw.match(/<a\b[^>]*\bhref\s*=\s*(["'])([^"']*)\1/i);
+      if (!q) return 'Put quotes around the address in href, like href="https://example.com". The quotes are what this level is teaching.';
+      if (hrefNorm(q[2]) !== 'https://example.com') return 'The quoted address should be https://example.com.';
+      const a = d.querySelector('a');
+      if (!a || normText(a.textContent) !== 'visit') return 'Keep the link text as Visit.';
+      return 'Wrap the href value in quotes, like href="https://example.com".';
+    },
+    desc: "The link is missing quotes around the URL. Add them.",
+    broken: `<a href=https://example.com>Visit</a>`,
+    correct: `<a href="https://example.com">Visit</a>`,
+    explanation: "Attribute values should be wrapped in quotes so the browser knows where the value starts and ends. Write `href=\"https://example.com\"`, not `href=https://example.com`. A correct link looks like `<a href=\"https://example.com\">Visit</a>`."
+  },
+  {
+    title: "Fix Bad Nesting",
+    check: (d, raw) => { const p = d.querySelector('p'); return !!p && /<strong\b[^>]*>[\s\S]*?<em\b[^>]*>[\s\S]*?<\/em>[\s\S]*?<\/strong>/i.test(raw) && /text/.test(normText(p.textContent)) && /bold/.test(normText(p.textContent)) && /italic/.test(normText(p.textContent)); },
+    failHint: (d, raw) => {
+      const nest = /<strong\b[^>]*>[\s\S]*?<em\b[^>]*>[\s\S]*?<\/em>[\s\S]*?<\/strong>/i.test(raw);
+      if (!nest) return 'The bold and italic tags are crossed. Close them in the reverse order you opened them: open strong, open em, close em, then close strong.';
+      return 'Keep the paragraph text, and nest ' + tag('<em>') + ' inside ' + tag('<strong>') + '.';
+    },
+    desc: "The bold and italic tags are crossed. Nest them properly.",
+    broken: `<p>Text <strong>bold <em>italic</strong></em></p>`,
+    correct: `<p>Text <strong>bold <em>italic</em></strong></p>`,
+    explanation: "When tags wrap other tags, close them in the reverse order you opened them — last opened, first closed. If you open `<strong>` then `<em>`, close `</em>` before `</strong>`. The fixed version looks like `<p>Text <strong>bold <em>italic</em></strong></p>`."
+  },
+  {
+    title: "Fix Unclosed List",
+    check: (d, raw) => { const ul = d.querySelector('ul'); if (!ul) return false; const items = [...ul.querySelectorAll('li')].map(li => normText(li.textContent)); return items.length === 2 && items[0] === 'item one' && items[1] === 'item two' && (raw.match(/<\/li>/gi) || []).length >= 2 && /<\/ul>/i.test(raw); },
+    failHint: (d, raw) => {
+      if ((raw.match(/<\/li>/gi) || []).length < 2) return 'One list item is still missing its closing ' + tag('</li>') + '. Close every item.';
+      if (!/<\/ul>/i.test(raw)) return 'Close the list with ' + tag('</ul>') + '.';
+      return 'Make sure both items (Item one and Item two) are closed with ' + tag('</li>') + '.';
+    },
+    desc: "One list item is missing its closing tag.",
+    broken: `<ul>
+  <li>Item one
+  <li>Item two</li>
+</ul>`,
+    correct: `<ul>
+  <li>Item one</li>
+  <li>Item two</li>
+</ul>`,
+    explanation: "Every list item needs its own closer. If you forget a `</li>`, the browser may mash two items together. A correct list looks like `<ul><li>Item one</li><li>Item two</li></ul>`."
+  },
+  {
+    title: "Fix Missing Alt",
+    check: (d, raw) => { const img = d.querySelector('img'); return !!img && normText(img.getAttribute('src')) === 'logo.png' && /<img\b[^>]*\balt\s*=/i.test(raw) && img.getAttribute('alt') !== null && normText(img.getAttribute('alt')).length > 0; },
+    failHint: (d, raw) => {
+      const img = d.querySelector('img');
+      if (!img) return 'Keep the ' + tag('<img>') + ' tag and add alt text to it.';
+      if (normText(img.getAttribute('src')) !== 'logo.png') return 'Leave src as logo.png.';
+      if (img.getAttribute('alt') === null || !/<img\b[^>]*\balt\s*=/i.test(raw) || !normText(img.getAttribute('alt'))) return 'The image still needs an alt attribute — a short description of the picture.';
+      return 'Add an alt attribute, for example alt="Logo".';
+    },
+    desc: "The image is missing alt text. Add it.",
+    broken: `<img src="logo.png">`,
+    correct: `<img src="logo.png" alt="Logo">`,
+    explanation: "The alt attribute is a short description of the picture. It helps people who cannot see the image, and it shows up if the file fails to load. A complete image looks like `<img src=\"logo.png\" alt=\"Logo\">`."
+  },
+  {
+    title: "Fix Mixed Errors",
+    check: (d, raw) => { const div = d.querySelector('div.box'); const h2 = div && div.querySelector('h2'); const p = div && div.querySelector('p'); return /<div\b[^>]*\bclass\s*=\s*(["'])box\1/i.test(raw) && !!h2 && !!p && normText(h2.textContent) === 'title' && normText(p.textContent) === 'some text' && /<\/p>/i.test(raw) && /<\/div>/i.test(raw); },
+    failHint: (d, raw) => {
+      if (!/<div\b[^>]*\bclass\s*=\s*(["'])box\1/i.test(raw)) return 'Put quotes around the class value, like class="box".';
+      if (!/<\/p>/i.test(raw)) return 'The paragraph is still unclosed. Add ' + tag('</p>') + ' before the closing div.';
+      const div = d.querySelector('div.box');
+      if (!div || !div.querySelector('h2') || !div.querySelector('p')) return 'Keep the heading and the paragraph inside the box div.';
+      return 'Fix the quotes on class and close every tag, including ' + tag('</p>') + '.';
+    },
+    desc: "Several problems: missing quotes, unclosed tags. Fix everything.",
+    broken: `<div class=box>
+  <h2>Title</h2>
+  <p>Some text
+</div>`,
+    correct: `<div class="box">
+  <h2>Title</h2>
+  <p>Some text</p>
+</div>`,
+    explanation: "Real code often has more than one typo, so check quotes and closing tags. Class values need quotes, and every `<p>` needs a `</p>`. A fixed box looks like `<div class=\"box\"><h2>Title</h2><p>Some text</p></div>`."
+  }
+];
+
+let currentLevel = 0;
+let score = 0;
+let attempts = 0;
+let completed = JSON.parse(localStorage.getItem('htmlFixerProgress') || '[]');
+
+function escapeHtml(t){return String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+function normalize(code) {
+  return code
+    .replace(/&nbsp;/g, ' ')
+    .replace(/\s+/g, ' ')
+    .replace(/>\s+</g, '><')
+    .trim()
+    .toLowerCase();
+}
+function normText(s) {
+  return String(s ?? '').replace(/\s+/g, ' ').trim().toLowerCase();
+}
+function hrefNorm(s) {
+  return normText(s).replace(/\/+$/, '');
+}
+function tag(t) {
+  return '<code>' + escapeHtml(t) + '</code>';
+}
+function renderExplain(text) {
+  return String(text ?? '').split(/(`[^`]+`)/).map(part => {
+    if (part.length >= 2 && part.startsWith('`') && part.endsWith('`')) {
+      return '<code>' + escapeHtml(part.slice(1, -1)) + '</code>';
+    }
+    return escapeHtml(part);
+  }).join('');
+}
+
+function updatePreview() {
+  const code = document.getElementById('codeEditor').value;
+  document.getElementById('preview').innerHTML = code || '<span style="color:#999;">Preview will appear here as you type...</span>';
+}
+
+function loadLevel(index) {
+  if (index >= levels.length) {
+    showWin();
+    return;
+  }
+  currentLevel = index;
+  const lvl = levels[index];
+  document.getElementById('levelNum').textContent = index + 1;
+  document.getElementById('levelTitle').textContent = `Level ${index + 1}: ${lvl.title}`;
+  document.getElementById('levelDesc').textContent = lvl.desc || 'No description';
+  document.getElementById('levelExplain').innerHTML = `<strong>Read this first:</strong><br>${renderExplain(lvl.explanation || 'No explanation')}`;
+  document.getElementById('codeEditor').value = lvl.broken;
+  document.getElementById('feedback').style.display = 'none';
+  attempts = 0;
+  document.getElementById('attemptCount').textContent = 'Attempts: 0';
+  updateProgress();
+  updatePreview();
+}
+
+function updateProgress() {
+  const pct = (currentLevel / levels.length) * 100;
+  document.getElementById('progressFill').style.width = pct + '%';
+  document.getElementById('totalLevels').textContent = levels.length;
+  document.getElementById('score').textContent = score;
+}
+
+function checkCode() {
+  attempts++;
+  document.getElementById('attemptCount').textContent = `Attempts: ${attempts}`;
+  const userCode = document.getElementById('codeEditor').value;
+  const correct = levels[currentLevel].correct;
+  
+  const lvlNow = levels[currentLevel];
+  const passed = lvlNow.check
+    ? lvlNow.check(new DOMParser().parseFromString(userCode, 'text/html'), userCode)
+    : normalize(userCode) === normalize(correct);
+  if (passed) {
+    const points = Math.max(50, 100 - (attempts - 1) * 15);
+    score += points;
+    document.getElementById('score').textContent = score;
+    showFeedback('success', `Nice! +${points} points.<br><br>${renderExplain(levels[currentLevel].explanation)}<br><br><button onclick="nextLevel()" style="margin-top:0.75rem;">Next Level</button>`);
+    if (!completed.includes(currentLevel)) {
+      completed.push(currentLevel);
+      localStorage.setItem('htmlFixerProgress', JSON.stringify(completed));
+    }
+  } else {
+    let why = '';
+    try {
+      if (typeof lvlNow.failHint === 'function') {
+        why = lvlNow.failHint(new DOMParser().parseFromString(userCode, 'text/html'), userCode) || '';
+      }
+    } catch (err) { why = ''; }
+    let hint = (why || 'Not quite right.') + '<br><br>';
+    const userLines = userCode.split('\n').map(l => l.trim()).filter(l => l.length > 0);
+    const correctLines = correct.split('\n').map(l => l.trim()).filter(l => l.length > 0);
+
+    if (!userCode.trim()) {
+      hint += 'You haven\'t typed anything yet.';
+    } else {
+      const diffs = [];
+      const maxLen = Math.max(userLines.length, correctLines.length);
+      for (let i = 0; i < maxLen; i++) {
+        const u = userLines[i] || '';
+        const c = correctLines[i] || '';
+        if (normalize(u) !== normalize(c)) {
+          diffs.push(i + 1);
+        }
+      }
+
+      if (diffs.length > 0) {
+        hint += `<strong>Problem on line${diffs.length > 1 ? 's' : ''} ${diffs.join(', ')}:</strong><br>`;
+        diffs.slice(0, 3).forEach(lineNum => {
+          const idx = lineNum - 1;
+          hint += `Line ${lineNum}: you wrote <code>${escapeHtml(userLines[idx] || '(missing)')}</code><br>`;
+          hint += `Should be closer to: <code>${escapeHtml(correctLines[idx] || '(extra line)')}</code><br><br>`;
+        });
+        if (diffs.length > 3) hint += `...and ${diffs.length - 3} more lines.`;
+      } else {
+        hint += 'The lines look similar but something small is off (quotes, spacing, or a missing /).';
+      }
+    }
+
+    if (/https:\/\//i.test(correct) && /http:\/\//i.test(userCode) && !/https:\/\//i.test(userCode) && !/use https:\/\//i.test(hint)) {
+      hint += (hint.endsWith('<br>') || hint.endsWith('<br><br>') ? '' : '<br><br>') + 'Use https:// (not http://).';
+    }
+
+    showFeedback('error', hint);
+  }
+}
+
+function showFeedback(type, html) {
+  const fb = document.getElementById('feedback');
+  fb.className = `feedback ${type}`;
+  fb.innerHTML = html;
+  fb.style.display = 'block';
+  fb.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
+function showSolution() {
+  document.getElementById('codeEditor').value = levels[currentLevel].correct;
+  updatePreview();
+  showFeedback('success', 'Solution loaded. Study the difference, then reset and try it yourself, or move on.');
+}
+
+function resetLevel() {
+  document.getElementById('codeEditor').value = levels[currentLevel].broken;
+  document.getElementById('feedback').style.display = 'none';
+  attempts = 0;
+  document.getElementById('attemptCount').textContent = 'Attempts: 0';
+  updatePreview();
+}
+
+function nextLevel() {
+  loadLevel(currentLevel + 1);
+}
+
+function showWin() {
+  document.getElementById('game').innerHTML = `
+    <header><h1>HTML Bug Fixer</h1></header>
+    <main class="start-screen">
+      <h2>All Bugs Fixed!</h2>
+      <p>You completed all ${levels.length} levels with a score of <strong>${score}</strong>.</p>
+      <section class="can-do">
+        <h3>What you can do now</h3>
+        <ul>
+          <li>Build a simple personal web page from scratch (doctype, html, head with a title, and body).</li>
+          <li>Structure content with headings, paragraphs, links, and images that have alt text.</li>
+          <li>Organize information with bulleted lists, numbered lists, and tables.</li>
+          <li>Make a contact or sign-up form with a text input and a submit button.</li>
+          <li>Use semantic tags like header, main, and footer for accessibility and SEO.</li>
+          <li>Spot and fix broken HTML in other people's code — missing quotes, unclosed tags, and bad nesting.</li>
+          <li>Read a page's source and recognize what the tags are doing. Next steps: CSS to style your pages, then JavaScript to make them interactive.</li>
+        </ul>
+      </section>
+      <button onclick="location.reload()">Play Again</button>
+    </main>`;
+}
+
+function startGame() {
+  document.getElementById('startScreen').style.display = 'none';
+  document.getElementById('game').style.display = 'block';
+  // Resume from last completed or start at 0
+  const startAt = completed.length > 0 ? Math.min(completed[completed.length - 1] + 1, levels.length - 1) : 0;
+  loadLevel(startAt);
+}
+
+document.getElementById('codeEditor').addEventListener('input', updatePreview);
+</script>
+</body>
+</html>

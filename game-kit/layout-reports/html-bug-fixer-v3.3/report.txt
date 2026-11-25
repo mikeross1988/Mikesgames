@@ -1,0 +1,49 @@
+Layout check
+file: /workspace/htmlfixer/html-bug-fixer-v3.3.html
+timestamp: 2026-11-24 20:46:23 (America/Toronto)
+viewports: 8
+issues: 0
+----------------
+
+[360x780-portrait]  360x780
+  interactive: 2
+  issues: none
+  screenshot: /workspace/game-kit/layout-reports/html-bug-fixer-v3.3/360x780-portrait.png
+
+[360x780-landscape]  780x360
+  interactive: 2
+  issues: none
+  screenshot: /workspace/game-kit/layout-reports/html-bug-fixer-v3.3/360x780-landscape.png
+
+[393x851-portrait]  393x851
+  interactive: 2
+  issues: none
+  screenshot: /workspace/game-kit/layout-reports/html-bug-fixer-v3.3/393x851-portrait.png
+
+[393x851-landscape]  851x393
+  interactive: 2
+  issues: none
+  screenshot: /workspace/game-kit/layout-reports/html-bug-fixer-v3.3/393x851-landscape.png
+
+[412x915-portrait]  412x915
+  interactive: 2
+  issues: none
+  screenshot: /workspace/game-kit/layout-reports/html-bug-fixer-v3.3/412x915-portrait.png
+
+[412x915-landscape]  915x412
+  interactive: 2
+  issues: none
+  screenshot: /workspace/game-kit/layout-reports/html-bug-fixer-v3.3/412x915-landscape.png
+
+[1366x768-laptop]  1366x768
+  interactive: 2
+  issues: none
+  screenshot: /workspace/game-kit/layout-reports/html-bug-fixer-v3.3/1366x768-laptop.png
+
+[1280x720-laptop]  1280x720
+  interactive: 2
+  issues: none
+  screenshot: /workspace/game-kit/layout-reports/html-bug-fixer-v3.3/1280x720-laptop.png
+
+----------------
+SUMMARY: 0 issue(s) across 8 viewports

@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Bad layout fixture</title>
+  <style>
+    body { margin: 0; font-family: sans-serif; }
+    #ok { position: absolute; left: 8px; top: 8px; }
+    #off { position: absolute; left: -200px; top: 8px; }
+    #over-a { position: absolute; left: 20px; top: 80px; width: 140px; height: 44px; }
+    #over-b { position: absolute; left: 80px; top: 90px; width: 140px; height: 44px; }
+    #clip {
+      position: absolute; left: 20px; top: 160px;
+      width: 80px; height: 32px;
+      overflow: hidden; white-space: nowrap;
+    }
+  </style>
+</head>
+<body>
+  <button id="ok">OK</button>
+  <button id="off">Off screen</button>
+  <button id="over-a">Overlap A</button>
+  <button id="over-b">Overlap B</button>
+  <button id="clip">This label is much too long to fit</button>
+</body>
+</html>

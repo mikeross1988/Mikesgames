@@ -1,0 +1,12 @@
+import { chromium } from 'playwright-core';
+const f = process.argv[2], out = process.argv[3];
+const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome' });
+const p = await b.newPage({ viewport: { width: 393, height: 851 }, deviceScaleFactor: 1 });
+await p.goto('file://' + f);
+await p.screenshot({ path: out + '-start.png' });
+await p.evaluate(() => startGame());
+await p.evaluate(() => loadLevel(1));
+await p.screenshot({ path: out + '-l2.png', fullPage: true });
+const r = await p.evaluate(() => ({ explainText: document.getElementById('levelExplain').innerText, h1s: document.querySelectorAll('#levelExplain h1, #levelExplain p').length }));
+console.log(JSON.stringify(r));
+await b.close();

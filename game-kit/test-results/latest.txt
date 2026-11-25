@@ -1,0 +1,36 @@
+game-kit test run
+timestamp: 2026-11-24 20:47:03 EST
+status: PASS
+exit_code: 0
+tests_hash: 60c5614c65b4a3752f29c6ae46a6aa0b1edfdcabd7a1f8c5ffbcfbe85a84ad41
+lock_ok: 1
+summary: PASS: 12 passed, 0 failed (12 tests)
+----------------
+▶ createGame
+  ✔ copies world size and every unit from the data file (0.787189ms)
+  ✔ clones units so later ticks cannot mutate the data file objects (0.166124ms)
+  ✔ starts with the four demo units from units.json (0.680518ms)
+✔ createGame (2.497673ms)
+▶ tick
+  ✔ moves each unit by velocity * dt (0.320391ms)
+  ✔ does not move when dt is 0 (0.119494ms)
+  ✔ bounces off the right wall and stays fully inside the world (0.158383ms)
+  ✔ bounces off the left wall and stays fully inside the world (0.114122ms)
+  ✔ bounces off the top and bottom walls (0.174879ms)
+  ✔ keeps every demo unit inside the world after many ticks (0.484064ms)
+✔ tick (1.777209ms)
+▶ logic / render split
+  ✔ does not import render modules from src/logic/ (0.413562ms)
+✔ logic / render split (0.523239ms)
+▶ createRenderer
+  ✔ draws the background and one circle per unit (1.137722ms)
+  ✔ throws when a 2D context is not available (0.355321ms)
+✔ createRenderer (2.275958ms)
+ℹ tests 12
+ℹ suites 4
+ℹ pass 12
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 99.088696

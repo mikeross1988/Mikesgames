@@ -1,0 +1,5 @@
+node_modules/
+test-results/
+layout-reports/**/*.png
+play/game.js
+.DS_Store

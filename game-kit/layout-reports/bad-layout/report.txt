@@ -1,0 +1,65 @@
+Layout check
+file: /workspace/game-kit/tools/fixtures/bad-layout.html
+timestamp: 2026-11-24 20:46:57 (America/Toronto)
+viewports: 8
+issues: 24
+----------------
+
+[360x780-portrait]  360x780
+  interactive: 5
+  - off-screen: button#off "Off screen"  rect={"x":-200,"y":8,"w":77.3,"h":21}
+  - clipped-text: button#clip "This label is much too long to fit"  scrollWidth=199 clientWidth=76
+  - overlapping: button#over-a "Overlap A"  ∩  button#over-b "Overlap B"  ({"x":20,"y":80,"w":140,"h":44} vs {"x":80,"y":90,"w":140,"h":44})
+  screenshot: /workspace/game-kit/layout-reports/bad-layout/360x780-portrait.png
+
+[360x780-landscape]  780x360
+  interactive: 5
+  - off-screen: button#off "Off screen"  rect={"x":-200,"y":8,"w":77.3,"h":21}
+  - clipped-text: button#clip "This label is much too long to fit"  scrollWidth=199 clientWidth=76
+  - overlapping: button#over-a "Overlap A"  ∩  button#over-b "Overlap B"  ({"x":20,"y":80,"w":140,"h":44} vs {"x":80,"y":90,"w":140,"h":44})
+  screenshot: /workspace/game-kit/layout-reports/bad-layout/360x780-landscape.png
+
+[393x851-portrait]  393x851
+  interactive: 5
+  - off-screen: button#off "Off screen"  rect={"x":-200,"y":8,"w":77.3,"h":21}
+  - clipped-text: button#clip "This label is much too long to fit"  scrollWidth=199 clientWidth=76
+  - overlapping: button#over-a "Overlap A"  ∩  button#over-b "Overlap B"  ({"x":20,"y":80,"w":140,"h":44} vs {"x":80,"y":90,"w":140,"h":44})
+  screenshot: /workspace/game-kit/layout-reports/bad-layout/393x851-portrait.png
+
+[393x851-landscape]  851x393
+  interactive: 5
+  - off-screen: button#off "Off screen"  rect={"x":-200,"y":8,"w":77.3,"h":21}
+  - clipped-text: button#clip "This label is much too long to fit"  scrollWidth=199 clientWidth=76
+  - overlapping: button#over-a "Overlap A"  ∩  button#over-b "Overlap B"  ({"x":20,"y":80,"w":140,"h":44} vs {"x":80,"y":90,"w":140,"h":44})
+  screenshot: /workspace/game-kit/layout-reports/bad-layout/393x851-landscape.png
+
+[412x915-portrait]  412x915
+  interactive: 5
+  - off-screen: button#off "Off screen"  rect={"x":-200,"y":8,"w":77.3,"h":21}
+  - clipped-text: button#clip "This label is much too long to fit"  scrollWidth=199 clientWidth=76
+  - overlapping: button#over-a "Overlap A"  ∩  button#over-b "Overlap B"  ({"x":20,"y":80,"w":140,"h":44} vs {"x":80,"y":90,"w":140,"h":44})
+  screenshot: /workspace/game-kit/layout-reports/bad-layout/412x915-portrait.png
+
+[412x915-landscape]  915x412
+  interactive: 5
+  - off-screen: button#off "Off screen"  rect={"x":-200,"y":8,"w":77.3,"h":21}
+  - clipped-text: button#clip "This label is much too long to fit"  scrollWidth=199 clientWidth=76
+  - overlapping: button#over-a "Overlap A"  ∩  button#over-b "Overlap B"  ({"x":20,"y":80,"w":140,"h":44} vs {"x":80,"y":90,"w":140,"h":44})
+  screenshot: /workspace/game-kit/layout-reports/bad-layout/412x915-landscape.png
+
+[1366x768-laptop]  1366x768
+  interactive: 5
+  - off-screen: button#off "Off screen"  rect={"x":-200,"y":8,"w":77.3,"h":21}
+  - clipped-text: button#clip "This label is much too long to fit"  scrollWidth=199 clientWidth=76
+  - overlapping: button#over-a "Overlap A"  ∩  button#over-b "Overlap B"  ({"x":20,"y":80,"w":140,"h":44} vs {"x":80,"y":90,"w":140,"h":44})
+  screenshot: /workspace/game-kit/layout-reports/bad-layout/1366x768-laptop.png
+
+[1280x720-laptop]  1280x720
+  interactive: 5
+  - off-screen: button#off "Off screen"  rect={"x":-200,"y":8,"w":77.3,"h":21}
+  - clipped-text: button#clip "This label is much too long to fit"  scrollWidth=199 clientWidth=76
+  - overlapping: button#over-a "Overlap A"  ∩  button#over-b "Overlap B"  ({"x":20,"y":80,"w":140,"h":44} vs {"x":80,"y":90,"w":140,"h":44})
+  screenshot: /workspace/game-kit/layout-reports/bad-layout/1280x720-laptop.png
+
+----------------
+SUMMARY: 24 issue(s) across 8 viewports

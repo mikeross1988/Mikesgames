@@ -1,0 +1,12 @@
+{
+  "name": "mike-games",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "TypeScript starter kit and layout checker for Mike's browser games.",
+  "scripts": {
+    "test": "./run-tests.sh",
+    "build": "./build.sh",
+    "check-layout": "node tools/check-layout.mjs play/game.html"
+  }
+}

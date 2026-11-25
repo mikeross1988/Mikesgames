@@ -1,0 +1,204 @@
+game-kit test run
+timestamp: 2026-11-24 20:42:56 EST
+status: FAIL
+exit_code: 1
+tests_hash: 60c5614c65b4a3752f29c6ae46a6aa0b1edfdcabd7a1f8c5ffbcfbe85a84ad41
+lock_ok: 0
+summary: FAIL: 2 passed, 10 failed (12 tests)  exit 1
+----------------
+▶ createGame
+  ✖ copies world size and every unit from the data file (1.777776ms)
+  ✖ clones units so later ticks cannot mutate the data file objects (0.188376ms)
+  ✖ starts with the four demo units from units.json (1.179249ms)
+✖ createGame (4.21426ms)
+▶ tick
+  ✖ moves each unit by velocity * dt (0.400473ms)
+  ✖ does not move when dt is 0 (0.111046ms)
+  ✖ bounces off the right wall and stays fully inside the world (1.173157ms)
+  ✖ bounces off the left wall and stays fully inside the world (0.142689ms)
+  ✖ bounces off the top and bottom walls (0.147603ms)
+  ✔ keeps every demo unit inside the world after many ticks (0.338573ms)
+✖ tick (4.287668ms)
+▶ logic / render split
+  ✔ does not import render modules from src/logic/ (0.453585ms)
+✔ logic / render split (0.579441ms)
+▶ createRenderer
+  ✖ draws the background and one circle per unit (2.109016ms)
+  ✖ throws when a 2D context is not available (0.360173ms)
+✖ createRenderer (5.802629ms)
+ℹ tests 12
+ℹ suites 4
+ℹ pass 2
+ℹ fail 10
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 356.881187
+
+✖ failing tests:
+
+test at tests/game.test.ts:32:3
+✖ copies world size and every unit from the data file (1.777776ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  0 !== 360
+  
+      at TestContext.<anonymous> (file:///workspace/game-kit/tests/game.test.ts:35:12)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.start (node:internal/test_runner/test:1262:17)
+      at node:internal/test_runner/test:1903:71
+      at node:internal/per_context/primordials:504:82
+      at new Promise (<anonymous>)
+      at new SafePromise (node:internal/per_context/primordials:478:3)
+      at node:internal/per_context/primordials:504:9
+      at Array.map (<anonymous>) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 0,
+    expected: 360,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at tests/game.test.ts:52:3
+✖ clones units so later ticks cannot mutate the data file objects (0.188376ms)
+  TypeError [Error]: Cannot set properties of undefined (setting 'x')
+      at TestContext.<anonymous> (file:///workspace/game-kit/tests/game.test.ts:56:22)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Suite.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Promise.all (index 0)
+      at async Suite.run (node:internal/test_runner/test:1905:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3)
+
+test at tests/game.test.ts:63:3
+✖ starts with the four demo units from units.json (1.179249ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+  + []
+  - [
+  -   'raider-a',
+  -   'raider-b',
+  -   'scout-a',
+  -   'scout-b'
+  - ]
+  
+      at TestContext.<anonymous> (file:///workspace/game-kit/tests/game.test.ts:65:12)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Suite.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Suite.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [],
+    expected: [ 'raider-a', 'raider-b', 'scout-a', 'scout-b' ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at tests/game.test.ts:73:3
+✖ moves each unit by velocity * dt (0.400473ms)
+  TypeError [Error]: Cannot read properties of undefined (reading 'x')
+      at TestContext.<anonymous> (file:///workspace/game-kit/tests/game.test.ts:77:20)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.start (node:internal/test_runner/test:1262:17)
+      at node:internal/test_runner/test:1903:71
+      at node:internal/per_context/primordials:504:82
+      at new Promise (<anonymous>)
+      at new SafePromise (node:internal/per_context/primordials:478:3)
+      at node:internal/per_context/primordials:504:9
+      at Array.map (<anonymous>)
+
+test at tests/game.test.ts:81:3
+✖ does not move when dt is 0 (0.111046ms)
+  TypeError [Error]: Cannot read properties of undefined (reading 'x')
+      at TestContext.<anonymous> (file:///workspace/game-kit/tests/game.test.ts:84:33)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Suite.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Promise.all (index 0)
+      at async Suite.run (node:internal/test_runner/test:1905:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+
+test at tests/game.test.ts:88:3
+✖ bounces off the right wall and stays fully inside the world (1.173157ms)
+  TypeError [Error]: Cannot read properties of undefined (reading 'x')
+      at TestContext.<anonymous> (file:///workspace/game-kit/tests/game.test.ts:96:20)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Suite.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Suite.processPendingSubtests (node:internal/test_runner/test:974:7)
+
+test at tests/game.test.ts:101:3
+✖ bounces off the left wall and stays fully inside the world (0.142689ms)
+  TypeError [Error]: Cannot read properties of undefined (reading 'x')
+      at TestContext.<anonymous> (file:///workspace/game-kit/tests/game.test.ts:109:20)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Suite.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Suite.processPendingSubtests (node:internal/test_runner/test:974:7)
+
+test at tests/game.test.ts:114:3
+✖ bounces off the top and bottom walls (0.147603ms)
+  TypeError [Error]: Cannot read properties of undefined (reading 'y')
+      at TestContext.<anonymous> (file:///workspace/game-kit/tests/game.test.ts:120:31)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Suite.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Suite.processPendingSubtests (node:internal/test_runner/test:974:7)
+
+test at tests/render.test.ts:40:3
+✖ draws the background and one circle per unit (2.109016ms)
+  AssertionError [ERR_ASSERTION]: expected a background fillRect
+      at TestContext.<anonymous> (file:///workspace/game-kit/tests/render.test.ts:46:12)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.start (node:internal/test_runner/test:1262:17)
+      at node:internal/test_runner/test:1903:71
+      at node:internal/per_context/primordials:504:82
+      at new Promise (<anonymous>)
+      at new SafePromise (node:internal/per_context/primordials:478:3)
+      at node:internal/per_context/primordials:504:9
+      at Array.map (<anonymous>) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at tests/render.test.ts:58:3
+✖ throws when a 2D context is not available (0.360173ms)
+  AssertionError [ERR_ASSERTION]: Missing expected exception.
+      at TestContext.<anonymous> (file:///workspace/game-kit/tests/render.test.ts:60:12)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Suite.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Promise.all (index 0)
+      at async Suite.run (node:internal/test_runner/test:1905:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: /2d/,
+    operator: 'throws',
+    diff: 'simple'
+  }

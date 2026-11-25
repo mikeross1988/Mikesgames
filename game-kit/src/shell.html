@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Game Kit Demo</title>
+  <style>
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      height: 100%;
+      background: #12141a;
+      color: #eef1f6;
+      font-family: system-ui, -apple-system, sans-serif;
+    }
+    #bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 8px 12px;
+      min-height: 52px;
+      background: #1c2028;
+    }
+    #bar h1 {
+      margin: 0;
+      font-size: 1.05rem;
+      font-weight: 650;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    #reset {
+      min-width: 44px;
+      min-height: 44px;
+      padding: 8px 16px;
+      border: 0;
+      border-radius: 8px;
+      background: #3d8bfd;
+      color: #fff;
+      font-size: 1rem;
+      font-weight: 600;
+    }
+    #stage {
+      position: absolute;
+      inset: 52px 0 0 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 8px;
+    }
+    #game {
+      display: block;
+      background: #0e1014;
+      border-radius: 8px;
+    }
+  </style>
+</head>
+<body>
+  <header id="bar">
+    <h1>Game Kit Demo</h1>
+    <button type="button" id="reset">Reset</button>
+  </header>
+  <div id="stage">
+    <canvas id="game" width="360" height="640"></canvas>
+  </div>
+  <script>
+__BUNDLE__
+  </script>
+</body>
+</html>

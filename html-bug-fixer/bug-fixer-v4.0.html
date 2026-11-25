@@ -1,0 +1,1868 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bug Fixer v4</title>
+<style>
+
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: system-ui, -apple-system, sans-serif;
+    background: #0f1115;
+    color: #e6e6e6;
+    line-height: 1.5;
+  }
+  header {
+    background: #1a1d23;
+    padding: 1rem 1.5rem;
+    border-bottom: 1px solid #2a2d35;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 1rem;
+  }
+  h1 { margin: 0; font-size: 1.5rem; color: #4ade80; }
+  .stats { display: flex; gap: 1.5rem; font-size: 0.95rem; }
+  .stats span { color: #a3a3a3; }
+  .stats strong { color: #fff; }
+  main { padding: 1.5rem; max-width: 1400px; margin: 0 auto; }
+  .level-info {
+    background: #1a1d23;
+    padding: 1rem 1.25rem;
+    border-radius: 8px;
+    margin-bottom: 1.25rem;
+    border-left: 4px solid #4ade80;
+  }
+  .level-info h2 { margin: 0 0 0.5rem; font-size: 1.2rem; }
+  .level-info p { margin: 0; color: #ccc; }
+  .workspace {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1.25rem;
+  }
+  @media (max-width: 900px) {
+    .workspace { grid-template-columns: 1fr; }
+  }
+  .panel {
+    background: #1a1d23;
+    border-radius: 8px;
+    overflow: hidden;
+    border: 1px solid #2a2d35;
+  }
+  .panel-header {
+    background: #242830;
+    padding: 0.6rem 1rem;
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: #a3a3a3;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  textarea {
+    width: 100%;
+    height: 320px;
+    background: #0d0f12;
+    color: #e6e6e6;
+    border: none;
+    padding: 1rem;
+    font-family: 'SF Mono', 'Consolas', 'Monaco', monospace;
+    font-size: 0.95rem;
+    line-height: 1.6;
+    resize: vertical;
+    outline: none;
+  }
+  .preview-frame {
+    width: 100%;
+    height: 320px;
+    border: none;
+    background: #fff;
+  }
+  .controls {
+    padding: 0.75rem 1rem;
+    background: #242830;
+    display: flex;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+  }
+  button {
+    background: #4ade80;
+    color: #0f1115;
+    border: none;
+    padding: 0.6rem 1.2rem;
+    border-radius: 6px;
+    font-weight: 600;
+    cursor: pointer;
+    font-size: 0.95rem;
+  }
+  button:hover { background: #22c55e; }
+  button.secondary {
+    background: #374151;
+    color: #e6e6e6;
+  }
+  button.secondary:hover { background: #4b5563; }
+  button:disabled { opacity: 0.5; cursor: not-allowed; }
+  .feedback {
+    margin-top: 1.25rem;
+    padding: 1rem 1.25rem;
+    border-radius: 8px;
+    display: none;
+  }
+  .feedback.success {
+    background: #14532d;
+    border: 1px solid #4ade80;
+    color: #bbf7d0;
+  }
+  .feedback.error {
+    background: #450a0a;
+    border: 1px solid #ef4444;
+    color: #fecaca;
+  }
+  .feedback code, .level-explain code {
+    background: #1a1d23;
+    color: #e6e6e6;
+    padding: 0.15rem 0.4rem;
+    border-radius: 4px;
+    font-family: monospace;
+    font-size: 0.9em;
+    display: inline-block;
+    max-width: 100%;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+    box-decoration-break: clone;
+    -webkit-box-decoration-break: clone;
+    vertical-align: middle;
+  }
+  .level-desc {
+    margin: 0.75rem 0;
+    padding: 0.75rem;
+    background: #ffffff;
+    border-radius: 6px;
+    color: #000000;
+    font-size: 1.15rem;
+    min-height: 2.5rem;
+    line-height: 1.5;
+    border: 2px solid #4ade80;
+  }
+  .level-explain {
+    margin-top: 0.75rem;
+    padding: 1rem;
+    background: #dcfce7;
+    border-radius: 6px;
+    color: #000000;
+    font-size: 1.05rem;
+    min-height: 3rem;
+    line-height: 1.5;
+    border: 2px solid #166534;
+  }
+  .level-explain strong { color: #000000; }
+  .progress-bar {
+    height: 6px;
+    background: #2a2d35;
+    border-radius: 3px;
+    margin: 0.5rem 0 1rem;
+    overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%;
+    background: #4ade80;
+    width: 0%;
+    transition: width 0.3s;
+  }
+  .start-screen {
+    text-align: center;
+    padding: 3rem 1.5rem;
+  }
+  .start-screen h2 { font-size: 2rem; margin-bottom: 0.5rem; }
+  .start-screen p { color: #a3a3a3; max-width: 500px; margin: 0 auto 2rem; }
+  .start-screen .can-do {
+    text-align: left;
+    max-width: 34rem;
+    margin: 0 auto 1.5rem;
+    background: #1a1d23;
+    border: 1px solid #2a2d35;
+    border-radius: 8px;
+    padding: 0.85rem 1.1rem 0.6rem;
+  }
+  .start-screen .can-do h3 {
+    margin: 0 0 0.65rem;
+    color: #4ade80;
+    font-size: 1.1rem;
+    text-align: center;
+  }
+  .start-screen .can-do ul {
+    margin: 0;
+    padding: 0 0 0 1.15rem;
+  }
+  .start-screen .can-do li {
+    margin: 0 0 0.45rem;
+    color: #e6e6e6;
+    font-size: 0.92rem;
+    line-height: 1.4;
+  }
+  @media (max-width: 500px) {
+    .start-screen { padding: 1.25rem 0.85rem 1.5rem; }
+    .start-screen h2 { font-size: 1.45rem; }
+    .start-screen p { margin: 0 auto 1rem; font-size: 0.95rem; }
+  }
+  #game { display: none; }
+
+
+  .pack-picker {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 0.75rem;
+    max-width: 28rem;
+    margin: 0 auto 1.25rem;
+    text-align: left;
+  }
+  .pack-card {
+    background: #1a1d23;
+    border: 1px solid #2a2d35;
+    border-radius: 10px;
+    padding: 0.9rem 1rem;
+    color: #e6e6e6;
+  }
+  .pack-card h3 { margin: 0 0 0.3rem; color: #4ade80; font-size: 1.15rem; }
+  .pack-card .blurb { margin: 0; color: #a3a3a3; font-size: 0.9rem; line-height: 1.4; }
+  .pack-card .pack-note-inline { margin: 0.45rem 0 0; color: #fde68a; font-size: 0.82rem; line-height: 1.35; }
+  .pack-card .prog { margin: 0.45rem 0 0.7rem; color: #e6e6e6; font-size: 0.88rem; }
+  .pack-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+  .pack-actions button { min-height: 44px; min-width: 44px; }
+  .fine-print { color: #737373; font-size: 0.82rem; margin: 0 auto; max-width: 28rem; }
+  .pack-note {
+    margin: 0.65rem 0 0;
+    padding: 0.6rem 0.8rem;
+    background: #1e293b;
+    border: 1px solid #334155;
+    border-radius: 6px;
+    color: #e2e8f0;
+    font-size: 0.9rem;
+    line-height: 1.4;
+    display: none;
+  }
+  header .stats { align-items: center; flex-wrap: wrap; }
+  header .stats button { padding: 0.45rem 0.85rem; min-height: 44px; font-size: 0.9rem; }
+  .preview-note { color: #555; font-size: 0.9rem; margin-bottom: 0.5rem; }
+  iframe.preview-iframe { width: 100%; height: 320px; border: 0; background: #fff; display: block; }
+  @media (min-width: 700px) {
+    .pack-picker { grid-template-columns: 1fr 1fr; max-width: 44rem; }
+  }
+  @media (max-width: 500px) {
+    header { padding: 0.75rem 0.85rem; }
+    h1 { font-size: 1.15rem; }
+    main { padding: 1rem 0.85rem; }
+    .pack-card { padding: 0.85rem 0.85rem; }
+  }
+
+  .feedback code, .level-explain code {
+    display: inline;
+    overflow-wrap: break-word;
+    word-break: normal;
+  }
+
+</style>
+</head>
+<body>
+
+<div id="startScreen" class="start-screen">
+  <h2>Bug Fixer v4</h2>
+  <p>Learn HTML, CSS, JavaScript, and defensive cyber security by fixing small, real bugs. Pick a pack to start. Progress is saved separately for each pack on this device.</p>
+  <div id="packPicker" class="pack-picker"></div>
+  <p class="fine-print">The HTML pack is the same one you already played. The new packs start from the basics of each topic.</p>
+</div>
+
+<div id="game">
+  <header>
+    <h1 id="gameTitle">Bug Fixer</h1>
+    <div class="stats">
+      <span>Level: <strong id="levelNum">1</strong> / <strong id="totalLevels">21</strong></span>
+      <span>Score: <strong id="score">0</strong></span>
+      <button class="secondary" type="button" onclick="backToPacks()">Packs</button>
+    </div>
+  </header>
+
+  <main>
+    <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+
+    <div class="level-info">
+      <h2 id="levelTitle">Level 1</h2>
+      <div id="packNote" class="pack-note"></div>
+      <div id="levelDesc" class="level-desc"></div>
+      <div id="levelExplain" class="level-explain"></div>
+    </div>
+
+    <div class="workspace">
+      <div class="panel">
+        <div class="panel-header">
+          <span id="editorLabel">Your code</span>
+          <span id="attemptCount">Attempts: 0</span>
+        </div>
+        <textarea id="codeEditor" spellcheck="false"></textarea>
+        <div class="controls">
+          <button type="button" onclick="checkCode()">Check Fix</button>
+          <button type="button" class="secondary" onclick="showSolution()">Show Solution</button>
+          <button type="button" class="secondary" onclick="resetLevel()">Reset</button>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-header">Live Preview</div>
+        <div id="preview" class="preview-frame" style="background:#fff; color:#222; padding:20px; overflow:auto; font-family:system-ui,sans-serif; line-height:1.5;"></div>
+      </div>
+    </div>
+
+    <div id="feedback" class="feedback"></div>
+  </main>
+</div>
+
+<script>
+/* ===== BEGIN PACK DATA ===== */
+/* Edit level definitions in this block. Keep engine logic below END PACK DATA. */
+
+const HTML_LEVELS = [
+  // ===== ABSOLUTE ZERO =====
+  {
+    title: "What is a Tag?",
+    check: (d, raw) => { const ps = d.querySelectorAll('body > p'); return ps.length === 1 && normText(ps[0].textContent) === 'hello' && /<\/p>/i.test(raw); },
+    failHint: (d, raw) => {
+      if (!/<p\b/i.test(raw)) return 'You need a paragraph tag. Start with ' + tag('<p>') + ', put Hello in the middle, and close with ' + tag('</p>') + '.';
+      if (!/<\/p>/i.test(raw)) return 'You started a ' + tag('<p>') + ' tag but did not close it. Add ' + tag('</p>') + ' at the end.';
+      const p = d.querySelector('body > p');
+      if (!p || normText(p.textContent) !== 'hello') return 'The text inside the tag should be Hello.';
+      return 'Check that you have exactly one paragraph tag, opened and closed, with the word Hello inside.';
+    },
+    desc: "A tag looks like this: <p>Hello</p>. Type exactly that. The <p> opens it, the text is in the middle, and </p> closes it. The / is what makes the second one a closer.",
+    broken: ``,
+    correct: `<p>Hello</p>`,
+    explanation: "A tag is a little label that tells the browser what something is. You open it, put text in the middle, and close it with a slash. For example, `<p>Hello</p>` — the / in `</p>` is what says this bit is finished."
+  },
+  {
+    title: "Open and Close a Tag",
+    check: (d, raw) => { const hs = d.querySelectorAll('body > h1'); return hs.length === 1 && normText(hs[0].textContent) === 'hello world' && /<\/h1>/i.test(raw); },
+    failHint: (d, raw) => {
+      if (!/<h1\b/i.test(raw)) return 'Use an ' + tag('<h1>') + ' heading (the biggest one), not a different tag.';
+      if (!/<\/h1>/i.test(raw)) return 'You opened ' + tag('<h1>') + ' but did not close it. The closer is ' + tag('</h1>') + ' — note the slash right after the <.';
+      const h = d.querySelector('body > h1');
+      if (!h || normText(h.textContent) !== 'hello world') return 'The heading text should say Hello World.';
+      return 'Check the opening ' + tag('<h1>') + ' (no slash), the text Hello World, and the closing ' + tag('</h1>') + '.';
+    },
+    desc: "Type an opening <h1> tag, the words Hello World, then the closing </h1> tag. Notice the / in the closing tag.",
+    broken: ``,
+    correct: `<h1>Hello World</h1>`,
+    explanation: "An opening tag has no slash, like `<h1>`. A closing tag has a slash right after the <, like `</h1>`. That slash is the signal that the heading is done. If you miss it, the browser thinks the tag is still open."
+  },
+  {
+    title: "Two Tags Together",
+    check: (d, raw) => { const h1 = d.querySelectorAll('body > h1'); const p = d.querySelectorAll('body > p'); return h1.length === 1 && p.length === 1 && normText(h1[0].textContent) === 'hi' && normText(p[0].textContent) === 'welcome' && /<\/h1>/i.test(raw) && /<\/p>/i.test(raw); },
+    failHint: (d, raw) => {
+      const h1 = d.querySelector('body > h1');
+      const p = d.querySelector('body > p');
+      if (!h1) return 'Add a heading that says Hi, using ' + tag('<h1>') + ' and ' + tag('</h1>') + '.';
+      if (!p) return 'You also need a paragraph that says Welcome, using ' + tag('<p>') + ' and ' + tag('</p>') + '.';
+      if (!/<\/h1>/i.test(raw)) return 'Close your heading with ' + tag('</h1>') + '.';
+      if (!/<\/p>/i.test(raw)) return 'Close your paragraph with ' + tag('</p>') + '.';
+      if (normText(h1.textContent) !== 'hi') return 'The heading text should say Hi.';
+      if (normText(p.textContent) !== 'welcome') return 'The paragraph text should say Welcome.';
+      return 'You need both a heading (Hi) and a paragraph (Welcome), each opened and closed.';
+    },
+    desc: "Make a heading that says Hi and a paragraph that says Welcome. Each one needs its own open and close.",
+    broken: ``,
+    correct: `<h1>Hi</h1>
+<p>Welcome</p>`,
+    explanation: "Each thing on the page needs its own open tag and its own close tag. You can put several tags one after another. For example, `<h1>Hi</h1><p>Welcome</p>` gives you a heading and then a paragraph."
+  },
+  // ===== BASICS =====
+  {
+    title: "Your First Heading",
+    check: (d, raw) => { const hs = d.querySelectorAll('body > h1'); return hs.length === 1 && normText(hs[0].textContent) === 'hello html' && /<\/h1>/i.test(raw); },
+    failHint: (d, raw) => {
+      if (/<h[2-6]\b/i.test(raw) && !/<h1\b/i.test(raw)) return 'This level wants the biggest heading, ' + tag('<h1>') + ', not a smaller one like ' + tag('<h2>') + '.';
+      if (!/<h1\b/i.test(raw)) return 'Type an ' + tag('<h1>') + ' heading that says Hello HTML.';
+      if (!/<\/h1>/i.test(raw)) return 'Close the heading with ' + tag('</h1>') + '.';
+      const h = d.querySelector('body > h1');
+      if (!h || normText(h.textContent) !== 'hello html') return 'The heading text should say Hello HTML.';
+      return 'Use one ' + tag('<h1>') + ' heading that says Hello HTML, and close it.';
+    },
+    desc: "Type an <h1> tag that says \"Hello HTML\". Nothing else.",
+    broken: ``,
+    correct: `<h1>Hello HTML</h1>`,
+    explanation: "`<h1>` is the biggest heading on a page, used for the main title. Tags start with < and end with >, and the closer has a slash. A heading looks like `<h1>Hello HTML</h1>`."
+  },
+  {
+    title: "Heading and Paragraph",
+    check: (d, raw) => { const h1 = d.querySelectorAll('body > h1'); const p = d.querySelectorAll('body > p'); return h1.length === 1 && p.length === 1 && normText(h1[0].textContent) === 'my page' && normText(p[0].textContent) === 'this is my first paragraph.' && /<\/h1>/i.test(raw) && /<\/p>/i.test(raw); },
+    failHint: (d, raw) => {
+      const h1 = d.querySelector('body > h1');
+      const p = d.querySelector('body > p');
+      if (!h1) return 'Add a heading that says My Page, using ' + tag('<h1>') + '.';
+      if (!p) return 'Add a paragraph under the heading that says This is my first paragraph.';
+      if (!/<\/h1>/i.test(raw) || !/<\/p>/i.test(raw)) return 'Close each tag: ' + tag('</h1>') + ' for the heading and ' + tag('</p>') + ' for the paragraph.';
+      if (normText(h1.textContent) !== 'my page') return 'The heading text should say My Page.';
+      if (normText(p.textContent) !== 'this is my first paragraph.') return 'The paragraph text should say This is my first paragraph.';
+      return 'You need both a heading (My Page) and a paragraph (This is my first paragraph.), each opened and closed.';
+    },
+    desc: "Add a heading that says \"My Page\" and a paragraph that says \"This is my first paragraph.\"",
+    broken: ``,
+    correct: `<h1>My Page</h1>
+<p>This is my first paragraph.</p>`,
+    explanation: "A heading (`<h1>`) is the title, and a paragraph (`<p>`) is a block of normal text. Each one must be opened and closed. Together they look like `<h1>My Page</h1><p>This is my first paragraph.</p>`."
+  },
+  {
+    title: "Make a Link",
+    check: (d, raw) => { const as = d.querySelectorAll('body a'); return as.length === 1 && hrefNorm(as[0].getAttribute('href')) === 'https://example.com' && normText(as[0].textContent) === 'click me' && /<\/a>/i.test(raw); },
+    failHint: (d, raw) => {
+      const a = d.querySelector('a');
+      if (!/<a\b/i.test(raw) || !a) return 'You need an ' + tag('<a>') + ' tag to make a link.';
+      const href = a.getAttribute('href') || '';
+      if (!href) return 'Your link is missing an href — that is the address the link goes to, like href="https://example.com".';
+      if (/^http:\/\//i.test(href) && !/^https:\/\//i.test(href)) return 'Use https:// for this address, not http://.';
+      if (hrefNorm(href) !== 'https://example.com') return 'The href should be https://example.com (with an s in https).';
+      if (!/<\/a>/i.test(raw)) return 'You opened ' + tag('<a>') + ' but never closed it. Add ' + tag('</a>') + ' at the end.';
+      if (normText(a.textContent) !== 'click me') return 'The clickable text should say Click me, not ' + escapeHtml(a.textContent.replace(/\s+/g, ' ').trim() || '(blank)') + '.';
+      return 'Check the href is https://example.com and the link text says Click me.';
+    },
+    desc: "Create a link to https://example.com with the text \"Click me\".",
+    broken: ``,
+    correct: `<a href="https://example.com">Click me</a>`,
+    explanation: "The `<a>` tag makes a clickable link. The href attribute is the address the link goes to, and the text between the tags is what you click. For this level use https:// (with an s). A correct link looks like `<a href=\"https://example.com\">Click me</a>`"
+  },
+  {
+    title: "Add an Image",
+    check: (d) => { const imgs = d.querySelectorAll('body img'); return imgs.length === 1 && normText(imgs[0].getAttribute('src')) === 'photo.jpg' && normText(imgs[0].getAttribute('alt')) === 'a photo'; },
+    failHint: (d, raw) => {
+      const img = d.querySelector('img');
+      if (!img) return 'You need an ' + tag('<img>') + ' tag to show a picture.';
+      if (normText(img.getAttribute('src')) !== 'photo.jpg') return 'Set src to photo.jpg — that is the file name of the picture.';
+      if (img.getAttribute('alt') === null || !/<img\b[^>]*\balt\s*=/i.test(raw)) return 'The image is missing an alt attribute — a short description for people who cannot see the picture.';
+      if (normText(img.getAttribute('alt')) !== 'a photo') return 'The alt text should say A photo.';
+      return 'An image needs both src="photo.jpg" and alt="A photo".';
+    },
+    desc: "Add an image. Use src=\"photo.jpg\" and alt=\"A photo\".",
+    broken: ``,
+    correct: `<img src="photo.jpg" alt="A photo">`,
+    explanation: "The `<img>` tag puts a picture on the page. `src` is the file name, and `alt` is a short description for people who cannot see the image. Images do not need a closing tag: `<img src=\"photo.jpg\" alt=\"A photo\">`."
+  },
+  {
+    title: "Unordered List",
+    check: (d, raw) => { const uls = d.querySelectorAll('body > ul'); if (uls.length !== 1) return false; const items = [...uls[0].querySelectorAll('li')].map(li => normText(li.textContent)); return items.length === 3 && items[0] === 'html' && items[1] === 'css' && items[2] === 'javascript' && (raw.match(/<\/li>/gi) || []).length >= 3 && /<\/ul>/i.test(raw); },
+    failHint: (d, raw) => {
+      const ul = d.querySelector('body > ul');
+      if (!ul) return 'Wrap the list in ' + tag('<ul>') + ' ... ' + tag('</ul>') + ' to make a bulleted list.';
+      const items = [...ul.querySelectorAll('li')].map(li => normText(li.textContent));
+      if ((raw.match(/<\/li>/gi) || []).length < 3) return 'Close every list item with ' + tag('</li>') + '. You need three items: HTML, CSS, and JavaScript.';
+      if (items.length !== 3) return 'This list should have exactly three items: HTML, CSS, and JavaScript.';
+      if (items[0] !== 'html' || items[1] !== 'css' || items[2] !== 'javascript') return 'The three items should be HTML, CSS, and JavaScript, in that order.';
+      if (!/<\/ul>/i.test(raw)) return 'Close the list with ' + tag('</ul>') + '.';
+      return 'Make a ' + tag('<ul>') + ' with three closed ' + tag('<li>') + ' items: HTML, CSS, and JavaScript.';
+    },
+    desc: "Make a bulleted list with three items: HTML, CSS, JavaScript.",
+    broken: ``,
+    correct: `<ul>
+  <li>HTML</li>
+  <li>CSS</li>
+  <li>JavaScript</li>
+</ul>`,
+    explanation: "A `<ul>` is a bulleted list. Each item goes in its own `<li>`, and every item needs a closer. For example: `<ul><li>HTML</li><li>CSS</li><li>JavaScript</li></ul>`."
+  },
+  {
+    title: "Basic Page Structure",
+    check: (d, raw) => /<!doctype html>/i.test(raw) && /<html[\s>]/i.test(raw) && /<\/html>/i.test(raw) && /<head[\s>]/i.test(raw) && /<body[\s>]/i.test(raw) && /<\/body>/i.test(raw) && !!d.querySelector('head > title') && d.querySelector('head > title').textContent.trim() !== '' && !!d.querySelector('body h1') && d.querySelector('body h1').textContent.trim() !== '',
+    failHint: (d, raw) => {
+      if (!/<!doctype html>/i.test(raw)) return 'Start the page with ' + tag('<!DOCTYPE html>') + ' so the browser knows this is modern HTML.';
+      if (!/<html[\s>]/i.test(raw) || !/<\/html>/i.test(raw)) return 'Wrap the whole page in ' + tag('<html>') + ' ... ' + tag('</html>') + '.';
+      if (!/<head[\s>]/i.test(raw)) return 'Add a ' + tag('<head>') + ' section — that is where the tab title goes.';
+      const title = d.querySelector('head > title');
+      if (!title || !title.textContent.trim()) return 'Put a ' + tag('<title>') + ' with some text inside the head.';
+      if (!/<body[\s>]/i.test(raw) || !/<\/body>/i.test(raw)) return 'Put the visible content inside ' + tag('<body>') + ' ... ' + tag('</body>') + '.';
+      const h1 = d.querySelector('body h1');
+      if (!h1 || !h1.textContent.trim()) return 'Add an ' + tag('<h1>') + ' heading inside the body, with some text in it.';
+      return 'A complete page needs a doctype, html, head with a title, and a body with an h1.';
+    },
+    desc: "Write a complete tiny HTML page with doctype, html, head (with title), and body containing an h1.",
+    broken: ``,
+    correct: `<!DOCTYPE html>
+<html>
+<head>
+  <title>My Page</title>
+</head>
+<body>
+  <h1>Hello</h1>
+</body>
+</html>`,
+    explanation: "Every real HTML page starts with a doctype, then `<html>`, a `<head>` (for the tab title), and a `<body>` (for what you see). The doctype tells the browser this is modern HTML. A tiny page looks like `<!DOCTYPE html><html><head><title>My Page</title></head><body><h1>Hello</h1></body></html>`."
+  },
+  // ===== INTERMEDIATE =====
+  {
+    title: "Ordered List",
+    check: (d, raw) => { const ols = d.querySelectorAll('body > ol'); if (ols.length !== 1) return false; const items = [...ols[0].querySelectorAll('li')].map(li => normText(li.textContent)); return items.length === 3 && items[0] === 'open editor' && items[1] === 'write code' && items[2] === 'save file' && (raw.match(/<\/li>/gi) || []).length >= 3 && /<\/ol>/i.test(raw); },
+    failHint: (d, raw) => {
+      const ol = d.querySelector('body > ol');
+      if (!ol) return 'Wrap the list in ' + tag('<ol>') + ' ... ' + tag('</ol>') + ' to make a numbered list.';
+      const items = [...ol.querySelectorAll('li')].map(li => normText(li.textContent));
+      if ((raw.match(/<\/li>/gi) || []).length < 3) return 'Close every list item with ' + tag('</li>') + '. You need three steps: Open editor, Write code, and Save file.';
+      if (items.length !== 3) return 'This list should have exactly three steps: Open editor, Write code, and Save file.';
+      if (items[0] !== 'open editor' || items[1] !== 'write code' || items[2] !== 'save file') return 'The three steps should be Open editor, Write code, and Save file, in that order.';
+      if (!/<\/ol>/i.test(raw)) return 'Close the list with ' + tag('</ol>') + '.';
+      return 'Make an ' + tag('<ol>') + ' with three closed ' + tag('<li>') + ' steps.';
+    },
+    desc: "Make a numbered list of three steps: Open editor, Write code, Save file.",
+    broken: ``,
+    correct: `<ol>
+  <li>Open editor</li>
+  <li>Write code</li>
+  <li>Save file</li>
+</ol>`,
+    explanation: "An `<ol>` is a numbered list (1, 2, 3). The items still go in `<li>` tags, just like a bulleted list. For example: `<ol><li>Open editor</li><li>Write code</li><li>Save file</li></ol>`."
+  },
+  {
+    title: "Simple Table",
+    check: (d) => { const table = d.querySelector('table'); if (!table) return false; const ths = [...table.querySelectorAll('th')].map(el => normText(el.textContent)); const tds = [...table.querySelectorAll('td')].map(el => normText(el.textContent)); return ths.length === 2 && ths[0] === 'name' && ths[1] === 'score' && tds.length === 2 && tds[0] === 'alice' && tds[1] === '100'; },
+    failHint: (d, raw) => {
+      const table = d.querySelector('table');
+      if (!table) return 'Start with a ' + tag('<table>') + ' to hold the rows.';
+      const ths = [...table.querySelectorAll('th')].map(el => normText(el.textContent));
+      const tds = [...table.querySelectorAll('td')].map(el => normText(el.textContent));
+      if (ths.length < 2) return 'Add a header row with two ' + tag('<th>') + ' cells: Name and Score.';
+      if (ths[0] !== 'name' || ths[1] !== 'score') return 'The header cells should say Name and Score.';
+      if (tds.length < 2) return 'Add a data row with two ' + tag('<td>') + ' cells: Alice and 100.';
+      if (tds[0] !== 'alice' || tds[1] !== '100') return 'The data cells should say Alice and 100.';
+      return 'Build a table with a header row (Name, Score) and one data row (Alice, 100).';
+    },
+    desc: "Create a table with headers Name and Score, and one row: Alice, 100.",
+    broken: ``,
+    correct: `<table>
+  <tr>
+    <th>Name</th>
+    <th>Score</th>
+  </tr>
+  <tr>
+    <td>Alice</td>
+    <td>100</td>
+  </tr>
+</table>`,
+    explanation: "A `<table>` holds rows, and each row is a `<tr>`. Use `<th>` for header cells and `<td>` for data cells. A tiny table looks like `<table><tr><th>Name</th><th>Score</th></tr><tr><td>Alice</td><td>100</td></tr></table>`."
+  },
+  {
+    title: "Basic Form",
+    check: (d) => !!d.querySelector('form input[type="text" i]#name') && !!d.querySelector('form button[type="submit" i], form input[type="submit" i]'),
+    failHint: (d, raw) => {
+      if (!d.querySelector('form')) return 'Wrap the fields in a ' + tag('<form>') + ' tag.';
+      if (!d.querySelector('form input[type="text" i]#name')) return 'Add a text input with id="name" inside the form.';
+      if (!d.querySelector('form button[type="submit" i], form input[type="submit" i]')) return 'Add a submit button so the form can be sent.';
+      return 'The form needs a text input (id="name") and a submit button.';
+    },
+    desc: "Make a form with a text input (id=\"name\") and a submit button.",
+    broken: ``,
+    correct: `<form>
+  <label for="name">Name:</label>
+  <input type="text" id="name" name="name">
+  <button type="submit">Submit</button>
+</form>`,
+    explanation: "A `<form>` is a box that collects what someone types. An `<input type=\"text\">` is a typing field, and a submit button sends it. For example: `<form><input type=\"text\" id=\"name\"><button type=\"submit\">Submit</button></form>`."
+  },
+  {
+    title: "Text Formatting",
+    check: (d) => !!d.querySelector('p strong') && !!d.querySelector('p em') && d.querySelector('p strong').textContent.trim() !== '' && d.querySelector('p em').textContent.trim() !== '',
+    failHint: (d, raw) => {
+      const p = d.querySelector('p');
+      if (!p) return 'Wrap your words in a ' + tag('<p>') + ' paragraph.';
+      if (!p.querySelector('strong')) return 'Put ' + tag('<strong>') + ' around the words you want to make bold / important.';
+      if (!p.querySelector('em')) return 'Put ' + tag('<em>') + ' around the words you want to italicize / emphasize.';
+      if (!normText(p.querySelector('strong').textContent) || !normText(p.querySelector('em').textContent)) return 'The bold and italic tags need some text inside them.';
+      return 'Write a paragraph that contains both ' + tag('<strong>') + ' and ' + tag('<em>') + ' text.';
+    },
+    desc: "Write a paragraph that has bold text and italic text.",
+    broken: ``,
+    correct: `<p>This is <strong>bold</strong> and this is <em>italic</em>.</p>`,
+    explanation: "`<strong>` makes text important (usually bold), and `<em>` emphasizes it (usually italic). Put them around the words you want to change, inside a paragraph. For example: `<p>This is <strong>bold</strong> and this is <em>italic</em>.</p>`."
+  },
+  {
+    title: "Div Container",
+    check: (d) => { const c = d.querySelector('div.card'); return !!c && !!c.querySelector('h2') && !!c.querySelector('p') && c.querySelector('h2').textContent.trim() !== '' && c.querySelector('p').textContent.trim() !== ''; },
+    failHint: (d, raw) => {
+      const c = d.querySelector('div.card');
+      if (!c) return 'Create a ' + tag('<div class="card">') + ' — the class name "card" is required.';
+      if (!c.querySelector('h2')) return 'Put an ' + tag('<h2>') + ' heading inside the card div.';
+      if (!c.querySelector('p')) return 'Put a ' + tag('<p>') + ' paragraph inside the card div too.';
+      if (!normText(c.querySelector('h2').textContent) || !normText(c.querySelector('p').textContent)) return 'Give both the heading and the paragraph some text.';
+      return 'The card div should contain an h2 and a p, each with some text.';
+    },
+    desc: "Create a <div class=\"card\"> that contains an h2 and a p.",
+    broken: ``,
+    correct: `<div class="card">
+  <h2>Card Title</h2>
+  <p>Card text here.</p>
+</div>`,
+    explanation: "A `<div>` is a generic box you can group things in. The class name (like card) is a label so you can style that box later with CSS. For example: `<div class=\"card\"><h2>Card Title</h2><p>Card text here.</p></div>`."
+  },
+  {
+    title: "Semantic Tags",
+    check: (d) => ['header','main','footer'].every(t => { const e = d.querySelector(t); return !!e && e.textContent.trim() !== ''; }),
+    failHint: (d, raw) => {
+      const missing = ['header', 'main', 'footer'].filter(t => { const e = d.querySelector(t); return !e || !e.textContent.trim(); });
+      if (missing.length) return 'Add a ' + tag('<' + missing[0] + '>') + ' section with some text inside. You need header, main, and footer.';
+      return 'Build a skeleton with ' + tag('<header>') + ', ' + tag('<main>') + ', and ' + tag('<footer>') + ', each with some text.';
+    },
+    desc: "Build a page skeleton with <header>, <main>, and <footer>.",
+    broken: ``,
+    correct: `<header>
+  <h1>Site Title</h1>
+</header>
+<main>
+  <p>Main content.</p>
+</main>
+<footer>
+  <p>Footer text.</p>
+</footer>`,
+    explanation: "Semantic tags tell the browser and screen readers what a section means, which helps accessibility and SEO. `<header>` is the top, `<main>` is the main content, and `<footer>` is the bottom — clearer than using only divs. For example: `<header><h1>Title</h1></header><main><p>Hello</p></main><footer><p>Bye</p></footer>`."
+  },
+  // ===== BUG FIXING =====
+  {
+    title: "Fix Unclosed Paragraph",
+    check: (d, raw) => { const h1 = d.querySelector('h1'); const p = d.querySelector('p'); return !!h1 && !!p && normText(h1.textContent) === 'welcome' && normText(p.textContent) === 'this paragraph is not closed.' && /<\/p>/i.test(raw); },
+    failHint: (d, raw) => {
+      if (!/<\/p>/i.test(raw)) return 'The paragraph is still missing its closing tag. Add ' + tag('</p>') + ' at the end to close the paragraph.';
+      const h1 = d.querySelector('h1');
+      const p = d.querySelector('p');
+      if (!h1 || !p) return 'Keep the heading and the paragraph, and make sure the paragraph is closed.';
+      return 'Close the paragraph with ' + tag('</p>') + ' and leave the heading as it is.';
+    },
+    desc: "The paragraph is missing its closing tag. Fix it.",
+    broken: `<h1>Welcome</h1>
+<p>This paragraph is not closed.`,
+    correct: `<h1>Welcome</h1>
+<p>This paragraph is not closed.</p>`,
+    explanation: "Every opening tag needs a matching closer, or the browser has to guess where the tag ends and the layout can break. Look for a `<p>` that never gets a `</p>`. A fixed paragraph looks like `<p>This paragraph is not closed.</p>`."
+  },
+  {
+    title: "Fix Missing Quotes",
+    check: (d, raw) => { const a = d.querySelector('a'); const q = raw.match(/<a\b[^>]*\bhref\s*=\s*(["'])([^"']*)\1/i); return !!a && !!q && hrefNorm(q[2]) === 'https://example.com' && hrefNorm(a.getAttribute('href')) === 'https://example.com' && normText(a.textContent) === 'visit'; },
+    failHint: (d, raw) => {
+      const q = raw.match(/<a\b[^>]*\bhref\s*=\s*(["'])([^"']*)\1/i);
+      if (!q) return 'Put quotes around the address in href, like href="https://example.com". The quotes are what this level is teaching.';
+      if (hrefNorm(q[2]) !== 'https://example.com') return 'The quoted address should be https://example.com.';
+      const a = d.querySelector('a');
+      if (!a || normText(a.textContent) !== 'visit') return 'Keep the link text as Visit.';
+      return 'Wrap the href value in quotes, like href="https://example.com".';
+    },
+    desc: "The link is missing quotes around the URL. Add them.",
+    broken: `<a href=https://example.com>Visit</a>`,
+    correct: `<a href="https://example.com">Visit</a>`,
+    explanation: "Attribute values should be wrapped in quotes so the browser knows where the value starts and ends. Write `href=\"https://example.com\"`, not `href=https://example.com`. A correct link looks like `<a href=\"https://example.com\">Visit</a>`."
+  },
+  {
+    title: "Fix Bad Nesting",
+    check: (d, raw) => { const p = d.querySelector('p'); return !!p && /<strong\b[^>]*>[\s\S]*?<em\b[^>]*>[\s\S]*?<\/em>[\s\S]*?<\/strong>/i.test(raw) && /text/.test(normText(p.textContent)) && /bold/.test(normText(p.textContent)) && /italic/.test(normText(p.textContent)); },
+    failHint: (d, raw) => {
+      const nest = /<strong\b[^>]*>[\s\S]*?<em\b[^>]*>[\s\S]*?<\/em>[\s\S]*?<\/strong>/i.test(raw);
+      if (!nest) return 'The bold and italic tags are crossed. Close them in the reverse order you opened them: open strong, open em, close em, then close strong.';
+      return 'Keep the paragraph text, and nest ' + tag('<em>') + ' inside ' + tag('<strong>') + '.';
+    },
+    desc: "The bold and italic tags are crossed. Nest them properly.",
+    broken: `<p>Text <strong>bold <em>italic</strong></em></p>`,
+    correct: `<p>Text <strong>bold <em>italic</em></strong></p>`,
+    explanation: "When tags wrap other tags, close them in the reverse order you opened them — last opened, first closed. If you open `<strong>` then `<em>`, close `</em>` before `</strong>`. The fixed version looks like `<p>Text <strong>bold <em>italic</em></strong></p>`."
+  },
+  {
+    title: "Fix Unclosed List",
+    check: (d, raw) => { const ul = d.querySelector('ul'); if (!ul) return false; const items = [...ul.querySelectorAll('li')].map(li => normText(li.textContent)); return items.length === 2 && items[0] === 'item one' && items[1] === 'item two' && (raw.match(/<\/li>/gi) || []).length >= 2 && /<\/ul>/i.test(raw); },
+    failHint: (d, raw) => {
+      if ((raw.match(/<\/li>/gi) || []).length < 2) return 'One list item is still missing its closing ' + tag('</li>') + '. Close every item.';
+      if (!/<\/ul>/i.test(raw)) return 'Close the list with ' + tag('</ul>') + '.';
+      return 'Make sure both items (Item one and Item two) are closed with ' + tag('</li>') + '.';
+    },
+    desc: "One list item is missing its closing tag.",
+    broken: `<ul>
+  <li>Item one
+  <li>Item two</li>
+</ul>`,
+    correct: `<ul>
+  <li>Item one</li>
+  <li>Item two</li>
+</ul>`,
+    explanation: "Every list item needs its own closer. If you forget a `</li>`, the browser may mash two items together. A correct list looks like `<ul><li>Item one</li><li>Item two</li></ul>`."
+  },
+  {
+    title: "Fix Missing Alt",
+    check: (d, raw) => { const img = d.querySelector('img'); return !!img && normText(img.getAttribute('src')) === 'logo.png' && /<img\b[^>]*\balt\s*=/i.test(raw) && img.getAttribute('alt') !== null && normText(img.getAttribute('alt')).length > 0; },
+    failHint: (d, raw) => {
+      const img = d.querySelector('img');
+      if (!img) return 'Keep the ' + tag('<img>') + ' tag and add alt text to it.';
+      if (normText(img.getAttribute('src')) !== 'logo.png') return 'Leave src as logo.png.';
+      if (img.getAttribute('alt') === null || !/<img\b[^>]*\balt\s*=/i.test(raw) || !normText(img.getAttribute('alt'))) return 'The image still needs an alt attribute — a short description of the picture.';
+      return 'Add an alt attribute, for example alt="Logo".';
+    },
+    desc: "The image is missing alt text. Add it.",
+    broken: `<img src="logo.png">`,
+    correct: `<img src="logo.png" alt="Logo">`,
+    explanation: "The alt attribute is a short description of the picture. It helps people who cannot see the image, and it shows up if the file fails to load. A complete image looks like `<img src=\"logo.png\" alt=\"Logo\">`."
+  },
+  {
+    title: "Fix Mixed Errors",
+    check: (d, raw) => { const div = d.querySelector('div.box'); const h2 = div && div.querySelector('h2'); const p = div && div.querySelector('p'); return /<div\b[^>]*\bclass\s*=\s*(["'])box\1/i.test(raw) && !!h2 && !!p && normText(h2.textContent) === 'title' && normText(p.textContent) === 'some text' && /<\/p>/i.test(raw) && /<\/div>/i.test(raw); },
+    failHint: (d, raw) => {
+      if (!/<div\b[^>]*\bclass\s*=\s*(["'])box\1/i.test(raw)) return 'Put quotes around the class value, like class="box".';
+      if (!/<\/p>/i.test(raw)) return 'The paragraph is still unclosed. Add ' + tag('</p>') + ' before the closing div.';
+      const div = d.querySelector('div.box');
+      if (!div || !div.querySelector('h2') || !div.querySelector('p')) return 'Keep the heading and the paragraph inside the box div.';
+      return 'Fix the quotes on class and close every tag, including ' + tag('</p>') + '.';
+    },
+    desc: "Several problems: missing quotes, unclosed tags. Fix everything.",
+    broken: `<div class=box>
+  <h2>Title</h2>
+  <p>Some text
+</div>`,
+    correct: `<div class="box">
+  <h2>Title</h2>
+  <p>Some text</p>
+</div>`,
+    explanation: "Real code often has more than one typo, so check quotes and closing tags. Class values need quotes, and every `<p>` needs a `</p>`. A fixed box looks like `<div class=\"box\"><h2>Title</h2><p>Some text</p></div>`."
+  }
+];
+
+
+const CSS_LEVELS = [
+{
+    title: "What is CSS?",
+    desc: "CSS is how you style a page. Color the heading red.",
+    explanation: "CSS stands for Cascading Style Sheets. You pick a selector, like a heading, and then list style properties inside curly braces. For example: `h1 { color: red; }` turns every heading red.",
+    previewHtml: "<h1>Hello CSS</h1>",
+    broken: "h1 {\n  \n}",
+    correct: "h1 {\n  color: red;\n}",
+    checks: [{"type": "computed", "selector": "h1", "prop": "color", "color": "red", "message": "Set the heading color to red with `color: red;` inside an `h1` rule."}],
+    kind: "css"
+  },
+{
+    title: "Text Color",
+    desc: "Color the paragraph blue. Leave the heading alone.",
+    explanation: "The `color` property sets the text color of an element. Name a color, or use a hex code, inside a rule for that element. For example: `p { color: blue; }` makes paragraph text blue.",
+    previewHtml: "<h1>Title</h1><p>Hello</p>",
+    broken: "p {\n  \n}",
+    correct: "p {\n  color: blue;\n}",
+    checks: [{"type": "computed", "selector": "p", "prop": "color", "color": "blue", "message": "Set the paragraph color to blue with `color: blue;` inside a `p` rule."}],
+    kind: "css"
+  },
+{
+    title: "Background Color",
+    desc: "Give the card a yellow background.",
+    explanation: "`background-color` paints the space behind the content. You can use a color name like yellow or a hex code. For example: `.card { background-color: yellow; }` fills the card with yellow.",
+    previewHtml: "<div class=\"card\">Card</div>",
+    broken: ".card {\n  \n}",
+    correct: ".card {\n  background-color: yellow;\n}",
+    checks: [{"type": "computed", "selector": ".card", "prop": "background-color", "color": "yellow", "message": "Set the card background to yellow with `background-color: yellow;`."}],
+    kind: "css"
+  },
+{
+    title: "Font Size",
+    desc: "Make the paragraph text 24px tall.",
+    explanation: "`font-size` controls how big the text is. Pixels (`px`) are a common unit for this. For example: `p { font-size: 24px; }` makes the paragraph text 24 pixels tall.",
+    previewHtml: "<p>Readable text</p>",
+    broken: "p {\n  \n}",
+    correct: "p {\n  font-size: 24px;\n}",
+    checks: [{"type": "computed", "selector": "p", "prop": "font-size", "value": "24px", "message": "Set the paragraph font size to 24px with `font-size: 24px;`."}],
+    kind: "css"
+  },
+{
+    title: "Font Family",
+    desc: "Set the heading font to Arial (with a sans-serif fallback).",
+    explanation: "`font-family` chooses the typeface. List a second font after a comma so the browser has a fallback if the first one is missing. For example: `h1 { font-family: Arial, sans-serif; }`.",
+    previewHtml: "<h1>Hello</h1>",
+    broken: "h1 {\n  \n}",
+    correct: "h1 {\n  font-family: Arial, sans-serif;\n}",
+    checks: [{"type": "source", "pattern": "font-family\\s*:[^;]*arial", "message": "Set the heading font with `font-family: Arial, sans-serif;`."}],
+    kind: "css"
+  },
+{
+    title: "Font Weight",
+    desc: "Make the paragraph bold.",
+    explanation: "`font-weight` controls how thick the letters are. The keyword `bold` is the usual way to make text heavier (it equals 700). For example: `p { font-weight: bold; }`.",
+    previewHtml: "<p>Important words</p>",
+    broken: "p {\n  \n}",
+    correct: "p {\n  font-weight: bold;\n}",
+    checks: [{"type": "computed", "selector": "p", "prop": "font-weight", "value": "bold", "message": "Make the paragraph bold with `font-weight: bold;`."}],
+    kind: "css"
+  },
+{
+    title: "The Box Model",
+    desc: "Give the box a width of 200px and a height of 100px.",
+    explanation: "In the CSS box model, every element is a box with content, padding, border, and margin. `width` and `height` set the size of the content box. For example: `.box { width: 200px; height: 100px; }`.",
+    previewHtml: "<div class=\"box\">Box</div>",
+    broken: ".box {\n  \n}",
+    correct: ".box {\n  width: 200px;\n  height: 100px;\n}",
+    checks: [{"type": "computed", "selector": ".box", "prop": "width", "value": "200px", "message": "Set the box width to 200px with `width: 200px;`."}, {"type": "computed", "selector": ".box", "prop": "height", "value": "100px", "message": "Set the box height to 100px with `height: 100px;`."}],
+    kind: "css"
+  },
+{
+    title: "Padding",
+    desc: "Add 20px of padding inside the box.",
+    explanation: "Padding is space inside the box, between the content and the border. It pushes the text in from the edges. For example: `.box { padding: 20px; }` adds 20 pixels of padding on all sides.",
+    previewHtml: "<div class=\"box\">Padded</div>",
+    broken: ".box {\n  \n}",
+    correct: ".box {\n  padding: 20px;\n}",
+    checks: [{"type": "computed", "selector": ".box", "prop": "padding-top", "value": "20px", "message": "Add 20px of padding inside the box with `padding: 20px;`."}],
+    kind: "css"
+  },
+{
+    title: "Margin",
+    desc: "Add 16px of margin outside the box.",
+    explanation: "Margin is space outside the box, between it and its neighbors. It is how you push boxes apart. For example: `.box { margin: 16px; }` adds 16 pixels of margin on all sides.",
+    previewHtml: "<div class=\"box\">Spaced</div>",
+    broken: ".box {\n  \n}",
+    correct: ".box {\n  margin: 16px;\n}",
+    checks: [{"type": "computed", "selector": ".box", "prop": "margin-top", "value": "16px", "message": "Add 16px of margin outside the box with `margin: 16px;`."}],
+    kind: "css"
+  },
+{
+    title: "Border",
+    desc: "Give the box a 2px solid black border.",
+    explanation: "A border sits between the padding and the margin. The short form is width, style, and color together. For example: `.box { border: 2px solid black; }`.",
+    previewHtml: "<div class=\"box\">Framed</div>",
+    broken: ".box {\n  \n}",
+    correct: ".box {\n  border: 2px solid black;\n}",
+    checks: [{"type": "computed", "selector": ".box", "prop": "border-top-width", "value": "2px", "message": "Give the box a 2px solid black border with `border: 2px solid black;`."}, {"type": "computed", "selector": ".box", "prop": "border-top-style", "value": "solid", "message": "The border style should be solid. Use `border: 2px solid black;`."}],
+    kind: "css"
+  },
+{
+    title: "Class Selector",
+    desc: "Color only the paragraph with class note green. Leave the other paragraph alone.",
+    explanation: "A class selector starts with a dot and matches elements that have that class. It is more specific than styling every paragraph. For example: `.note { color: green; }` styles only the note, not every `p`.",
+    previewHtml: "<p>Normal</p><p class=\"note\">Note</p>",
+    broken: "p {\n  \n}",
+    correct: ".note {\n  color: green;\n}",
+    checks: [{"type": "computed", "selector": ".note", "prop": "color", "color": "green", "message": "Style the note with the class selector `.note { color: green; }`."}, {"type": "notComputed", "selector": "p:not(.note)", "prop": "color", "color": "green", "message": "Only the note should be green. Use `.note`, not a `p` rule that colors every paragraph."}],
+    kind: "css"
+  },
+{
+    title: "ID Selector",
+    desc: "Make only the heading with id hero 40px. Leave the other heading alone.",
+    explanation: "An ID selector starts with a hash and matches the element with that id. IDs should be unique on a page. For example: `#hero { font-size: 40px; }` changes only the hero heading.",
+    previewHtml: "<h1 id=\"hero\">Hero</h1><h1>Other</h1>",
+    broken: "h1 {\n  \n}",
+    correct: "#hero {\n  font-size: 40px;\n}",
+    checks: [{"type": "computed", "selector": "#hero", "prop": "font-size", "value": "40px", "message": "Use the ID selector `#hero { font-size: 40px; }` to size the hero heading."}, {"type": "notComputed", "selector": "h1:not(#hero)", "prop": "font-size", "value": "40px", "message": "Only #hero should be 40px. Use `#hero`, not a rule that sizes every `h1`."}],
+    kind: "css"
+  },
+{
+    title: "Multiple Properties",
+    desc: "Style the card with a navy background, white text, and 16px of padding.",
+    explanation: "One rule can hold many properties. Each one ends with a semicolon, even when another property comes next. For example: `.card { background-color: navy; color: white; padding: 16px; }`.",
+    previewHtml: "<div class=\"card\">Hello</div>",
+    broken: ".card {\n  \n}",
+    correct: ".card {\n  background-color: navy;\n  color: white;\n  padding: 16px;\n}",
+    checks: [{"type": "computed", "selector": ".card", "prop": "background-color", "color": "navy", "message": "Set the card background to navy with `background-color: navy;`."}, {"type": "computed", "selector": ".card", "prop": "color", "color": "white", "message": "Set the card text color to white with `color: white;`."}, {"type": "computed", "selector": ".card", "prop": "padding-top", "value": "16px", "message": "Add 16px of padding with `padding: 16px;`."}],
+    kind: "css"
+  },
+{
+    title: "Flexbox Row",
+    desc: "Turn the row into a flex container so its children sit in a row.",
+    explanation: "Flexbox is a layout mode for lining up items in a row or a column. You turn on flexbox on the parent with `display: flex`. For example: `.row { display: flex; }` puts the children in a row by default.",
+    previewHtml: "<div class=\"row\"><div>A</div><div>B</div><div>C</div></div>",
+    broken: ".row {\n  \n}",
+    correct: ".row {\n  display: flex;\n}",
+    checks: [{"type": "computed", "selector": ".row", "prop": "display", "value": "flex", "message": "Make the row a flex container with `display: flex;`."}],
+    kind: "css"
+  },
+{
+    title: "Flexbox Center",
+    desc: "Center the items in the stage both horizontally and vertically using flexbox.",
+    explanation: "`justify-content` lines items along the main axis (left to right in a row). `align-items` lines them on the cross axis (top to bottom). For example: `.stage { display: flex; justify-content: center; align-items: center; }`.",
+    previewHtml: "<div class=\"stage\"><div>Hi</div></div>",
+    broken: ".stage {\n  height: 120px;\n}",
+    correct: ".stage {\n  height: 120px;\n  display: flex;\n  justify-content: center;\n  align-items: center;\n}",
+    checks: [{"type": "computed", "selector": ".stage", "prop": "display", "value": "flex", "message": "Turn the stage into a flex container with `display: flex;`."}, {"type": "computed", "selector": ".stage", "prop": "justify-content", "value": "center", "message": "Center items horizontally with `justify-content: center;`."}, {"type": "computed", "selector": ".stage", "prop": "align-items", "value": "center", "message": "Center items vertically with `align-items: center;`."}],
+    kind: "css"
+  },
+{
+    title: "Grid Basics",
+    desc: "Turn the board into a two-column grid using 1fr 1fr.",
+    explanation: "CSS Grid is for two-dimensional layouts (rows and columns together). `grid-template-columns: 1fr 1fr` makes two equal columns that share the space. For example: `.grid { display: grid; grid-template-columns: 1fr 1fr; }`.",
+    previewHtml: "<div class=\"grid\"><div>1</div><div>2</div><div>3</div><div>4</div></div>",
+    broken: ".grid {\n  \n}",
+    correct: ".grid {\n  display: grid;\n  grid-template-columns: 1fr 1fr;\n}",
+    checks: [{"type": "computed", "selector": ".grid", "prop": "display", "value": "grid", "message": "Make a grid container with `display: grid;`."}, {"type": "source", "pattern": "grid-template-columns\\s*:\\s*1fr\\s+1fr", "message": "Add two equal columns with `grid-template-columns: 1fr 1fr;`."}],
+    kind: "css"
+  },
+{
+    title: "Fix Missing Semicolon",
+    desc: "This CSS is broken. The heading should be blue and 24px. Find the missing semicolon.",
+    explanation: "Each CSS property must end with a semicolon, or the next line can fail to apply. A missing semicolon is one of the most common CSS bugs. The fix looks like `color: blue;` with the semicolon before `font-size`.",
+    previewHtml: "<h1>Hello</h1>",
+    broken: "h1 {\n  color: blue\n  font-size: 24px;\n}",
+    correct: "h1 {\n  color: blue;\n  font-size: 24px;\n}",
+    checks: [{"type": "computed", "selector": "h1", "prop": "color", "color": "blue", "message": "The heading should be blue. You are probably missing a semicolon after `color: blue`."}, {"type": "computed", "selector": "h1", "prop": "font-size", "value": "24px", "message": "The heading should also be 24px. Add a semicolon after `color: blue` so `font-size` can apply."}],
+    kind: "css"
+  },
+{
+    title: "Fix the Selector",
+    desc: "The Welcome heading (an h1) should be purple, but this rule targets the wrong tag.",
+    explanation: "If you style the wrong selector, the right element never changes. Read the HTML and match the tag or class that is actually there. For this page the title is an `h1`, so the rule should be `h1 { color: purple; }`.",
+    previewHtml: "<h1>Welcome</h1><h2>Sub</h2>",
+    broken: "h2 {\n  color: purple;\n}",
+    correct: "h1 {\n  color: purple;\n}",
+    checks: [{"type": "computed", "selector": "h1", "prop": "color", "color": "purple", "message": "The Welcome heading is an `h1`. Change the selector from `h2` to `h1` and keep `color: purple;`."}],
+    kind: "css"
+  }
+];
+
+const JS_LEVELS = [
+{
+    title: "What is a Variable?",
+    desc: "Create a variable called name and set it to the text Mike.",
+    explanation: "A variable is a named box that holds a value. In modern JavaScript you usually declare one with `let` or `const`. For example: `let name = \"Mike\";` stores the text Mike in name.",
+    broken: "",
+    correct: "let name = \"Mike\";",
+    collect: ["name"],
+    checks: [{"type": "jsValue", "name": "name", "eq": "Mike", "ci": true, "message": "Create a variable called `name` and set it to the text Mike, like `let name = \"Mike\";`."}],
+    kind: "js"
+  },
+{
+    title: "Add Two Numbers",
+    desc: "Set x to 5, y to 3, and sum to x + y.",
+    explanation: "Numbers can be stored in variables and then used in math. The `+` operator adds two numbers together. For example: `let x = 5; let y = 3; let sum = x + y;` makes sum equal 8.",
+    broken: "",
+    correct: "let x = 5;\nlet y = 3;\nlet sum = x + y;",
+    collect: ["x", "y", "sum"],
+    checks: [{"type": "jsValue", "name": "x", "eq": 5, "message": "Set `x` to 5."}, {"type": "jsValue", "name": "y", "eq": 3, "message": "Set `y` to 3."}, {"type": "jsValue", "name": "sum", "eq": 8, "message": "`sum` should be x + y, which is 8. Use `let sum = x + y;`."}],
+    kind: "js"
+  },
+{
+    title: "Strings",
+    desc: "Join first and last into full with a space in the middle. first is \"Ada\" and last is \"Lovelace\".",
+    explanation: "A string is text inside quotes. You can join strings with `+`, and you should add a space yourself if you want one. For example: `let full = first + \" \" + last;` becomes Ada Lovelace.",
+    broken: "let first = \"Ada\";\nlet last = \"Lovelace\";\n",
+    correct: "let first = \"Ada\";\nlet last = \"Lovelace\";\nlet full = first + \" \" + last;",
+    collect: ["first", "last", "full"],
+    checks: [{"type": "jsValue", "name": "full", "eq": "Ada Lovelace", "message": "Build `full` by joining first, a space, and last. For example `let full = first + \" \" + last;`."}],
+    kind: "js"
+  },
+{
+    title: "If and Else",
+    desc: "Write a function label(age) that returns \"adult\" if age is 18 or more, and \"minor\" otherwise.",
+    explanation: "`if` runs one path when a condition is true, and `else` runs the other path. Compare numbers with `>=` for “at least”. For example: `if (age >= 18) { return \"adult\"; } else { return \"minor\"; }`.",
+    broken: "function label(age) {\n  \n}",
+    correct: "function label(age) {\n  if (age >= 18) {\n    return \"adult\";\n  } else {\n    return \"minor\";\n  }\n}",
+    calls: [{"fn": "label", "args": [16]}, {"fn": "label", "args": [21]}, {"fn": "label", "args": [18]}],
+    checks: [{"type": "call", "fn": "label", "args": [16], "i": 0, "eq": "minor", "ci": true, "message": "`label(16)` should return \"minor\". Use `if (age >= 18)` and an `else`."}, {"type": "call", "fn": "label", "args": [21], "i": 1, "eq": "adult", "ci": true, "message": "`label(21)` should return \"adult\"."}, {"type": "call", "fn": "label", "args": [18], "i": 2, "eq": "adult", "ci": true, "message": "`label(18)` should return \"adult\" because 18 is old enough."}],
+    kind: "js"
+  },
+{
+    title: "Loops",
+    desc: "Use a loop to add the numbers 1 through 5 and store the result in total.",
+    explanation: "A loop repeats a step until you tell it to stop. A `for` loop is a common way to count through a range of numbers. For example: `for (let i = 1; i <= 5; i++) { total += i; }` adds 1+2+3+4+5, which is 15.",
+    broken: "let total = 0;\n",
+    correct: "let total = 0;\nfor (let i = 1; i <= 5; i++) {\n  total += i;\n}",
+    collect: ["total"],
+    checks: [{"type": "source", "pattern": "\\b(for|while)\\b", "message": "Use a loop (`for` or `while`) to add the numbers. Do not just write 15."}, {"type": "jsValue", "name": "total", "eq": 15, "message": "`total` should be 15 (1 through 5). Check that your loop starts at 1 and ends at 5."}],
+    kind: "js"
+  },
+{
+    title: "Functions",
+    desc: "Write a function add(a, b) that returns the two numbers added together.",
+    explanation: "A function is a reusable piece of code you can call by name. `return` sends a value back to the caller. For example: `function add(a, b) { return a + b; }` makes `add(2, 3)` equal 5.",
+    broken: "",
+    correct: "function add(a, b) {\n  return a + b;\n}",
+    calls: [{"fn": "add", "args": [2, 3]}, {"fn": "add", "args": [10, 1]}],
+    checks: [{"type": "call", "fn": "add", "args": [2, 3], "i": 0, "eq": 5, "message": "`add(2, 3)` should return 5. Write `function add(a, b) { return a + b; }`."}, {"type": "call", "fn": "add", "args": [10, 1], "i": 1, "eq": 11, "message": "`add(10, 1)` should return 11. Did you remember to `return` the sum?"}],
+    kind: "js"
+  },
+{
+    title: "Arrays",
+    desc: "Create an array called colors with the three strings red, green, and blue.",
+    explanation: "An array is a list of values in square brackets, separated by commas. Lists are numbered starting at 0. For example: `let colors = [\"red\", \"green\", \"blue\"];`.",
+    broken: "",
+    correct: "let colors = [\"red\", \"green\", \"blue\"];",
+    collect: ["colors"],
+    checks: [{"type": "jsValue", "name": "colors", "length": 3, "arrayHas": ["red", "green", "blue"], "message": "Create `colors` as an array of three strings: red, green, and blue. For example `let colors = [\"red\", \"green\", \"blue\"];`."}],
+    kind: "js"
+  },
+{
+    title: "Array Push",
+    desc: "The pets array already has cat and dog. Add \"bird\" to the end using push.",
+    explanation: "`push` adds a new item to the end of an array. You call it on the array, with the new value in the parentheses. For example: `pets.push(\"bird\");` grows the list to cat, dog, bird.",
+    broken: "let pets = [\"cat\", \"dog\"];\n",
+    correct: "let pets = [\"cat\", \"dog\"];\npets.push(\"bird\");",
+    collect: ["pets"],
+    checks: [{"type": "jsValue", "name": "pets", "length": 3, "arrayHas": ["cat", "dog", "bird"], "message": "Add bird to the end with `pets.push(\"bird\");` so the array has cat, dog, and bird."}],
+    kind: "js"
+  },
+{
+    title: "Objects",
+    desc: "Create an object called user with name \"Mike\" and score 10.",
+    explanation: "An object holds named properties inside curly braces. Each property is a name, a colon, and a value. For example: `let user = { name: \"Mike\", score: 10 };`.",
+    broken: "",
+    correct: "let user = { name: \"Mike\", score: 10 };",
+    collect: ["user"],
+    checks: [{"type": "jsValue", "name": "user", "eq": {"name": "Mike", "score": 10}, "message": "Create `user` as an object with `name: \"Mike\"` and `score: 10`."}],
+    kind: "js"
+  },
+{
+    title: "Read an Object Property",
+    desc: "The user object is already there. Put the user's name into a variable called n.",
+    explanation: "You read a property with a dot after the object name. That gives you the value stored under that key. For example: `let n = user.name;` copies Mike into n.",
+    broken: "let user = { name: \"Mike\", score: 10 };\nlet n;\n",
+    correct: "let user = { name: \"Mike\", score: 10 };\nlet n = user.name;",
+    collect: ["n"],
+    checks: [{"type": "jsValue", "name": "n", "eq": "Mike", "ci": true, "message": "Set `n` to the user's name with `let n = user.name;`."}],
+    kind: "js"
+  },
+{
+    title: "DOM Text",
+    desc: "Change the paragraph with id out so its text is Hi.",
+    explanation: "The DOM is the page as JavaScript sees it. `getElementById` finds an element, and `textContent` sets its text safely. For example: `document.getElementById(\"out\").textContent = \"Hi\";`.",
+    previewHtml: "<p id=\"out\">Empty</p>",
+    broken: "",
+    correct: "document.getElementById(\"out\").textContent = \"Hi\";",
+    checks: [{"type": "dom", "id": "out", "eq": "Hi", "message": "Set the text of `#out` to Hi with `document.getElementById(\"out\").textContent = \"Hi\";`."}],
+    kind: "js"
+  },
+{
+    title: "DOM From a Variable",
+    desc: "Put the greeting variable onto the page as the text of the element with id out.",
+    explanation: "You can compute a value first, then put it on the page. That keeps the message in one place. For example: `document.getElementById(\"out\").textContent = greeting;`.",
+    previewHtml: "<p id=\"out\"></p>",
+    broken: "let greeting = \"Hello\";\n",
+    correct: "let greeting = \"Hello\";\ndocument.getElementById(\"out\").textContent = greeting;",
+    checks: [{"type": "dom", "id": "out", "eq": "Hello", "message": "Set `#out`'s text to the `greeting` variable with `document.getElementById(\"out\").textContent = greeting;`."}],
+    kind: "js"
+  },
+{
+    title: "Click Event",
+    desc: "When the button with id btn is clicked, set the text of out to Clicked.",
+    explanation: "An event is something that happens, like a click. `addEventListener` runs your function when that event fires. For example: `document.getElementById(\"btn\").addEventListener(\"click\", function () { document.getElementById(\"out\").textContent = \"Clicked\"; });`.",
+    previewHtml: "<button id=\"btn\">Go</button><p id=\"out\"></p>",
+    dispatch: "#btn",
+    broken: "",
+    correct: "document.getElementById(\"btn\").addEventListener(\"click\", function () {\n  document.getElementById(\"out\").textContent = \"Clicked\";\n});",
+    checks: [{"type": "dom", "id": "out", "eq": "Clicked", "message": "Listen for a click on `#btn` and then set `#out` to Clicked. Use `addEventListener(\"click\", ...)`."}],
+    kind: "js"
+  },
+{
+    title: "Fix the Typo",
+    desc: "This code is supposed to build a message about the color, but one variable name is misspelled.",
+    explanation: "JavaScript will not find a variable if the name does not match exactly. A typo like colour vs color is a very common bug. The variable is declared as `color`, so the message should use `color` too.",
+    broken: "let color = \"blue\";\nlet message = \"The colour is \" + colour;",
+    correct: "let color = \"blue\";\nlet message = \"The colour is \" + color;",
+    collect: ["message"],
+    checks: [{"type": "jsValue", "name": "message", "eq": "The colour is blue", "message": "The variable is named `color`. Use that same name in the message (the word colour in the text can stay)."}],
+    kind: "js"
+  },
+{
+    title: "Fix the Loop",
+    desc: "Add the numbers 1 through 5 into total. The loop stops too early.",
+    explanation: "An off-by-one error is when a loop starts or ends one step away from what you wanted. `i < 5` stops before 5, but `i <= 5` includes 5. The sum of 1 through 5 is 15, so the loop should run while `i <= 5`.",
+    broken: "let total = 0;\nfor (let i = 1; i < 5; i++) {\n  total += i;\n}",
+    correct: "let total = 0;\nfor (let i = 1; i <= 5; i++) {\n  total += i;\n}",
+    collect: ["total"],
+    checks: [{"type": "jsValue", "name": "total", "eq": 15, "message": "`total` should be 15. The loop stops too early — use `i <= 5` so 5 is included."}],
+    kind: "js"
+  },
+{
+    title: "Fix the Comparison",
+    desc: "isTen(n) should return true only when n is 10. The comparison is wrong.",
+    explanation: "A single `=` assigns a value. A comparison uses `===` (or `==`) to test equality. In `if (n = 10)` the 10 is written into n, which is not a test. Use `if (n === 10)` instead.",
+    broken: "function isTen(n) {\n  if (n = 10) {\n    return true;\n  } else {\n    return false;\n  }\n}",
+    correct: "function isTen(n) {\n  if (n === 10) {\n    return true;\n  } else {\n    return false;\n  }\n}",
+    calls: [{"fn": "isTen", "args": [10]}, {"fn": "isTen", "args": [9]}],
+    checks: [{"type": "call", "fn": "isTen", "args": [10], "i": 0, "eq": true, "message": "`isTen(10)` should return true. Compare with `===`, not a single `=`."}, {"type": "call", "fn": "isTen", "args": [9], "i": 1, "eq": false, "message": "`isTen(9)` should return false. A single `=` assigns 10 to n, so the check is always true. Use `n === 10`."}],
+    kind: "js"
+  },
+{
+    title: "Fix the Missing Return",
+    desc: "double(n) should return n times 2, but the function does not send a value back.",
+    explanation: "If you compute a value but forget `return`, the function gives back `undefined`. The work happened, but the caller never sees it. Write `return n * 2;` so `double(4)` is 8.",
+    broken: "function double(n) {\n  n * 2;\n}",
+    correct: "function double(n) {\n  return n * 2;\n}",
+    calls: [{"fn": "double", "args": [4]}, {"fn": "double", "args": [0]}],
+    checks: [{"type": "call", "fn": "double", "args": [4], "i": 0, "eq": 8, "message": "`double(4)` should return 8. Add `return` in front of `n * 2`."}, {"type": "call", "fn": "double", "args": [0], "i": 1, "eq": 0, "message": "`double(0)` should return 0. The function must `return n * 2`."}],
+    kind: "js"
+  },
+{
+    title: "Fix the Array Index",
+    desc: "last should be the last color in the array, which is blue. The index is wrong.",
+    explanation: "Array indexes start at 0, so the first item is [0] and the last of three items is [2], not [3]. [3] is past the end and gives `undefined`. Use `colors[2]` or `colors[colors.length - 1]` to get blue.",
+    broken: "let colors = [\"red\", \"green\", \"blue\"];\nlet last = colors[3];",
+    correct: "let colors = [\"red\", \"green\", \"blue\"];\nlet last = colors[2];",
+    collect: ["last"],
+    checks: [{"type": "jsValue", "name": "last", "eq": "blue", "ci": true, "message": "`last` should be blue. Indexes start at 0, so the third item is `colors[2]`, not `colors[3]`."}],
+    kind: "js"
+  }
+];
+
+const SECURITY_LEVELS = [
+{
+    title: "Use HTTPS",
+    kind: "source",
+    desc: "This request uses http://. Change the shop checkout URL to https:// so the connection is encrypted.",
+    explanation: "HTTPS encrypts data as it travels between the browser and the server. Plain `http://` does not, so a password or card number could be read along the way. A safe address looks like `https://shop.example.com/checkout`.",
+    broken: "const url = \"http://shop.example.com/checkout\";\nfetch(url);",
+    correct: "const url = \"https://shop.example.com/checkout\";\nfetch(url);",
+    checks: [{"type": "source", "pattern": "https://shop\\.example\\.com/checkout", "message": "Use https:// for this address, not http://. Change the URL to `https://shop.example.com/checkout`."}, {"type": "notSource", "pattern": "http://shop\\.example\\.com", "message": "Use https:// for this address, not http://."}]
+  },
+{
+    title: "Spot the Phishing URL",
+    kind: "text",
+    desc: "Which of these is the real PayPal login? Type that URL only.\nA) https://paypa1.com/login\nB) https://paypal.com.secure-login.tk\nC) https://www.paypal.com/login\nD) https://paypal-com.security-check.ru",
+    explanation: "Phishing sites copy a well-known name but change a letter, or hide the real domain on the left of a stranger's site. Always read the actual domain. The real PayPal login is `https://www.paypal.com/login`.",
+    broken: "",
+    correct: "https://www.paypal.com/login",
+    accept: ["https://www.paypal.com/login", "https://paypal.com/login", "https://www.paypal.com/login/"],
+    failHints: [{"message": "That is not the real PayPal address. Look-alikes (like paypa1, or paypal.com sitting in front of another domain) are phishing. Type the real URL only."}]
+  },
+{
+    title: "Spot Another Phishing URL",
+    kind: "text",
+    desc: "Which of these is the real Chase login? Type that URL only.\nA) https://chase.com.secure-login.tk\nB) https://www.chase.com/login\nC) https://chasc.com/login\nD) https://chase-secure-login.com/login",
+    explanation: "A look-alike domain or an extra word like “secure-login” is a common phishing trick. The real bank site uses the bank's own domain, nothing tacked on. The real Chase login is `https://www.chase.com/login`.",
+    broken: "",
+    correct: "https://www.chase.com/login",
+    accept: ["https://www.chase.com/login", "https://chase.com/login"],
+    failHints: [{"message": "That is not the real Chase address. Look-alikes and extra domains are phishing. Type the real URL only."}]
+  },
+{
+    title: "Strong Passwords",
+    kind: "js",
+    desc: "Write isStrong(pw) so it returns true only if the password is at least 8 characters and contains a number.",
+    explanation: "A strong password is long enough and not only letters. This practice check looks for length 8+ and at least one digit. For example: `return pw.length >= 8 && /\\d/.test(pw);`.",
+    broken: "function isStrong(pw) {\n  return true;\n}",
+    correct: "function isStrong(pw) {\n  return pw.length >= 8 && /\\d/.test(pw);\n}",
+    calls: [{"fn": "isStrong", "args": ["abc"]}, {"fn": "isStrong", "args": ["abcdefgh"]}, {"fn": "isStrong", "args": ["abc12345"]}, {"fn": "isStrong", "args": ["Password1"]}],
+    checks: [{"type": "call", "fn": "isStrong", "args": ["abc"], "i": 0, "eq": false, "message": "`isStrong(\"abc\")` should be false — it is too short and has no number."}, {"type": "call", "fn": "isStrong", "args": ["abcdefgh"], "i": 1, "eq": false, "message": "`isStrong(\"abcdefgh\")` should be false — it is long enough but has no number."}, {"type": "call", "fn": "isStrong", "args": ["abc12345"], "i": 2, "eq": true, "message": "`isStrong(\"abc12345\")` should be true — length 8 and it contains a number."}, {"type": "call", "fn": "isStrong", "args": ["Password1"], "i": 3, "eq": true, "message": "`isStrong(\"Password1\")` should be true."}]
+  },
+{
+    title: "Hash Passwords, Don't Store Them Plain",
+    kind: "js",
+    desc: "store(user, password) should save hash(password) as passwordHash. Do not save the raw password.",
+    explanation: "If a list of users is stolen, plaintext passwords can be used immediately. A hash stores a one-way fingerprint instead (a stand-in `hash` function is provided here for practice). For example: `user.passwordHash = hash(password);` and do not set `user.password`.",
+    prelude: "function hash(s) { return \"h:\" + String(s); }",
+    broken: "function store(user, password) {\n  user.password = password;\n  return user;\n}",
+    correct: "function store(user, password) {\n  user.passwordHash = hash(password);\n  return user;\n}",
+    calls: [{"fn": "store", "args": [{}, "secret"]}],
+    checks: [{"type": "call", "fn": "store", "args": [{}, "secret"], "i": 0, "has": {"passwordHash": "h:secret"}, "message": "Save `hash(password)` as `passwordHash`, not the raw password."}, {"type": "call", "fn": "store", "args": [{}, "secret"], "i": 0, "notHas": {"password": "secret"}, "message": "Do not store the raw password on the user object. Use a hash in `passwordHash` instead."}]
+  },
+{
+    title: "XSS: Use textContent, Not innerHTML",
+    kind: "source",
+    desc: "This code puts userInput into the page with innerHTML. Switch to textContent so the text cannot be treated as HTML.",
+    explanation: "XSS (cross-site scripting) happens when untrusted text is turned into real HTML. `innerHTML` can do that; `textContent` always treats the value as plain text. Change the line to `document.getElementById(\"out\").textContent = userInput;`.",
+    prelude: "const userInput = \"hello\";",
+    previewHtml: "<div id=\"out\"></div>",
+    broken: "document.getElementById(\"out\").innerHTML = userInput;",
+    correct: "document.getElementById(\"out\").textContent = userInput;",
+    checks: [{"type": "source", "pattern": "textContent", "message": "Use `textContent` so the user text is shown as text, not treated as HTML. Avoid `innerHTML` for untrusted text."}, {"type": "notSource", "pattern": "innerHTML", "message": "`innerHTML` can treat user text as HTML, which is an XSS risk. Switch to `textContent` so the page stays safe."}]
+  },
+{
+    title: "XSS: Escape Output",
+    kind: "source",
+    desc: "userName is being dropped raw into an HTML string. Pass it through the provided escapeHtml function first.",
+    explanation: "If you must build HTML as a string, escape the user bits first so characters like < cannot start a tag. An `escapeHtml` helper is provided in this level. Write `let html = \"<p>\" + escapeHtml(userName) + \"</p>\";`.",
+    prelude: "function escapeHtml(s) { return String(s).replace(/&/g,\"&amp;\").replace(/</g,\"&lt;\").replace(/>/g,\"&gt;\"); }\nconst userName = \"Sam\";",
+    broken: "let html = \"<p>\" + userName + \"</p>\";",
+    correct: "let html = \"<p>\" + escapeHtml(userName) + \"</p>\";",
+    checks: [{"type": "source", "pattern": "escapeHtml\\s*\\(\\s*userName", "message": "Pass the user name through `escapeHtml` before putting it into HTML, like `escapeHtml(userName)`."}]
+  },
+{
+    title: "Validate Input",
+    kind: "js",
+    desc: "Write isValidAge(age) so it returns true only for a number from 1 to 120 inclusive.",
+    explanation: "Input validation means checking a value before you trust it. Ages that are not numbers, or are out of range, should be rejected. For example: `return typeof age === \"number\" && age >= 1 && age <= 120;`.",
+    broken: "function isValidAge(age) {\n  return true;\n}",
+    correct: "function isValidAge(age) {\n  return typeof age === \"number\" && age >= 1 && age <= 120;\n}",
+    calls: [{"fn": "isValidAge", "args": [30]}, {"fn": "isValidAge", "args": [-3]}, {"fn": "isValidAge", "args": [0]}, {"fn": "isValidAge", "args": [200]}, {"fn": "isValidAge", "args": ["hi"]}],
+    checks: [{"type": "call", "fn": "isValidAge", "args": [30], "i": 0, "eq": true, "message": "`isValidAge(30)` should be true."}, {"type": "call", "fn": "isValidAge", "args": [-3], "i": 1, "eq": false, "message": "`isValidAge(-3)` should be false — it is out of range. Check 1 to 120."}, {"type": "call", "fn": "isValidAge", "args": [0], "i": 2, "eq": false, "message": "`isValidAge(0)` should be false. Valid ages start at 1."}, {"type": "call", "fn": "isValidAge", "args": [200], "i": 3, "eq": false, "message": "`isValidAge(200)` should be false — it is above 120."}, {"type": "call", "fn": "isValidAge", "args": ["hi"], "i": 4, "eq": false, "message": "`isValidAge(\"hi\")` should be false because it is not a number."}]
+  },
+{
+    title: "Reject Unsafe Tags in Text",
+    kind: "js",
+    desc: "Write isSafe(text) so it returns false if the text contains a script tag (the letters script after a <), ignoring case.",
+    explanation: "A simple defensive check is to reject input that looks like a tag you never want from a user. This is not a complete filter, but it is a useful first pass. Return false if the text matches `/<script/i`, otherwise true.",
+    broken: "function isSafe(text) {\n  return true;\n}",
+    correct: "function isSafe(text) {\n  return !/<script/i.test(text);\n}",
+    calls: [{"fn": "isSafe", "args": ["hello"]}, {"fn": "isSafe", "args": ["<script src=x>"]}, {"fn": "isSafe", "args": ["<SCRIPT>"]}],
+    checks: [{"type": "call", "fn": "isSafe", "args": ["hello"], "i": 0, "eq": true, "message": "`isSafe(\"hello\")` should be true."}, {"type": "call", "fn": "isSafe", "args": ["<script src=x>"], "i": 1, "eq": false, "message": "Return false when the text contains a script tag. Test with `/<script/i`."}, {"type": "call", "fn": "isSafe", "args": ["<SCRIPT>"], "i": 2, "eq": false, "message": "The check should be case-insensitive, so `<SCRIPT>` is also unsafe."}]
+  },
+{
+    title: "Safe Forms: Use POST",
+    kind: "html",
+    desc: "This login form sends the password with method get, which puts it in the URL. Switch it to post.",
+    explanation: "A form with `method=\"get\"` puts every field into the page address, which is a bad place for a password. `method=\"post\"` sends the fields in the request body instead. Change the form to `method=\"post\"`.",
+    broken: "<form action=\"/login\" method=\"get\">\n  <input type=\"password\" name=\"password\">\n  <button type=\"submit\">Log in</button>\n</form>",
+    correct: "<form action=\"/login\" method=\"post\">\n  <input type=\"password\" name=\"password\">\n  <button type=\"submit\">Log in</button>\n</form>",
+    checks: [{"type": "formMethod", "value": "post", "message": "GET puts the password in the URL. Use `method=\"post\"` on the form so it stays out of the address bar."}]
+  },
+{
+    title: "Don't Put Secrets in the URL",
+    kind: "source",
+    desc: "This fetch puts the password in the query string. Send it in a POST body instead.",
+    explanation: "Anything in the URL can show up in history, logs, and the address bar. A password should travel in a POST body, not a query string. For example: `fetch(\"/login\", { method: \"POST\", body: JSON.stringify({ password }) });`.",
+    prelude: "const password = \"secret\";",
+    broken: "fetch(\"/login?password=\" + password);",
+    correct: "fetch(\"/login\", { method: \"POST\", body: JSON.stringify({ password }) });",
+    checks: [{"type": "notSource", "pattern": "\\?password=", "message": "Do not put the password in the URL query string. Send it in a POST body instead."}, {"type": "source", "pattern": "POST", "message": "Use a POST request, like `fetch(\"/login\", { method: \"POST\", body: JSON.stringify({ password }) })`."}]
+  },
+{
+    title: "Parameterized SQL Queries",
+    kind: "source",
+    desc: "This query builds SQL by joining the name into the string. Use a ? placeholder and pass the name separately.",
+    explanation: "If user text is joined into a SQL string, it can change the meaning of the query (SQL injection). A parameterized query keeps the SQL fixed and passes the value separately. Write `db.run(\"SELECT * FROM users WHERE name = ?\", [name]);`.",
+    prelude: "const name = \"Ada\";\nconst db = { run: function() {} };",
+    broken: "const query = \"SELECT * FROM users WHERE name = '\" + name + \"'\";\ndb.run(query);",
+    correct: "db.run(\"SELECT * FROM users WHERE name = ?\", [name]);",
+    checks: [{"type": "source", "pattern": "\\?", "message": "Use a parameterized query with a `?` placeholder instead of joining the name into the SQL string."}, {"type": "notSource", "pattern": "\"\\s*\\+\\s*name|name\\s*\\+\\s*\"", "message": "Do not concatenate the name into the SQL string. Pass it as a parameter, like `db.run(\"SELECT * FROM users WHERE name = ?\", [name])`."}]
+  },
+{
+    title: "Parameterize an ID Lookup",
+    kind: "source",
+    desc: "This id is being joined into SQL. Use a ? placeholder and pass [id] as the parameter list.",
+    explanation: "Numbers can be abused in a query too, not only text. Keep the SQL string fixed and pass the id as a parameter. Write `db.run(\"SELECT * FROM users WHERE id = ?\", [id]);`.",
+    prelude: "const id = 7;\nconst db = { run: function() {} };",
+    broken: "db.run(\"SELECT * FROM users WHERE id = \" + id);",
+    correct: "db.run(\"SELECT * FROM users WHERE id = ?\", [id]);",
+    checks: [{"type": "source", "pattern": "\\?", "message": "Use a `?` placeholder and pass `[id]` as the parameter, instead of joining id into the SQL."}, {"type": "notSource", "pattern": "\\+\\s*id", "message": "Do not concatenate `id` into the SQL string. Use `db.run(\"SELECT * FROM users WHERE id = ?\", [id])`."}]
+  },
+{
+    title: "Check a Redirect URL",
+    kind: "js",
+    desc: "Write isSafeRedirect(url) so it only allows https://shop.example.com itself or paths under that origin, not look-alike hosts.",
+    explanation: "A naive startsWith check can be tricked by a longer hostname like shop.example.com.evil.com. Allow the exact origin, or the origin plus a slash and a path. For example: `return url === \"https://shop.example.com\" || url.startsWith(\"https://shop.example.com/\");`.",
+    broken: "function isSafeRedirect(url) {\n  return url.startsWith(\"https://shop.example.com\");\n}",
+    correct: "function isSafeRedirect(url) {\n  return url === \"https://shop.example.com\" || url.startsWith(\"https://shop.example.com/\");\n}",
+    calls: [{"fn": "isSafeRedirect", "args": ["https://shop.example.com/home"]}, {"fn": "isSafeRedirect", "args": ["https://shop.example.com"]}, {"fn": "isSafeRedirect", "args": ["https://evil.com"]}, {"fn": "isSafeRedirect", "args": ["https://shop.example.com.evil.com"]}],
+    checks: [{"type": "call", "fn": "isSafeRedirect", "args": ["https://shop.example.com/home"], "i": 0, "eq": true, "message": "Paths under https://shop.example.com/ should be allowed."}, {"type": "call", "fn": "isSafeRedirect", "args": ["https://shop.example.com"], "i": 1, "eq": true, "message": "The exact origin https://shop.example.com should be allowed."}, {"type": "call", "fn": "isSafeRedirect", "args": ["https://evil.com"], "i": 2, "eq": false, "message": "https://evil.com must not be allowed."}, {"type": "call", "fn": "isSafeRedirect", "args": ["https://shop.example.com.evil.com"], "i": 3, "eq": false, "message": "https://shop.example.com.evil.com is a different host. Do not use a bare startsWith on the origin without a trailing slash or an exact match."}]
+  },
+{
+    title: "Fix Mixed Security Issues",
+    kind: "source",
+    desc: "This code uses http:// and then puts the response into the page with innerHTML. Switch to https:// and textContent.",
+    explanation: "Two habits belong together: encrypt the request with HTTPS, and treat the response as text unless you fully trust it. `innerHTML` plus an open connection is a poor mix. Use `https://api.example.com/profile` and `textContent`.",
+    previewHtml: "<div id=\"out\"></div>",
+    broken: "const url = \"http://api.example.com/profile\";\nfetch(url).then(r => r.text()).then(html => {\n  document.getElementById(\"out\").innerHTML = html;\n});",
+    correct: "const url = \"https://api.example.com/profile\";\nfetch(url).then(r => r.text()).then(text => {\n  document.getElementById(\"out\").textContent = text;\n});",
+    checks: [{"type": "source", "pattern": "https://api\\.example\\.com/profile", "message": "Use https:// for the API address, not http://."}, {"type": "notSource", "pattern": "http://api\\.example\\.com", "message": "Use https:// for this address, not http://."}, {"type": "source", "pattern": "textContent", "message": "Put the response on the page with `textContent`, not `innerHTML`, so it cannot run as HTML."}, {"type": "notSource", "pattern": "innerHTML", "message": "Replace `innerHTML` with `textContent` so the response is safe text."}]
+  }
+];
+
+const PACKS = {
+  html: { id: "html", name: "HTML", blurb: "Starts from absolute zero — what a tag is — then builds a real page, a form, and bug fixes.",
+    progressKey: "htmlFixerProgress", canDo: ["Build a simple personal web page from scratch (doctype, html, head with a title, and body).", "Structure content with headings, paragraphs, links, and images that have alt text.", "Organize information with bulleted lists, numbered lists, and tables.", "Make a contact or sign-up form with a text input and a submit button.", "Use semantic tags like header, main, and footer for accessibility and SEO.", "Spot and fix broken HTML in other people's code — missing quotes, unclosed tags, and bad nesting.", "Read a page's source and recognize what the tags are doing. Next steps: CSS to style your pages, then JavaScript to make them interactive."], levels: HTML_LEVELS },
+  css: { id: "css", name: "CSS", blurb: "Colors, fonts, the box model, selectors, flexbox, grid, and fixing broken CSS.",
+    progressKey: "bugFixerProgress-css", canDo: ["Change colors, fonts, and backgrounds on a web page.", "Use the box model: width, height, margin, and padding.", "Add borders and space out elements so a layout is readable.", "Select the right elements with type, class, and id selectors.", "Line things up with flexbox and a simple CSS grid.", "Spot and fix broken CSS, like a missing semicolon or the wrong selector.", "Next steps: JavaScript, so your pages can react to clicks and input."], levels: CSS_LEVELS },
+  js: { id: "js", name: "JavaScript", blurb: "Variables, strings, if/else, loops, functions, arrays, objects, the DOM, events, and common bugs.",
+    progressKey: "bugFixerProgress-js", canDo: ["Store data in variables, strings, and numbers.", "Make decisions with if/else and repeat work with loops.", "Write functions you can call again, and keep lists in arrays and records in objects.", "Change text on a page with the DOM.", "Run code when someone clicks a button (events).", "Find and fix common bugs: typos, missing returns, off-by-one loops, and = vs ===.", "Next steps: keep practicing, then try a small project of your own."], levels: JS_LEVELS },
+  security: { id: "security", name: "Cyber Security", blurb: "Defensive practice inside this game: HTTPS, phishing URLs, passwords, XSS, validation, safe forms, and parameterized SQL.",
+    progressKey: "bugFixerProgress-security",
+    note: "Practice only — defensive skills inside this game, not for attacking real sites.",
+    canDo: ["Choose HTTPS so data is encrypted in transit.", "Spot phishing URLs that mimic a real site.", "Explain why passwords should be hashed, not stored as plain text, and check that a password is reasonably strong.", "Avoid XSS by using textContent or escaping output.", "Validate input before you trust it.", "Send passwords with a safe form (POST), not in the page URL.", "Use parameterized SQL queries instead of joining user text into a query."], levels: SECURITY_LEVELS }
+};
+
+/* ===== END PACK DATA ===== */
+
+let currentPack = 'html';
+let levels = PACKS.html.levels;
+let currentLevel = 0;
+let score = 0;
+let attempts = 0;
+let completed = JSON.parse(localStorage.getItem(PACKS.html.progressKey) || '[]');
+const GAME_SHELL = document.getElementById('game').innerHTML;
+
+function escapeHtml(t){return String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+function normalize(code) {
+  return code
+    .replace(/&nbsp;/g, ' ')
+    .replace(/\s+/g, ' ')
+    .replace(/>\s+</g, '><')
+    .trim()
+    .toLowerCase();
+}
+function normText(s) {
+  return String(s ?? '').replace(/\s+/g, ' ').trim().toLowerCase();
+}
+function hrefNorm(s) {
+  return normText(s).replace(/\/+$/, '');
+}
+function normUrl(s) {
+  return String(s ?? '').trim().toLowerCase().replace(/\/+$/, '');
+}
+function tag(t) {
+  return '<code>' + escapeHtml(t) + '</code>';
+}
+function renderExplain(text) {
+  return String(text ?? '').split(/(`[^`]+`)/).map(part => {
+    if (part.length >= 2 && part.startsWith('`') && part.endsWith('`')) {
+      let raw = part.slice(1, -1);
+      if (!/</.test(raw)) raw = raw.replace(/\//g, '/' + '\u200B');
+      return '<code>' + escapeHtml(raw) + '</code>';
+    }
+    return escapeHtml(part);
+  }).join('');
+}
+
+
+function colorToRgb(c) {
+  const el = document.createElement('span');
+  el.style.color = String(c);
+  document.body.appendChild(el);
+  const rgb = getComputedStyle(el).color;
+  el.remove();
+  return rgb;
+}
+function colorEquals(actual, expected) {
+  if (actual == null || expected == null) return false;
+  if (normText(actual) === normText(expected)) return true;
+  try { return colorToRgb(actual) === colorToRgb(expected); }
+  catch (e) { return false; }
+}
+function looseEq(a, b) {
+  if (a === b) return true;
+  if (typeof a === 'string' && typeof b === 'string') return a === b;
+  if (typeof a === 'number' || typeof b === 'number') return Number(a) === Number(b);
+  if (typeof a === 'boolean' || typeof b === 'boolean') return Boolean(a) === Boolean(b);
+  if (Array.isArray(a) && Array.isArray(b)) {
+    if (a.length !== b.length) return false;
+    return a.every((v, i) => looseEq(v, b[i]));
+  }
+  if (a && b && typeof a === 'object' && typeof b === 'object') {
+    const keys = Object.keys(b);
+    return keys.every(k => looseEq(a[k], b[k]));
+  }
+  return false;
+}
+function looseEqCi(a, b) {
+  if (typeof a === 'string' && typeof b === 'string') return a.toLowerCase() === b.toLowerCase();
+  if (Array.isArray(a) && Array.isArray(b)) {
+    if (a.length !== b.length) return false;
+    return a.every((v, i) => looseEqCi(v, b[i]));
+  }
+  return looseEq(a, b);
+}
+
+function progressKey(packId) {
+  return (PACKS[packId] && PACKS[packId].progressKey) || ('bugFixerProgress-' + packId);
+}
+function readCompleted(packId) {
+  try { return JSON.parse(localStorage.getItem(progressKey(packId)) || '[]'); }
+  catch (e) { return []; }
+}
+function writeCompleted(packId, list) {
+  localStorage.setItem(progressKey(packId), JSON.stringify(list));
+}
+
+function renderPackPicker() {
+  const box = document.getElementById('packPicker');
+  if (!box) return;
+  const order = ['html', 'css', 'js', 'security'];
+  box.innerHTML = order.map(id => {
+    const pack = PACKS[id];
+    if (!pack) return '';
+    const done = readCompleted(id);
+    const n = (pack.levels || []).length;
+    const note = pack.note ? `<p class="pack-note-inline">${escapeHtml(pack.note)}</p>` : '';
+    return `<div class="pack-card" data-pack="${id}">
+      <h3>${escapeHtml(pack.name)}</h3>
+      <p class="blurb">${escapeHtml(pack.blurb || '')}</p>
+      ${note}
+      <div class="prog">Progress: ${done.length} / ${n}</div>
+      <div class="pack-actions">
+        <button type="button" onclick="startGame('${id}')">Play ${escapeHtml(pack.name)}</button>
+        <button type="button" class="secondary" onclick="clearPack('${id}')">Clear progress</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function clearPack(packId) {
+  localStorage.removeItem(progressKey(packId));
+  if (packId === currentPack) completed = [];
+  renderPackPicker();
+}
+
+function ensureGameShell() {
+  const game = document.getElementById('game');
+  if (!document.getElementById('codeEditor')) {
+    game.innerHTML = GAME_SHELL;
+    const editor = document.getElementById('codeEditor');
+    if (editor) editor.addEventListener('input', updatePreview);
+  }
+}
+
+function backToPacks() {
+  ensureGameShell();
+  document.getElementById('game').style.display = 'none';
+  document.getElementById('startScreen').style.display = 'block';
+  renderPackPicker();
+  window.scrollTo(0, 0);
+}
+
+function applyCssPreview(css, html) {
+  const host = document.createElement('div');
+  host.style.cssText = 'position:absolute;left:-9999px;top:0;width:400px;height:300px;';
+  const shadow = host.attachShadow({ mode: 'open' });
+  shadow.innerHTML = `<style> :host, .root { font-family: system-ui, sans-serif; color: #000; background: #fff; } .root { padding: 8px; } ${css} </style><div class="root">${html}</div>`;
+  document.body.appendChild(host);
+  return { host, shadow, root: shadow.querySelector('.root') };
+}
+
+function computedOf(el, prop) {
+  const cs = getComputedStyle(el);
+  if (cs[prop] != null && cs[prop] !== '') return cs[prop];
+  return cs.getPropertyValue(prop);
+}
+
+function fontWeightEq(actual, expected) {
+  const map = { bold: '700', normal: '400', bolder: '700' };
+  const a = String(actual).trim();
+  const e = String(expected).trim();
+  const en = map[e.toLowerCase()] || e;
+  const an = map[a.toLowerCase()] || a;
+  return a === e || an === en || a === en || an === e;
+}
+
+function runSourceCheck(userCode, c) {
+  const flags = c.flags || 'i';
+  const re = new RegExp(c.pattern, flags);
+  const hit = re.test(userCode);
+  if (c.type === 'notSource' || c.not) return !hit;
+  return hit;
+}
+
+function evaluateCss(lvl, userCode) {
+  const { host, shadow } = applyCssPreview(userCode, lvl.previewHtml || '<div></div>');
+  try {
+    for (const c of (lvl.checks || [])) {
+      if (c.type === 'source' || c.type === 'notSource') {
+        if (!runSourceCheck(userCode, c)) return { passed: false, why: c.message || 'That CSS is not quite right yet.' };
+        continue;
+      }
+      if (c.type === 'computed' || c.type === 'notComputed') {
+        const el = shadow.querySelector(c.selector);
+        if (!el) return { passed: false, why: c.missing || c.message || ('I could not find ' + c.selector + ' in the preview.') };
+        const actual = computedOf(el, c.prop);
+        let ok;
+        if (c.color) ok = colorEquals(actual, c.color);
+        else if (c.prop === 'font-weight' && c.value) ok = fontWeightEq(actual, c.value);
+        else if (c.value != null) ok = normText(actual) === normText(String(c.value));
+        else ok = false;
+        if (c.type === 'notComputed') ok = !ok;
+        if (!ok) return { passed: false, why: c.message || ('The ' + c.prop + ' on ' + c.selector + ' is not right yet.') };
+      }
+    }
+    return { passed: true, why: '' };
+  } finally {
+    host.remove();
+  }
+}
+
+function evaluateText(lvl, userCode) {
+  const accept = (lvl.accept || [lvl.correct]).map(normUrl);
+  const got = normUrl(userCode);
+  if (accept.includes(got)) return { passed: true, why: '' };
+  return { passed: false, why: (lvl.failHints && lvl.failHints[0] && lvl.failHints[0].message) || lvl.failMessage || 'That is not the answer this level is looking for.' };
+}
+
+function evaluateSource(lvl, userCode) {
+  for (const c of (lvl.checks || [])) {
+    if (c.type === 'source' || c.type === 'notSource') {
+      if (!runSourceCheck(userCode, c)) return { passed: false, why: c.message || 'That code is not quite right yet.' };
+    }
+  }
+  return { passed: true, why: '' };
+}
+
+function buildSandboxSrcdoc(id, userCode, lvl) {
+  const prelude = lvl.prelude || '';
+  const preview = lvl.previewHtml || '';
+  const collect = lvl.collect || [];
+  const calls = lvl.calls || [];
+  const dispatch = lvl.dispatch || '';
+  const safe = (s) => String(s).replace(/<\/script/gi, '<\\/script');
+  const callLines = calls.map((c, i) => {
+    const args = (c.args || []).map(a => JSON.stringify(a)).join(', ');
+    return `try { __calls[${i}] = ${c.fn}(${args}); } catch (__e) { __calls[${i}] = { __error: String(__e && __e.message ? __e.message : __e) }; }`;
+  }).join('\n');
+  const collectLines = collect.map((n) => {
+    const key = JSON.stringify(n);
+    return `try { __values[${key}] = (function(){ return eval(${key}); })(); } catch (__e) { __values[${key}] = undefined; }`;
+  }).join('\n');
+  return `<!DOCTYPE html><html><head><meta charset="UTF-8"></head><body>
+${preview}
+<script>
+(function(){
+  var __id = ${JSON.stringify(id)};
+  function __send(msg){
+    try { parent.postMessage(Object.assign({id: __id}, msg), '*'); } catch (e) {}
+  }
+  try {
+    ${safe(prelude)}
+    ${safe(userCode)}
+    ${dispatch ? `var __el = document.querySelector(${JSON.stringify(dispatch)}); if (__el) { __el.click(); }` : ''}
+    var __values = {};
+    var __calls = [];
+    var __dom = {};
+    ${collectLines}
+    ${callLines}
+    try {
+      document.querySelectorAll('[id]').forEach(function(el){ __dom[el.id] = el.textContent; });
+    } catch (e) {}
+    __send({ ok: true, values: __values, calls: __calls, dom: __dom });
+  } catch (e) {
+    __send({ ok: false, error: String(e && e.message ? e.message : e) });
+  }
+})();
+<\/script>
+</body></html>`;
+}
+
+function runSandboxed(userCode, lvl) {
+  return new Promise((resolve) => {
+    const iframe = document.createElement('iframe');
+    iframe.setAttribute('sandbox', 'allow-scripts');
+    iframe.setAttribute('style', 'position:absolute;left:-9999px;width:400px;height:300px;border:0;');
+    const id = 'bf_' + Math.random().toString(36).slice(2);
+    const timeoutMs = lvl.timeoutMs || 1000;
+    let done = false;
+    function finish(result) {
+      if (done) return;
+      done = true;
+      window.removeEventListener('message', onMsg);
+      clearTimeout(timer);
+      if (iframe.parentNode) iframe.remove();
+      resolve(result);
+    }
+    function onMsg(e) {
+      if (!e.data || e.data.id !== id) return;
+      finish(e.data);
+    }
+    window.addEventListener('message', onMsg);
+    const timer = setTimeout(() => finish({ ok: false, error: 'timeout', timedOut: true }), timeoutMs);
+    iframe.srcdoc = buildSandboxSrcdoc(id, userCode, lvl);
+    document.body.appendChild(iframe);
+  });
+}
+
+function jsWhy(c, extra) {
+  return c.message || extra || 'That JavaScript is not quite right yet.';
+}
+
+async function evaluateJs(lvl, userCode) {
+  // Source checks first only if they would fail AND we still run the sandbox
+  // (so infinite loops still time out). We always run the sandbox for js levels.
+  const result = await runSandboxed(userCode, lvl);
+  if (result.timedOut) {
+    return { passed: false, why: 'Your code ran too long. Check for an infinite loop (a loop that never ends).' };
+  }
+  if (!result.ok) {
+    return { passed: false, why: 'Your code threw an error: ' + (result.error || 'unknown error') };
+  }
+  for (const c of (lvl.checks || [])) {
+    if (c.type === 'source' || c.type === 'notSource') {
+      if (!runSourceCheck(userCode, c)) return { passed: false, why: c.message || 'That JavaScript is not quite right yet.' };
+      continue;
+    }
+    if (c.type === 'jsValue') {
+      const v = result.values ? result.values[c.name] : undefined;
+      if (c.missing && (v === undefined)) return { passed: false, why: jsWhy(c, 'Create a variable called ' + c.name + '.') };
+      const eq = c.ci ? looseEqCi(v, c.eq) : looseEq(v, c.eq);
+      if (c.eq !== undefined && !eq) return { passed: false, why: jsWhy(c) };
+      if (c.arrayHas) {
+        if (!Array.isArray(v)) return { passed: false, why: jsWhy(c, c.name + ' should be an array.') };
+        const ok = c.arrayHas.every(item => v.some(x => looseEqCi(x, item)));
+        if (!ok) return { passed: false, why: jsWhy(c) };
+      }
+      if (c.length != null) {
+        if (!v || v.length !== c.length) return { passed: false, why: jsWhy(c) };
+      }
+      continue;
+    }
+    if (c.type === 'call') {
+      const got = result.calls && result.calls[c.i != null ? c.i : (lvl.calls || []).findIndex(x => x.fn === c.fn && JSON.stringify(x.args||[]) === JSON.stringify(c.args||[]))];
+      if (got && got.__error) return { passed: false, why: jsWhy(c, 'Calling ' + (c.fn || 'the function') + ' threw: ' + got.__error) };
+      if (c.eq !== undefined) {
+        const eq = c.ci ? looseEqCi(got, c.eq) : looseEq(got, c.eq);
+        if (!eq) return { passed: false, why: jsWhy(c) };
+      }
+      if (c.has) {
+        if (!got || typeof got !== 'object') return { passed: false, why: jsWhy(c) };
+        for (const [k, val] of Object.entries(c.has)) {
+          if (!looseEq(got[k], val)) return { passed: false, why: jsWhy(c) };
+        }
+      }
+      if (c.notHas) {
+        if (got && typeof got === 'object') {
+          for (const [k, val] of Object.entries(c.notHas)) {
+            if (k in got && looseEq(got[k], val)) return { passed: false, why: jsWhy(c) };
+          }
+        }
+      }
+      continue;
+    }
+    if (c.type === 'dom') {
+      const v = result.dom ? result.dom[c.id] : undefined;
+      const eq = c.ci ? looseEqCi(v, c.eq) : looseEq(v, c.eq);
+      if (!eq) return { passed: false, why: jsWhy(c) };
+      continue;
+    }
+  }
+  return { passed: true, why: '' };
+}
+
+function evaluateHtmlDeclSync(lvl, userCode) {
+  const d = new DOMParser().parseFromString(userCode, 'text/html');
+  for (const c of (lvl.checks || [])) {
+    if (c.type === 'formMethod') {
+      const form = d.querySelector('form');
+      if (!form) return { passed: false, why: c.message || 'Add a form tag.' };
+      const method = (form.getAttribute('method') || 'get').toLowerCase();
+      if (method !== String(c.value).toLowerCase()) return { passed: false, why: c.message || 'The form method is not right yet.' };
+      continue;
+    }
+    if (c.type === 'source' || c.type === 'notSource') {
+      if (!runSourceCheck(userCode, c)) return { passed: false, why: c.message || 'That markup is not quite right yet.' };
+      continue;
+    }
+    if (typeof lvl.check === 'function') break;
+  }
+  if (lvl.checks && lvl.checks.length) {
+    // if we processed all declarative checks, success
+    const onlyDecl = lvl.checks.every(c => c.type === 'formMethod' || c.type === 'source' || c.type === 'notSource');
+    if (onlyDecl) return { passed: true, why: '' };
+  }
+  return { passed: normalize(userCode) === normalize(lvl.correct), why: lvl.failMessage || '' };
+}
+
+function needsSandbox(lvl) {
+  if (!lvl) return false;
+  if (typeof lvl.check === 'function') return false;
+  if (lvl.kind === 'js') return true;
+  if (lvl.calls && lvl.calls.length) return true;
+  return false;
+}
+
+function evaluateLevelSync(lvl, userCode) {
+  if (typeof lvl.check === 'function') {
+    const d = new DOMParser().parseFromString(userCode, 'text/html');
+    const passed = !!lvl.check(d, userCode);
+    let why = '';
+    if (!passed && typeof lvl.failHint === 'function') {
+      try { why = lvl.failHint(d, userCode) || ''; }
+      catch (err) { why = ''; }
+    }
+    return { passed, why };
+  }
+  const kind = lvl.kind || 'text';
+  if (kind === 'css') return evaluateCss(lvl, userCode);
+  if (kind === 'text') return evaluateText(lvl, userCode);
+  if (kind === 'source') return evaluateSource(lvl, userCode);
+  if (kind === 'html') return evaluateHtmlDeclSync(lvl, userCode);
+  if (normalize(userCode) === normalize(lvl.correct)) return { passed: true, why: '' };
+  return { passed: false, why: lvl.failMessage || 'Not quite right.' };
+}
+
+function updatePreview() {
+  const editor = document.getElementById('codeEditor');
+  const box = document.getElementById('preview');
+  if (!editor || !box) return;
+  const code = editor.value;
+  const lvl = levels[currentLevel] || {};
+  const kind = lvl.kind || (currentPack === 'html' ? 'html' : currentPack === 'css' ? 'css' : currentPack === 'js' ? 'js' : 'text');
+  if (kind === 'css') {
+    const iframe = document.createElement('iframe');
+    iframe.className = 'preview-iframe';
+    iframe.title = 'CSS preview';
+    box.innerHTML = '';
+    box.appendChild(iframe);
+    iframe.srcdoc = `<!DOCTYPE html><html><head><meta charset="UTF-8"><style>body{margin:16px;font-family:system-ui,sans-serif;color:#222;}</style><style>${String(code).replace(/<\/style/gi, '<\\/style')}</style></head><body>${lvl.previewHtml || ''}</body></html>`;
+    return;
+  }
+  if (kind === 'js') {
+    box.innerHTML = `<div class="preview-note">Your code runs only when you press Check Fix, inside a sandbox (so a stuck loop cannot freeze the page).</div>${lvl.previewHtml || ''}`;
+    return;
+  }
+  if (currentPack === 'security') {
+    if (lvl.previewHtml && kind !== 'js') {
+      box.innerHTML = lvl.previewHtml;
+    } else if (kind === 'js') {
+      box.innerHTML = `<div class="preview-note">Your code runs only when you press Check Fix, inside a sandbox.</div>${lvl.previewHtml || ''}`;
+    } else {
+      box.innerHTML = '<span style="color:#999;">Fix the code on the left, then press Check Fix.</span>';
+    }
+    return;
+  }
+  box.innerHTML = code || '<span style="color:#999;">Preview will appear here as you type...</span>';
+}
+
+function loadLevel(index) {
+  if (index >= levels.length) {
+    showWin();
+    return;
+  }
+  currentLevel = index;
+  const lvl = levels[index];
+  const pack = PACKS[currentPack] || PACKS.html;
+  const titleEl = document.getElementById('gameTitle');
+  if (titleEl) titleEl.textContent = pack.name + ' Bug Fixer';
+  document.getElementById('levelNum').textContent = index + 1;
+  document.getElementById('levelTitle').textContent = `Level ${index + 1}: ${lvl.title}`;
+  document.getElementById('levelDesc').textContent = lvl.desc || 'No description';
+  document.getElementById('levelExplain').innerHTML = `<strong>Read this first:</strong><br>${renderExplain(lvl.explanation || 'No explanation')}`;
+  document.getElementById('codeEditor').value = lvl.broken || '';
+  document.getElementById('feedback').style.display = 'none';
+  const note = document.getElementById('packNote');
+  if (note) {
+    if (pack.note) {
+      note.textContent = pack.note;
+      note.style.display = 'block';
+    } else {
+      note.textContent = '';
+      note.style.display = 'none';
+    }
+  }
+  attempts = 0;
+  document.getElementById('attemptCount').textContent = 'Attempts: 0';
+  updateProgress();
+  updatePreview();
+}
+
+function updateProgress() {
+  const pct = (currentLevel / levels.length) * 100;
+  document.getElementById('progressFill').style.width = pct + '%';
+  document.getElementById('totalLevels').textContent = levels.length;
+  document.getElementById('score').textContent = score;
+}
+
+function finishCheck(result, userCode, lvlNow) {
+  const correct = lvlNow.correct;
+  const passed = !!result.passed;
+  if (passed) {
+    const points = Math.max(50, 100 - (attempts - 1) * 15);
+    score += points;
+    document.getElementById('score').textContent = score;
+    showFeedback('success', `Nice! +${points} points.<br><br>${renderExplain(lvlNow.explanation)}<br><br><button onclick="nextLevel()" style="margin-top:0.75rem;">Next Level</button>`);
+    if (!completed.includes(currentLevel)) {
+      completed.push(currentLevel);
+      writeCompleted(currentPack, completed);
+    }
+  } else {
+    let why = result.why || '';
+    const whyHtml = why
+      ? (/<\/?(code|strong|br|em)\b/i.test(why) ? why : renderExplain(why))
+      : 'Not quite right.';
+    let hint = whyHtml + '<br><br>';
+    const userLines = userCode.split('\n').map(l => l.trim()).filter(l => l.length > 0);
+    const correctLines = String(correct || '').split('\n').map(l => l.trim()).filter(l => l.length > 0);
+
+    if (!userCode.trim()) {
+      hint += 'You haven\'t typed anything yet.';
+    } else {
+      const diffs = [];
+      const maxLen = Math.max(userLines.length, correctLines.length);
+      for (let i = 0; i < maxLen; i++) {
+        const u = userLines[i] || '';
+        const c = correctLines[i] || '';
+        if (normalize(u) !== normalize(c)) diffs.push(i + 1);
+      }
+      if (diffs.length > 0 && correctLines.length > 0) {
+        hint += `<strong>Problem on line${diffs.length > 1 ? 's' : ''} ${diffs.join(', ')}:</strong><br>`;
+        diffs.slice(0, 3).forEach(lineNum => {
+          const idx = lineNum - 1;
+          hint += `Line ${lineNum}: you wrote <code>${escapeHtml(userLines[idx] || '(missing)')}</code><br>`;
+          hint += `Should be closer to: <code>${escapeHtml(correctLines[idx] || '(extra line)')}</code><br><br>`;
+        });
+        if (diffs.length > 3) hint += `...and ${diffs.length - 3} more lines.`;
+      } else if (!why) {
+        hint += 'The lines look similar but something small is off (quotes, spacing, or a missing /).';
+      }
+    }
+
+    if (/https:\/\//i.test(correct || '') && /http:\/\//i.test(userCode) && !/https:\/\//i.test(userCode) && !/use https:\/\//i.test(hint)) {
+      hint += (hint.endsWith('<br>') || hint.endsWith('<br><br>') ? '' : '<br><br>') + 'Use https:// (not http://).';
+    }
+
+    showFeedback('error', hint);
+  }
+}
+
+function checkCode() {
+  attempts++;
+  document.getElementById('attemptCount').textContent = `Attempts: ${attempts}`;
+  const userCode = document.getElementById('codeEditor').value;
+  const lvlNow = levels[currentLevel];
+  if (needsSandbox(lvlNow)) {
+    return evaluateJs(lvlNow, userCode).then((result) => finishCheck(result, userCode, lvlNow));
+  }
+  const result = evaluateLevelSync(lvlNow, userCode);
+  finishCheck(result, userCode, lvlNow);
+}
+
+function showFeedback(type, html) {
+  const fb = document.getElementById('feedback');
+  fb.className = `feedback ${type}`;
+  fb.innerHTML = html;
+  fb.style.display = 'block';
+  fb.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
+function showSolution() {
+  document.getElementById('codeEditor').value = levels[currentLevel].correct;
+  updatePreview();
+  showFeedback('success', 'Solution loaded. Study the difference, then reset and try it yourself, or move on.');
+}
+
+function resetLevel() {
+  document.getElementById('codeEditor').value = levels[currentLevel].broken || '';
+  document.getElementById('feedback').style.display = 'none';
+  attempts = 0;
+  document.getElementById('attemptCount').textContent = 'Attempts: 0';
+  updatePreview();
+}
+
+function nextLevel() {
+  loadLevel(currentLevel + 1);
+}
+
+function showWin() {
+  const pack = PACKS[currentPack] || PACKS.html;
+  const items = (pack.canDo || []).map(t => `<li>${escapeHtml(t)}</li>`).join('');
+  document.getElementById('game').innerHTML = `
+    <header><h1>${escapeHtml(pack.name)} Bug Fixer</h1></header>
+    <main class="start-screen">
+      <h2>All Bugs Fixed!</h2>
+      <p>You completed all ${levels.length} levels with a score of <strong>${score}</strong>.</p>
+      <section class="can-do">
+        <h3>What you can do now</h3>
+        <ul>
+          ${items}
+        </ul>
+      </section>
+      <button onclick="location.reload()">Play Again</button>
+      <button class="secondary" onclick="backToPacks()" style="margin-left:0.5rem;">Back to packs</button>
+    </main>`;
+}
+
+function startGame(packId) {
+  const id = packId || 'html';
+  if (!PACKS[id]) {
+    console.warn('Unknown pack', id);
+    return;
+  }
+  currentPack = id;
+  levels = PACKS[id].levels;
+  completed = readCompleted(id);
+  score = 0;
+  attempts = 0;
+  ensureGameShell();
+  document.getElementById('startScreen').style.display = 'none';
+  document.getElementById('game').style.display = 'block';
+  const startAt = completed.length > 0 ? Math.min(completed[completed.length - 1] + 1, levels.length - 1) : 0;
+  loadLevel(startAt);
+}
+
+document.getElementById('codeEditor').addEventListener('input', updatePreview);
+renderPackPicker();
+
+</script>
+</body>
+</html>

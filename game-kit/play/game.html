@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Game Kit Demo</title>
+  <style>
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      height: 100%;
+      background: #12141a;
+      color: #eef1f6;
+      font-family: system-ui, -apple-system, sans-serif;
+    }
+    #bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 8px 12px;
+      min-height: 52px;
+      background: #1c2028;
+    }
+    #bar h1 {
+      margin: 0;
+      font-size: 1.05rem;
+      font-weight: 650;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    #reset {
+      min-width: 44px;
+      min-height: 44px;
+      padding: 8px 16px;
+      border: 0;
+      border-radius: 8px;
+      background: #3d8bfd;
+      color: #fff;
+      font-size: 1rem;
+      font-weight: 600;
+    }
+    #stage {
+      position: absolute;
+      inset: 52px 0 0 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 8px;
+    }
+    #game {
+      display: block;
+      background: #0e1014;
+      border-radius: 8px;
+    }
+  </style>
+</head>
+<body>
+  <header id="bar">
+    <h1>Game Kit Demo</h1>
+    <button type="button" id="reset">Reset</button>
+  </header>
+  <div id="stage">
+    <canvas id="game" width="360" height="640"></canvas>
+  </div>
+  <script>
+"use strict";
+(() => {
+  // src/logic/game.ts
+  function cloneWorld(world) {
+    return { width: world.width, height: world.height };
+  }
+  function cloneUnit(unit) {
+    return {
+      id: unit.id,
+      x: unit.x,
+      y: unit.y,
+      vx: unit.vx,
+      vy: unit.vy,
+      radius: unit.radius,
+      color: unit.color,
+      team: unit.team
+    };
+  }
+  function createGame(data2) {
+    return {
+      world: cloneWorld(data2.world),
+      units: data2.units.map(cloneUnit)
+    };
+  }
+  function bounce(unit, world) {
+    const minX = unit.radius;
+    const maxX = world.width - unit.radius;
+    const minY = unit.radius;
+    const maxY = world.height - unit.radius;
+    if (unit.x < minX) {
+      unit.x = minX;
+      unit.vx = Math.abs(unit.vx);
+    } else if (unit.x > maxX) {
+      unit.x = maxX;
+      unit.vx = -Math.abs(unit.vx);
+    }
+    if (unit.y < minY) {
+      unit.y = minY;
+      unit.vy = Math.abs(unit.vy);
+    } else if (unit.y > maxY) {
+      unit.y = maxY;
+      unit.vy = -Math.abs(unit.vy);
+    }
+  }
+  function tick(state2, dt) {
+    if (dt === 0) return state2;
+    for (const unit of state2.units) {
+      unit.x += unit.vx * dt;
+      unit.y += unit.vy * dt;
+      bounce(unit, state2.world);
+    }
+    return state2;
+  }
+
+  // src/render/canvas.ts
+  var BACKGROUND = "#0e1014";
+  function createRenderer(canvas2) {
+    const ctx = canvas2.getContext("2d");
+    if (!ctx) throw new Error("Could not get a 2d canvas context");
+    return {
+      draw(state2) {
+        const w = canvas2.width ?? state2.world.width;
+        const h = canvas2.height ?? state2.world.height;
+        ctx.fillStyle = BACKGROUND;
+        ctx.fillRect(0, 0, w, h);
+        for (const unit of state2.units) {
+          ctx.beginPath();
+          ctx.arc(unit.x, unit.y, unit.radius, 0, Math.PI * 2);
+          ctx.fillStyle = unit.color;
+          ctx.fill();
+        }
+      }
+    };
+  }
+
+  // src/data/world.json
+  var world_default = {
+    width: 360,
+    height: 640
+  };
+
+  // src/data/units.json
+  var units_default = {
+    units: [
+      { id: "scout-a", x: 60, y: 80, vx: 80, vy: 40, radius: 14, color: "#3d8bfd", team: "blue" },
+      { id: "scout-b", x: 200, y: 120, vx: -50, vy: 70, radius: 14, color: "#3d8bfd", team: "blue" },
+      { id: "raider-a", x: 280, y: 400, vx: -40, vy: -60, radius: 16, color: "#e05d4c", team: "red" },
+      { id: "raider-b", x: 140, y: 500, vx: 70, vy: -30, radius: 16, color: "#e05d4c", team: "red" }
+    ]
+  };
+
+  // src/main.ts
+  var data = { world: world_default, units: units_default.units };
+  var canvas = document.getElementById("game");
+  var stage = document.getElementById("stage");
+  var reset = document.getElementById("reset");
+  var state = createGame(data);
+  var renderer = createRenderer(canvas);
+  function fitCanvas() {
+    const rect = stage.getBoundingClientRect();
+    const aspect = state.world.width / state.world.height;
+    let width = rect.width;
+    let height = width / aspect;
+    if (height > rect.height) {
+      height = rect.height;
+      width = height * aspect;
+    }
+    canvas.width = state.world.width;
+    canvas.height = state.world.height;
+    canvas.style.width = `${Math.max(0, width)}px`;
+    canvas.style.height = `${Math.max(0, height)}px`;
+  }
+  reset.addEventListener("click", () => {
+    state = createGame(data);
+    renderer.draw(state);
+  });
+  window.addEventListener("resize", fitCanvas);
+  window.addEventListener("orientationchange", fitCanvas);
+  var last = performance.now();
+  function loop(now) {
+    const dt = Math.min(0.05, (now - last) / 1e3);
+    last = now;
+    tick(state, dt);
+    renderer.draw(state);
+    requestAnimationFrame(loop);
+  }
+  fitCanvas();
+  renderer.draw(state);
+  requestAnimationFrame(loop);
+})();
+
+  </script>
+</body>
+</html>
