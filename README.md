@@ -10,7 +10,7 @@ An idle game about running a fire inspection and service shop: tag extinguishers
 - **Folder:** [`fire-protection-idle/`](fire-protection-idle/)
 - **Play:** open [`fire-protection-idle/play/fire-chief-idle.html`](fire-protection-idle/play/fire-chief-idle.html) in a browser (phone or laptop). No install.
 - **Build from source:** `cd fire-protection-idle && ./build.sh` (needs Node; uses esbuild). Tests: `./run-tests.sh`.
-- **Credits:** [`fire-protection-idle/CREDITS.md`](fire-protection-idle/CREDITS.md) (city art: Kenney "Roguelike Modern City", CC0).
+- **Credits:** [`fire-protection-idle/CREDITS.md`](fire-protection-idle/CREDITS.md) (iso city, vans, job icons and Mike portraits: PixelLab, generated for this game; some job icons and map details drawn or hand-pixelled in code; other icons: standard Unicode emoji from the device font).
 
 ### [Realm of Iron](realm-of-iron/) (v1.9.0)
 A medieval siege and conquest campaign: gather resources, raise a host and take enemy strongholds.
