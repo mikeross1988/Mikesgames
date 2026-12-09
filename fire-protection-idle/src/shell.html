@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1b1d24">
+<title>Fire Protection Idle</title>
+<style>
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; background: #14161c; color: #f2f3f7; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; overflow-x: hidden; }
+body { padding-bottom: 32px; }
+button { font: inherit; color: inherit; touch-action: manipulation; cursor: pointer; }
+header { position: sticky; top: 0; z-index: 5; background: #1e2129; border-bottom: 3px solid #d63a2f; padding: 8px 12px; padding-top: max(8px, env(safe-area-inset-top)); }
+header h1 { margin: 0; font-size: 0.8rem; letter-spacing: 0.04em; text-transform: uppercase; color: #ff9d8f; overflow-wrap: anywhere; }
+.stats { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.stat { overflow-wrap: anywhere; }
+#cash { font-size: 1.9rem; font-weight: 800; color: #ffd24a; }
+#rate { font-size: 0.95rem; color: #9fe3a6; font-weight: 600; }
+main { padding: 0 10px; max-width: 760px; margin: 0 auto; }
+h2 { font-size: 1rem; margin: 16px 2px 8px; color: #c9ccd6; }
+.cards { display: grid; gap: 10px; grid-template-columns: 1fr; }
+@media (min-width: 700px) { .cards { grid-template-columns: 1fr 1fr; } }
+.card { background: #22252e; border: 1px solid #343846; border-radius: 12px; padding: 10px; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.card.locked { opacity: 0.85; border-style: dashed; }
+.card-top { display: flex; gap: 10px; align-items: center; min-width: 0; }
+.icon { font-size: 2rem; width: 2.4rem; text-align: center; flex: none; }
+.card-text { min-width: 0; flex: 1; }
+.card-name { font-weight: 700; font-size: 1rem; overflow-wrap: anywhere; }
+.card-tag { font-size: 0.75rem; color: #9aa0b2; overflow-wrap: anywhere; }
+.card-info { font-size: 0.82rem; color: #c9ccd6; overflow-wrap: anywhere; }
+.bar { height: 8px; background: #14161c; border-radius: 4px; overflow: hidden; }
+.bar i { display: block; height: 100%; width: 0; background: #d63a2f; }
+.btns { display: flex; gap: 8px; }
+.btns button { flex: 1 1 0; min-width: 0; min-height: 52px; border: 0; border-radius: 10px; padding: 6px 8px; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.15; font-weight: 700; background: #3b4152; }
+.btn-sub { font-size: 0.8rem; font-weight: 600; opacity: 0.95; overflow-wrap: anywhere; text-align: center; }
+.btns button[data-act="tap"] { background: #d63a2f; }
+.btns button[data-act="tap"]:active { transform: scale(0.96); }
+.btns button[data-act="hire"], .btns button[data-act="unlock"] { background: #2f7d4f; }
+.btns button[data-act="upgrade"] { background: #345fa8; }
+.btns button:disabled { background: #2b2e39; color: #7c8194; cursor: default; }
+.float { position: fixed; z-index: 20; pointer-events: none; font-weight: 800; color: #ffd24a; text-shadow: 0 1px 3px #000; animation: rise 0.9s ease-out forwards; transform: translate(-50%, 0); white-space: nowrap; }
+.float.emerg { color: #ff8a3d; font-size: 1.2rem; }
+@keyframes rise { from { opacity: 1; margin-top: 0; } to { opacity: 0; margin-top: -70px; } }
+#toast { position: fixed; left: 50%; top: 84px; transform: translateX(-50%); z-index: 15; background: #2f7d4f; padding: 8px 14px; border-radius: 10px; font-weight: 700; max-width: 92vw; text-align: center; display: none; }
+#modal { position: fixed; inset: 0; z-index: 30; background: rgba(0,0,0,0.7); display: none; align-items: center; justify-content: center; padding: 16px; }
+#modal .box { background: #22252e; border: 2px solid #ffd24a; border-radius: 14px; padding: 16px; max-width: 360px; width: 100%; text-align: center; }
+#modal h3 { margin: 0 0 8px; }
+#modal p { margin: 6px 0; overflow-wrap: anywhere; }
+#modal button { margin-top: 10px; min-height: 48px; min-width: 120px; border: 0; border-radius: 10px; background: #2f7d4f; font-weight: 800; padding: 6px 16px; }
+footer { text-align: center; margin-top: 20px; color: #7c8194; font-size: 0.78rem; }
+footer button { background: none; border: 1px solid #444a5c; border-radius: 8px; min-height: 44px; padding: 6px 12px; color: #9aa0b2; margin-top: 8px; }
+#map { display: block; margin: 0 auto 8px; image-rendering: pixelated; image-rendering: crisp-edges; border-radius: 6px; background: #4a5a3f; }
+#rush { background: #22252e; border: 1px solid #343846; border-radius: 12px; padding: 8px 10px; display: flex; flex-direction: column; gap: 6px; margin-bottom: 4px; min-height: 108px; }
+#rush.active { border-color: #ffd24a; box-shadow: 0 0 0 2px rgba(255,210,74,0.35); }
+.rush-text { font-size: 0.88rem; font-weight: 700; overflow-wrap: anywhere; }
+.rush-bar { height: 6px; background: #14161c; border-radius: 3px; overflow: hidden; }
+.rush-bar i { display: block; height: 100%; width: 0; background: #ffd24a; }
+#rush button { background: #b8741a; }
+#rush button:disabled { background: #2b2e39; color: #7c8194; }
+.board-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.board-head h2 { overflow-wrap: anywhere; }
+#sendall { min-height: 48px; min-width: 96px; border: 0; border-radius: 10px; background: #2f7d4f; display: flex; flex-direction: column; align-items: center; justify-content: center; font-weight: 700; padding: 4px 10px; line-height: 1.1; }
+#sendall:disabled { background: #2b2e39; color: #7c8194; }
+.btns button[data-act="send"] { background: #345fa8; }
+.btns button[data-act="client"] { background: #7a5ab5; }
+.btns button[data-act="rush"] { background: #b8741a; }
+#modal-body { white-space: pre-line; text-align: left; }
+#modal .box { max-height: 86vh; overflow-y: auto; }
+#rep { font-size: 0.8rem; color: #ffe08a; font-weight: 600; }
+.card.locked .cstatus { color: #9aa0b2; }
+
+#mike-stat { font-size: 0.78rem; color: #ffb38a; font-weight: 600; }
+#mike-call { display: none; background: #22252e; border: 1px solid #343846; border-radius: 12px; padding: 8px 10px; margin: 0 0 8px; flex-direction: column; gap: 6px; }
+#mike-call.active { display: flex; border-color: #d63a2f; box-shadow: 0 0 0 2px rgba(214,58,47,0.28); }
+.mike-row { display: flex; gap: 10px; align-items: flex-start; min-width: 0; }
+.mike-portrait { flex: none; width: 48px; height: 48px; border-radius: 8px; background: #1a1c24; border: 2px solid #ffd24a; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 1.05rem; line-height: 1.05; }
+.mike-title { font-weight: 800; font-size: 0.88rem; overflow-wrap: anywhere; }
+.mike-line { font-size: 0.8rem; color: #c9ccd6; overflow-wrap: anywhere; }
+.mike-rant { display: none; color: #ff5a4a; font-weight: 800; font-size: 0.82rem; overflow-wrap: anywhere; }
+#mike-call.ranting .mike-rant { display: block; }
+.mike-morale { display: none; font-size: 0.75rem; color: #ff9d8f; font-weight: 700; }
+#mike-call.ranting .mike-morale { display: block; }
+@keyframes mike-shake {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-3px); }
+  50% { transform: translateX(3px); }
+  75% { transform: translateX(-2px); }
+}
+body.mike-shake { animation: mike-shake 0.4s ease-in-out; }
+@media (prefers-reduced-motion: reduce) {
+  body.mike-shake { animation: none; }
+}
+
+.mgr-status { font-size: 0.8rem; color: #ffe08a; font-weight: 600; overflow-wrap: anywhere; }
+#buy-log-wrap { margin: 8px 0 12px; }
+#buy-log-toggle { min-height: 48px; min-width: 120px; width: 100%; border: 0; border-radius: 10px; background: #3b4152; font-weight: 700; padding: 6px 12px; }
+#buy-log { display: none; background: #22252e; border: 1px solid #343846; border-radius: 12px; padding: 8px 12px; margin-top: 8px; }
+#buy-log.open { display: block; }
+#buy-log-list { margin: 0; padding-left: 1.1em; }
+#buy-log-list li { margin: 4px 0; overflow-wrap: anywhere; font-size: 0.85rem; color: #c9ccd6; }
+</style>
+</head>
+<body>
+<header>
+  <h1>🧯 Fire Protection Idle</h1>
+  <div class="stats"><div id="cash" class="stat">$0</div><div id="rate" class="stat">$0/s</div></div>
+  <div id="rep" class="stat rep">⭐ 0 rep</div>
+  <div id="mike-stat" class="stat">Days ruined: 0 (Fridays: 0)</div>
+</header>
+<div id="toast"></div>
+<main>
+  <h2>Service map</h2>
+  <canvas id="map" aria-label="Shop and client buildings with service vans"></canvas>
+  <div id="rush"><div id="rush-text" class="rush-text"></div><div class="rush-bar"><i id="rush-bar"></i></div><div class="btns"><button type="button" data-act="rush" data-id="rush"><span class="btn-main">Take the call</span><span class="btn-sub"></span></button></div></div>
+  <div id="mike-call"><div class="mike-row"><div id="mike-portrait" class="mike-portrait" aria-hidden="true">👷<span>☕</span></div><div class="card-text"><div id="mike-title" class="mike-title"></div><div id="mike-line" class="mike-line"></div></div></div><div class="rush-bar"><i id="mike-bar"></i></div><div id="mike-rant" class="mike-rant"></div><div id="mike-morale" class="mike-morale"></div></div>
+  <div class="board-head"><h2>Dispatch board</h2><button id="sendall" type="button" data-act="sendall" data-id="all"><span class="btn-main">Send all</span><span class="btn-sub"></span></button></div>
+  <div id="jobs" class="cards"></div>
+  <h2>Clients</h2>
+  <div id="clients" class="cards"></div>
+  <h2>Shop</h2>
+  <div id="upgrades" class="cards"></div>
+  <div id="buy-log-wrap"><button type="button" id="buy-log-toggle">Recent buys</button><div id="buy-log"><ul id="buy-log-list"></ul></div></div>
+  <footer><div>Fire Protection Idle v0.3.5.1 · saves on this phone</div><button id="reset" type="button">Reset save</button></footer>
+</main>
+<div id="modal"><div class="box"><h3 id="modal-title"></h3><p id="modal-body"></p><button id="modal-ok" type="button">Nice!</button></div></div>
+<script>
+__BUNDLE__
+</script>
+</body>
+</html>

@@ -1,0 +1,76 @@
+[
+  {
+    "id": "corner",
+    "name": "Corner Store",
+    "icon": "🏪",
+    "rep": 0,
+    "effect": null,
+    "bonusText": "Your first client"
+  },
+  {
+    "id": "plaza",
+    "name": "Strip Plaza",
+    "icon": "🏬",
+    "rep": 3000,
+    "effect": {
+      "kind": "value",
+      "mult": 1.05
+    },
+    "bonusText": "All jobs pay +5%"
+  },
+  {
+    "id": "school",
+    "name": "School",
+    "icon": "🏫",
+    "rep": 48000,
+    "effect": {
+      "kind": "speed",
+      "mult": 1.05
+    },
+    "bonusText": "All jobs +5% faster"
+  },
+  {
+    "id": "office",
+    "name": "Office Tower",
+    "icon": "🏢",
+    "rep": 768000,
+    "effect": {
+      "kind": "value",
+      "mult": 1.05
+    },
+    "bonusText": "All jobs pay +5%"
+  },
+  {
+    "id": "factory",
+    "name": "Factory",
+    "icon": "🏭",
+    "rep": 12000000,
+    "effect": {
+      "kind": "value",
+      "mult": 1.1
+    },
+    "bonusText": "All jobs pay +10%"
+  },
+  {
+    "id": "hospital",
+    "name": "Hospital",
+    "icon": "🏥",
+    "rep": 190000000,
+    "effect": {
+      "kind": "rush",
+      "mult": 2
+    },
+    "bonusText": "Rush call bonus x2"
+  },
+  {
+    "id": "industrial",
+    "name": "Industrial Park",
+    "icon": "🏗️",
+    "rep": 3000000000,
+    "effect": {
+      "kind": "speed",
+      "mult": 1.1
+    },
+    "bonusText": "All jobs +10% faster"
+  }
+]

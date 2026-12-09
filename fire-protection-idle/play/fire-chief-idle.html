@@ -1,0 +1,2199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1b1d24">
+<title>Fire Protection Idle</title>
+<style>
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; background: #14161c; color: #f2f3f7; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; overflow-x: hidden; }
+body { padding-bottom: 32px; }
+button { font: inherit; color: inherit; touch-action: manipulation; cursor: pointer; }
+header { position: sticky; top: 0; z-index: 5; background: #1e2129; border-bottom: 3px solid #d63a2f; padding: 8px 12px; padding-top: max(8px, env(safe-area-inset-top)); }
+header h1 { margin: 0; font-size: 0.8rem; letter-spacing: 0.04em; text-transform: uppercase; color: #ff9d8f; overflow-wrap: anywhere; }
+.stats { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.stat { overflow-wrap: anywhere; }
+#cash { font-size: 1.9rem; font-weight: 800; color: #ffd24a; }
+#rate { font-size: 0.95rem; color: #9fe3a6; font-weight: 600; }
+main { padding: 0 10px; max-width: 760px; margin: 0 auto; }
+h2 { font-size: 1rem; margin: 16px 2px 8px; color: #c9ccd6; }
+.cards { display: grid; gap: 10px; grid-template-columns: 1fr; }
+@media (min-width: 700px) { .cards { grid-template-columns: 1fr 1fr; } }
+.card { background: #22252e; border: 1px solid #343846; border-radius: 12px; padding: 10px; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.card.locked { opacity: 0.85; border-style: dashed; }
+.card-top { display: flex; gap: 10px; align-items: center; min-width: 0; }
+.icon { font-size: 2rem; width: 2.4rem; text-align: center; flex: none; }
+.card-text { min-width: 0; flex: 1; }
+.card-name { font-weight: 700; font-size: 1rem; overflow-wrap: anywhere; }
+.card-tag { font-size: 0.75rem; color: #9aa0b2; overflow-wrap: anywhere; }
+.card-info { font-size: 0.82rem; color: #c9ccd6; overflow-wrap: anywhere; }
+.bar { height: 8px; background: #14161c; border-radius: 4px; overflow: hidden; }
+.bar i { display: block; height: 100%; width: 0; background: #d63a2f; }
+.btns { display: flex; gap: 8px; }
+.btns button { flex: 1 1 0; min-width: 0; min-height: 52px; border: 0; border-radius: 10px; padding: 6px 8px; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.15; font-weight: 700; background: #3b4152; }
+.btn-sub { font-size: 0.8rem; font-weight: 600; opacity: 0.95; overflow-wrap: anywhere; text-align: center; }
+.btns button[data-act="tap"] { background: #d63a2f; }
+.btns button[data-act="tap"]:active { transform: scale(0.96); }
+.btns button[data-act="hire"], .btns button[data-act="unlock"] { background: #2f7d4f; }
+.btns button[data-act="upgrade"] { background: #345fa8; }
+.btns button:disabled { background: #2b2e39; color: #7c8194; cursor: default; }
+.float { position: fixed; z-index: 20; pointer-events: none; font-weight: 800; color: #ffd24a; text-shadow: 0 1px 3px #000; animation: rise 0.9s ease-out forwards; transform: translate(-50%, 0); white-space: nowrap; }
+.float.emerg { color: #ff8a3d; font-size: 1.2rem; }
+@keyframes rise { from { opacity: 1; margin-top: 0; } to { opacity: 0; margin-top: -70px; } }
+#toast { position: fixed; left: 50%; top: 84px; transform: translateX(-50%); z-index: 15; background: #2f7d4f; padding: 8px 14px; border-radius: 10px; font-weight: 700; max-width: 92vw; text-align: center; display: none; }
+#modal { position: fixed; inset: 0; z-index: 30; background: rgba(0,0,0,0.7); display: none; align-items: center; justify-content: center; padding: 16px; }
+#modal .box { background: #22252e; border: 2px solid #ffd24a; border-radius: 14px; padding: 16px; max-width: 360px; width: 100%; text-align: center; }
+#modal h3 { margin: 0 0 8px; }
+#modal p { margin: 6px 0; overflow-wrap: anywhere; }
+#modal button { margin-top: 10px; min-height: 48px; min-width: 120px; border: 0; border-radius: 10px; background: #2f7d4f; font-weight: 800; padding: 6px 16px; }
+footer { text-align: center; margin-top: 20px; color: #7c8194; font-size: 0.78rem; }
+footer button { background: none; border: 1px solid #444a5c; border-radius: 8px; min-height: 44px; padding: 6px 12px; color: #9aa0b2; margin-top: 8px; }
+#map { display: block; margin: 0 auto 8px; image-rendering: pixelated; image-rendering: crisp-edges; border-radius: 6px; background: #4a5a3f; }
+#rush { background: #22252e; border: 1px solid #343846; border-radius: 12px; padding: 8px 10px; display: flex; flex-direction: column; gap: 6px; margin-bottom: 4px; min-height: 108px; }
+#rush.active { border-color: #ffd24a; box-shadow: 0 0 0 2px rgba(255,210,74,0.35); }
+.rush-text { font-size: 0.88rem; font-weight: 700; overflow-wrap: anywhere; }
+.rush-bar { height: 6px; background: #14161c; border-radius: 3px; overflow: hidden; }
+.rush-bar i { display: block; height: 100%; width: 0; background: #ffd24a; }
+#rush button { background: #b8741a; }
+#rush button:disabled { background: #2b2e39; color: #7c8194; }
+.board-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.board-head h2 { overflow-wrap: anywhere; }
+#sendall { min-height: 48px; min-width: 96px; border: 0; border-radius: 10px; background: #2f7d4f; display: flex; flex-direction: column; align-items: center; justify-content: center; font-weight: 700; padding: 4px 10px; line-height: 1.1; }
+#sendall:disabled { background: #2b2e39; color: #7c8194; }
+.btns button[data-act="send"] { background: #345fa8; }
+.btns button[data-act="client"] { background: #7a5ab5; }
+.btns button[data-act="rush"] { background: #b8741a; }
+#modal-body { white-space: pre-line; text-align: left; }
+#modal .box { max-height: 86vh; overflow-y: auto; }
+#rep { font-size: 0.8rem; color: #ffe08a; font-weight: 600; }
+.card.locked .cstatus { color: #9aa0b2; }
+
+#mike-stat { font-size: 0.78rem; color: #ffb38a; font-weight: 600; }
+#mike-call { display: none; background: #22252e; border: 1px solid #343846; border-radius: 12px; padding: 8px 10px; margin: 0 0 8px; flex-direction: column; gap: 6px; }
+#mike-call.active { display: flex; border-color: #d63a2f; box-shadow: 0 0 0 2px rgba(214,58,47,0.28); }
+.mike-row { display: flex; gap: 10px; align-items: flex-start; min-width: 0; }
+.mike-portrait { flex: none; width: 48px; height: 48px; border-radius: 8px; background: #1a1c24; border: 2px solid #ffd24a; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 1.05rem; line-height: 1.05; }
+.mike-title { font-weight: 800; font-size: 0.88rem; overflow-wrap: anywhere; }
+.mike-line { font-size: 0.8rem; color: #c9ccd6; overflow-wrap: anywhere; }
+.mike-rant { display: none; color: #ff5a4a; font-weight: 800; font-size: 0.82rem; overflow-wrap: anywhere; }
+#mike-call.ranting .mike-rant { display: block; }
+.mike-morale { display: none; font-size: 0.75rem; color: #ff9d8f; font-weight: 700; }
+#mike-call.ranting .mike-morale { display: block; }
+@keyframes mike-shake {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-3px); }
+  50% { transform: translateX(3px); }
+  75% { transform: translateX(-2px); }
+}
+body.mike-shake { animation: mike-shake 0.4s ease-in-out; }
+@media (prefers-reduced-motion: reduce) {
+  body.mike-shake { animation: none; }
+}
+
+.mgr-status { font-size: 0.8rem; color: #ffe08a; font-weight: 600; overflow-wrap: anywhere; }
+#buy-log-wrap { margin: 8px 0 12px; }
+#buy-log-toggle { min-height: 48px; min-width: 120px; width: 100%; border: 0; border-radius: 10px; background: #3b4152; font-weight: 700; padding: 6px 12px; }
+#buy-log { display: none; background: #22252e; border: 1px solid #343846; border-radius: 12px; padding: 8px 12px; margin-top: 8px; }
+#buy-log.open { display: block; }
+#buy-log-list { margin: 0; padding-left: 1.1em; }
+#buy-log-list li { margin: 4px 0; overflow-wrap: anywhere; font-size: 0.85rem; color: #c9ccd6; }
+</style>
+</head>
+<body>
+<header>
+  <h1>🧯 Fire Protection Idle</h1>
+  <div class="stats"><div id="cash" class="stat">$0</div><div id="rate" class="stat">$0/s</div></div>
+  <div id="rep" class="stat rep">⭐ 0 rep</div>
+  <div id="mike-stat" class="stat">Days ruined: 0 (Fridays: 0)</div>
+</header>
+<div id="toast"></div>
+<main>
+  <h2>Service map</h2>
+  <canvas id="map" aria-label="Shop and client buildings with service vans"></canvas>
+  <div id="rush"><div id="rush-text" class="rush-text"></div><div class="rush-bar"><i id="rush-bar"></i></div><div class="btns"><button type="button" data-act="rush" data-id="rush"><span class="btn-main">Take the call</span><span class="btn-sub"></span></button></div></div>
+  <div id="mike-call"><div class="mike-row"><div id="mike-portrait" class="mike-portrait" aria-hidden="true">👷<span>☕</span></div><div class="card-text"><div id="mike-title" class="mike-title"></div><div id="mike-line" class="mike-line"></div></div></div><div class="rush-bar"><i id="mike-bar"></i></div><div id="mike-rant" class="mike-rant"></div><div id="mike-morale" class="mike-morale"></div></div>
+  <div class="board-head"><h2>Dispatch board</h2><button id="sendall" type="button" data-act="sendall" data-id="all"><span class="btn-main">Send all</span><span class="btn-sub"></span></button></div>
+  <div id="jobs" class="cards"></div>
+  <h2>Clients</h2>
+  <div id="clients" class="cards"></div>
+  <h2>Shop</h2>
+  <div id="upgrades" class="cards"></div>
+  <div id="buy-log-wrap"><button type="button" id="buy-log-toggle">Recent buys</button><div id="buy-log"><ul id="buy-log-list"></ul></div></div>
+  <footer><div>Fire Protection Idle v0.3.5.1 · saves on this phone</div><button id="reset" type="button">Reset save</button></footer>
+</main>
+<div id="modal"><div class="box"><h3 id="modal-title"></h3><p id="modal-body"></p><button id="modal-ok" type="button">Nice!</button></div></div>
+<script>
+(() => {
+  // src/data/balance.json
+  var balance_default = {
+    saveVersion: 3,
+    saveKey: "fireChiefIdle.save",
+    startCash: 15,
+    offlineCapHours: 8,
+    offlineEfficiency: 1,
+    offlinePopupMinSeconds: 60,
+    maxCash: 1e18,
+    maxTechsPerJob: 500,
+    hireGrowth: 1.6,
+    emergencyChance: 0.05,
+    emergencyMultiplier: 5,
+    autosaveSeconds: 5,
+    rush: {
+      firstDelay: 35,
+      minGap: 50,
+      maxGap: 100,
+      timeLimit: 10,
+      taps: 6,
+      bonusTaps: 15,
+      bonusIncomeSeconds: 45,
+      bonusRepJobs: 10
+    },
+    estimator: {
+      baseSeconds: 60,
+      spendFraction: 0.5,
+      offlineHireCapPerLevel: 3,
+      waitSeconds: 90
+    },
+    accountant: {
+      levels: [
+        {
+          reserveSeconds: 30,
+          spendFraction: 0.25
+        },
+        {
+          reserveSeconds: 60,
+          spendFraction: 0.4
+        },
+        {
+          reserveSeconds: 120,
+          spendFraction: 0.6
+        }
+      ]
+    },
+    offlineRepEfficiency: 0.25
+  };
+
+  // src/data/jobs.json
+  var jobs_default = [
+    {
+      id: "extinguisher",
+      name: "Inspect/Swap Extinguisher",
+      icon: "\u{1F9EF}",
+      tag: "NFPA 10 monthly/annual",
+      baseValue: 3,
+      baseSeconds: 3,
+      hireBase: 12,
+      rep: 1,
+      client: "corner",
+      short: "Extinguishers"
+    },
+    {
+      id: "alarm",
+      name: "Fire Alarm Verification",
+      icon: "\u{1F514}",
+      tag: "CAN/ULC-S537 verification",
+      baseValue: 30,
+      baseSeconds: 6,
+      hireBase: 150,
+      rep: 3,
+      client: "plaza",
+      short: "Alarm Verification"
+    },
+    {
+      id: "annual",
+      name: "Annual Fire Alarm Inspection",
+      icon: "\u{1F4CB}",
+      tag: "CAN/ULC-S536 annual inspection",
+      baseValue: 162,
+      baseSeconds: 9,
+      hireBase: 1500,
+      rep: 8,
+      client: "school",
+      short: "Annual Alarm"
+    },
+    {
+      id: "sprinkler",
+      name: "Sprinkler Inspection",
+      icon: "\u{1F6BF}",
+      tag: "NFPA 25 monthly gauges & valves",
+      baseValue: 720,
+      baseSeconds: 12,
+      hireBase: 15e3,
+      rep: 20,
+      client: "office",
+      short: "Sprinklers"
+    },
+    {
+      id: "nfpa25q",
+      name: "NFPA 25 Quarterly Inspection",
+      icon: "\u{1F5D3}\uFE0F",
+      tag: "NFPA 25 quarterly: alarms, drains, FDC",
+      baseValue: 2700,
+      baseSeconds: 15,
+      hireBase: 15e4,
+      rep: 50,
+      client: "factory",
+      short: "NFPA 25 Quarterly"
+    },
+    {
+      id: "nfpa25a",
+      name: "NFPA 25 Annual Inspection",
+      icon: "\u{1F4D1}",
+      tag: "NFPA 25 annual: trip test & flow",
+      baseValue: 1e4,
+      baseSeconds: 20,
+      hireBase: 15e5,
+      rep: 120,
+      client: "hospital",
+      short: "NFPA 25 Annual"
+    },
+    {
+      id: "pump",
+      name: "Fire Pump Run",
+      icon: "\u2699\uFE0F",
+      tag: "NFPA 25 weekly/annual pump test",
+      baseValue: 33600,
+      baseSeconds: 24,
+      hireBase: 15e6,
+      rep: 300,
+      client: "industrial",
+      short: "Fire Pumps"
+    }
+  ];
+
+  // src/data/upgrades.json
+  var upgrades_default = [
+    {
+      id: "truck",
+      name: "Van Maintenance",
+      icon: "\u{1F527}",
+      desc: "All jobs +25% faster per level",
+      kind: "speed",
+      perLevel: 1.25,
+      baseCost: 1e3,
+      growth: 3.1,
+      maxLevel: 30,
+      group: "vans"
+    },
+    {
+      id: "pickup",
+      name: "Used Pickup",
+      icon: "\u{1F6FB}",
+      desc: "Tier 1 vehicle: jobs +25% faster",
+      kind: "speed",
+      perLevel: 1.25,
+      baseCost: 1500,
+      growth: 1,
+      maxLevel: 1,
+      group: "vans"
+    },
+    {
+      id: "cargo",
+      name: "Cargo Van",
+      icon: "\u{1F690}",
+      desc: "Tier 2: more room for gear, +35% faster",
+      kind: "speed",
+      perLevel: 1.35,
+      baseCost: 125e3,
+      growth: 1,
+      maxLevel: 1,
+      group: "vans",
+      requires: "pickup"
+    },
+    {
+      id: "sprinter",
+      name: "Sprinter Van",
+      icon: "\u{1F690}",
+      desc: "Tier 3: rolling workshop, +50% faster",
+      kind: "speed",
+      perLevel: 1.5,
+      baseCost: 1e7,
+      growth: 1,
+      maxLevel: 1,
+      group: "vans",
+      requires: "cargo"
+    },
+    {
+      id: "fleet",
+      name: "Van Fleet",
+      icon: "\u{1F690}",
+      desc: "Tier 4: a van for every crew, +75% faster",
+      kind: "speed",
+      perLevel: 1.75,
+      baseCost: 1e9,
+      growth: 1,
+      maxLevel: 1,
+      group: "vans",
+      requires: "sprinter"
+    },
+    {
+      id: "tools",
+      name: "Tools & Test Gear",
+      icon: "\u{1F9F0}",
+      desc: "All jobs pay +30% per level",
+      kind: "value",
+      perLevel: 1.3,
+      baseCost: 2500,
+      growth: 3,
+      maxLevel: 30,
+      group: "tools"
+    },
+    {
+      id: "kit",
+      name: "Pro Tool Kit",
+      icon: "\u{1F6E0}\uFE0F",
+      desc: "Tier 1 gear: jobs pay +25%",
+      kind: "value",
+      perLevel: 1.25,
+      baseCost: 5e3,
+      growth: 1,
+      maxLevel: 1,
+      group: "tools"
+    },
+    {
+      id: "gauges",
+      name: "Calibrated Test Gauges",
+      icon: "\u{1F9EA}",
+      desc: "Tier 2 gear: jobs pay +35%",
+      kind: "value",
+      perLevel: 1.35,
+      baseCost: 4e5,
+      growth: 1,
+      maxLevel: 1,
+      group: "tools",
+      requires: "kit"
+    },
+    {
+      id: "flowkit",
+      name: "Flow Meter Kit",
+      icon: "\u{1F4A7}",
+      desc: "Tier 3 gear: jobs pay +50%",
+      kind: "value",
+      perLevel: 1.5,
+      baseCost: 3e7,
+      growth: 1,
+      maxLevel: 1,
+      group: "tools",
+      requires: "gauges"
+    },
+    {
+      id: "digital",
+      name: "Digital Test Suite",
+      icon: "\u{1F4BB}",
+      desc: "Tier 4 gear: jobs pay +75%",
+      kind: "value",
+      perLevel: 1.75,
+      baseCost: 25e8,
+      growth: 1,
+      maxLevel: 1,
+      group: "tools",
+      requires: "flowkit"
+    },
+    {
+      id: "hands",
+      name: "Dispatcher",
+      icon: "\u{1F4DE}",
+      desc: "Books extra jobs: taps pay +50% per level",
+      kind: "tap",
+      perLevel: 1.5,
+      baseCost: 100,
+      growth: 3.5,
+      maxLevel: 30,
+      group: "office"
+    },
+    {
+      id: "admin",
+      name: "Office Admin",
+      icon: "\u{1F5C2}\uFE0F",
+      desc: "Paperwork done right: reputation +20% per level",
+      kind: "rep",
+      perLevel: 1.2,
+      baseCost: 2e3,
+      growth: 6,
+      maxLevel: 10,
+      group: "office"
+    },
+    {
+      id: "manager",
+      name: "Service Manager",
+      icon: "\u{1F9D1}\u200D\u{1F4BC}",
+      desc: "Auto-hires and sends techs, even while you are away",
+      kind: "auto",
+      perLevel: 1,
+      baseCost: 5e3,
+      growth: 3,
+      maxLevel: 5,
+      group: "office"
+    },
+    {
+      id: "accountant",
+      name: "Accountant",
+      icon: "\u{1F9EE}",
+      desc: "Makes the Service Manager keep a reserve and buy the best value",
+      kind: "budget",
+      perLevel: 1.1,
+      baseCost: 2e4,
+      growth: 6,
+      maxLevel: 3,
+      group: "office"
+    }
+  ];
+
+  // src/data/clients.json
+  var clients_default = [
+    {
+      id: "corner",
+      name: "Corner Store",
+      icon: "\u{1F3EA}",
+      rep: 0,
+      effect: null,
+      bonusText: "Your first client"
+    },
+    {
+      id: "plaza",
+      name: "Strip Plaza",
+      icon: "\u{1F3EC}",
+      rep: 3e3,
+      effect: {
+        kind: "value",
+        mult: 1.05
+      },
+      bonusText: "All jobs pay +5%"
+    },
+    {
+      id: "school",
+      name: "School",
+      icon: "\u{1F3EB}",
+      rep: 48e3,
+      effect: {
+        kind: "speed",
+        mult: 1.05
+      },
+      bonusText: "All jobs +5% faster"
+    },
+    {
+      id: "office",
+      name: "Office Tower",
+      icon: "\u{1F3E2}",
+      rep: 768e3,
+      effect: {
+        kind: "value",
+        mult: 1.05
+      },
+      bonusText: "All jobs pay +5%"
+    },
+    {
+      id: "factory",
+      name: "Factory",
+      icon: "\u{1F3ED}",
+      rep: 12e6,
+      effect: {
+        kind: "value",
+        mult: 1.1
+      },
+      bonusText: "All jobs pay +10%"
+    },
+    {
+      id: "hospital",
+      name: "Hospital",
+      icon: "\u{1F3E5}",
+      rep: 19e7,
+      effect: {
+        kind: "rush",
+        mult: 2
+      },
+      bonusText: "Rush call bonus x2"
+    },
+    {
+      id: "industrial",
+      name: "Industrial Park",
+      icon: "\u{1F3D7}\uFE0F",
+      rep: 3e9,
+      effect: {
+        kind: "speed",
+        mult: 1.1
+      },
+      bonusText: "All jobs +10% faster"
+    }
+  ];
+
+  // src/data/mike.json
+  var mike_default = {
+    name: "Mike",
+    portrait: "\u{1F477}\u2615",
+    firstDelay: 40,
+    durationSeconds: 45,
+    stormBackSeconds: 8,
+    payout: 8,
+    stormBackChance: 0.1,
+    moraleHit: 5,
+    rantAtFraction: 0.25,
+    titles: [
+      "Super thinks the panel is in alarm",
+      "Super swears the fire alarm is going off",
+      "There's an alarm on the panel!",
+      "Super called in a fire alarm",
+      "After-hours alarm at the site",
+      "Super says the bells are going"
+    ],
+    quips: [
+      "Panel says trouble. Super says fire. Mike says Tim Hortons first.",
+      "If this is another green LED I'm billing for a coffee.",
+      `Super's "alarm" is probably the trouble beeper again.`,
+      "Friday. Panel. Super panicking. Classic.",
+      "I'll roll out. Not running. It's never an alarm on Friday.",
+      "Ten bucks it's a trouble and a stuffed animal on a detector.",
+      "Don't hold dinner. This is a look-and-see.",
+      "Copy. I'm on it. Tell the super to take a breath.",
+      "Heading out. If it's a real alarm I'll eat my hat.",
+      "I know this building. I'll bet you a donut it's a trouble."
+    ],
+    callbacks: [
+      "It's a trouble. Silencing it. Going home.",
+      "Green light, no smoke, no water. I'm clear.",
+      "Panel's been in trouble since Tuesday. Could've waited till Monday.",
+      "Ground fault. Silenced. See you Monday.",
+      "Nobody's dying. It's a dirty detector. Out.",
+      "False alarm. Super can sleep. I'm going home.",
+      'All quiet. The "fire" was a trouble beep. Over.',
+      "Silenced the trouble. Not a fire. Heading back."
+    ],
+    rants: [
+      "THREE HOURS. For a TROUBLE. On a FRIDAY. Who's answering the phones over there, a #@%! raccoon?!",
+      "I LEFT A JOB for this. It's a TROUBLE. A #@%! TROUBLE. I could see that from the parking lot.",
+      "Do you people even LOOK at the signals? ALARM and TROUBLE are not the same #@%! thing!",
+      `The super "thinks" there's a fire. The super is #@%! wrong. Again. I'm billing the office for this coffee.`,
+      "Friday afternoon. I'm halfway through a pump test. And you send me for a #@%! beeper.",
+      "I drove across town. For a light. A YELLOW light. Tell the super to read the #@%! panel.",
+      `Next time the super "thinks" it's an alarm, maybe ask what colour the light is. #@%! unbelievable.`,
+      "Office, I am this close. This #@%! close. It's a trouble. It can wait till Monday. I cannot."
+    ],
+    weekday: {
+      minGap: 240,
+      maxGap: 480,
+      callChance: 0.5,
+      rantChance: 0.1
+    },
+    friday: {
+      minGap: 120,
+      maxGap: 240,
+      callChance: 0.8,
+      rantChance: 0.35
+    },
+    weekdayQuips: [
+      "Tuesday. Panel trouble. Super panicking. Classic.",
+      "Monday morning and the super already thinks it's a fire.",
+      "Midweek call-out. I'll bet it's a trouble light.",
+      "Saturday. Super's at the building. Panel's been in trouble since Thursday.",
+      "Could've been an email. I'm rolling anyway.",
+      "Weekday dispatch. If the bells were ringing I'd already hear them."
+    ]
+  };
+
+  // src/data/calls.json
+  var calls_default = {
+    titleWeights: {
+      generated: 0.5,
+      apprentice: 0.2,
+      office: 0.15,
+      titles: 0.15
+    },
+    gen: {
+      who: [
+        "The super",
+        "The night guard",
+        "The property manager",
+        "The apprentice",
+        "The front desk",
+        "The tenant on 3"
+      ],
+      sure: [
+        "swears",
+        "is pretty sure",
+        "is positive",
+        "says",
+        "is convinced"
+      ],
+      issue: [
+        "the fire alarm panel is in alarm",
+        "a dry sprinkler system just tripped",
+        "a pipe burst in the riser room",
+        "the emergency lights are all flashing",
+        "the fire pump is running by itself",
+        "the panel is beeping again",
+        "there's water coming through the ceiling"
+      ],
+      tail: [
+        "This time it's real.",
+        "No really, it's real this time.",
+        "Come quick.",
+        "Nobody touched anything.",
+        "He was on the phone with the office.",
+        "It smells like coffee."
+      ],
+      apprentice: [
+        "The apprentice called every alarm a fire. Again.",
+        "Apprentice says it's a fire. It's a trouble light. It's always a trouble light.",
+        "Apprentice texted: 'FIRE?? (it's a smoke detector with a spider)'."
+      ],
+      office: [
+        "Office double-booked Mike. Again. He's in two places and neither is lunch.",
+        "Dispatch booked Mike on two sites at once. He's choosing the closer coffee.",
+        "Two calls, one Mike. The office calls this 'efficiency'."
+      ],
+      ghost: [
+        "Ghost apprentice is on payroll and nowhere to be found. Somebody check the truck.",
+        "Nobody has seen the apprentice since the Christmas party."
+      ]
+    },
+    rushTitles: {
+      extinguisher: [
+        "Extinguisher missing a pin",
+        "Expired extinguisher at the back door"
+      ],
+      alarm: [
+        "Fire alarm trouble on the panel",
+        "Smoke detector chirping since 2am"
+      ],
+      annual: [
+        "Inspector arrives tomorrow, panel not tested",
+        "Alarm annual overdue, tenant is nervous"
+      ],
+      sprinkler: [
+        "Dry sprinkler system tripped",
+        "Sprinkler head leaking in the stockroom"
+      ],
+      pump: [
+        "Fire pump won't start on test",
+        "Jockey pump cycling all night"
+      ],
+      default: [
+        "Burst pipe in the riser room",
+        "Emergency lights out in the stairwell"
+      ]
+    }
+  };
+
+  // src/logic/format.ts
+  var NAMED = ["", "K", "M", "B", "T", "Qa", "Qi", "Sx", "Sp", "Oc", "No", "Dc"];
+  function suffix(tier) {
+    if (tier < NAMED.length) return NAMED[tier];
+    const n = tier - NAMED.length;
+    return String.fromCharCode(97 + Math.floor(n / 26)) + String.fromCharCode(97 + n % 26);
+  }
+  function fmt(n) {
+    if (!Number.isFinite(n) || n <= 0) return "0";
+    if (n < 1e3) return Number.isInteger(n) ? String(n) : String(Math.round(n * 10) / 10);
+    let t = Math.floor(Math.log10(n) / 3);
+    let v = n / 1e3 ** t;
+    if (v >= 999.95) {
+      v /= 1e3;
+      t++;
+    }
+    const digits = v >= 100 ? 1 : 2;
+    return v.toFixed(digits) + suffix(t);
+  }
+  function fmtDuration(sec) {
+    sec = Math.max(0, Math.floor(sec));
+    if (sec < 60) return sec + "s";
+    if (sec < 3600) return Math.floor(sec / 60) + "m " + sec % 60 + "s";
+    return Math.floor(sec / 3600) + "h " + Math.floor(sec % 3600 / 60) + "m";
+  }
+
+  // src/logic/game.ts
+  var BALANCE = balance_default;
+  var JOBS = jobs_default;
+  var UPGRADES = upgrades_default;
+  var CLIENTS = clients_default;
+  var MIKE = mike_default;
+  var CALLS = calls_default;
+  var jobDef = (id) => JOBS.find((j) => j.id === id);
+  var upgradeDef = (id) => UPGRADES.find((u) => u.id === id);
+  var clientDef = (id) => CLIENTS.find((c) => c.id === id);
+  function newGame(nowMs, seed = 1) {
+    const jobs = {};
+    const firstClients = new Set(CLIENTS.filter((c) => c.rep <= 0).map((c) => c.id));
+    for (const j of JOBS) jobs[j.id] = { unlocked: firstClients.has(j.client), techs: 0, out: 0 };
+    const upgrades = {};
+    for (const u of UPGRADES) upgrades[u.id] = 0;
+    const clients = {};
+    for (const c of CLIENTS) clients[c.id] = c.rep <= 0;
+    return { cash: balance_default.startCash, rep: 0, totalEarned: 0, lastSeen: nowMs, rng: seed >>> 0, jobs, upgrades, clients, estClock: 0, rushIn: balance_default.rush.firstDelay, rush: null, daysRuined: 0, fridaysRuined: 0, mikeIn: mike_default.firstDelay, mike: null, managerWait: 0, buyLog: [] };
+  }
+  function nextRand(s) {
+    s.rng = s.rng + 1831565813 >>> 0;
+    let t = s.rng;
+    t = Math.imul(t ^ t >>> 15, t | 1);
+    t ^= t + Math.imul(t ^ t >>> 7, t | 61);
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  }
+  var upgradeMult = (s, kind) => UPGRADES.filter((u) => u.kind === kind).reduce((m, u) => m * Math.pow(u.perLevel, s.upgrades[u.id] || 0), 1);
+  var clientMult = (s, kind) => CLIENTS.reduce((m, c) => s.clients[c.id] && c.effect && c.effect.kind === kind ? m * c.effect.mult : m, 1);
+  var speedMult = (s) => upgradeMult(s, "speed") * clientMult(s, "speed");
+  var valueMult = (s) => upgradeMult(s, "value") * clientMult(s, "value");
+  var repMult = (s) => upgradeMult(s, "rep");
+  var clientRepNeeded = (id) => {
+    var _a, _b;
+    return (_b = (_a = clientDef(id)) == null ? void 0 : _a.rep) != null ? _b : Infinity;
+  };
+  var nextClient = (s) => CLIENTS.find((c) => !s.clients[c.id]) || null;
+  function checkUnlocks(s) {
+    const opened = [];
+    for (const c of CLIENTS) if (!s.clients[c.id] && s.rep >= c.rep) {
+      s.clients[c.id] = true;
+      opened.push(c.id);
+    }
+    for (const j of JOBS) if (s.clients[j.client]) s.jobs[j.id].unlocked = true;
+    return opened;
+  }
+  function addRep(s, amount) {
+    if (amount > 0 && Number.isFinite(amount)) s.rep = Math.min(s.rep + amount, balance_default.maxCash);
+    return checkUnlocks(s);
+  }
+  var mikeBusyOn = (s, id) => s.mike && s.mike.pulledJob === id ? 1 : 0;
+  var workingOut = (s, id) => {
+    var _a;
+    return Math.max(0, (((_a = s.jobs[id]) == null ? void 0 : _a.out) || 0) - mikeBusyOn(s, id));
+  };
+  function repRate(s) {
+    const sp = speedMult(s), rm = repMult(s);
+    return JOBS.reduce((sum, j) => {
+      const st = s.jobs[j.id];
+      return st.unlocked ? sum + workingOut(s, j.id) * j.rep * sp * rm / j.baseSeconds : sum;
+    }, 0);
+  }
+  function addCash(s, amount) {
+    if (!(amount > 0) || !Number.isFinite(amount)) return 0;
+    const room = balance_default.maxCash - s.cash;
+    const got = Math.min(amount, Math.max(0, room));
+    s.cash += got;
+    s.totalEarned = Math.min(s.totalEarned + amount, balance_default.maxCash * 1e3);
+    return got;
+  }
+  function jobRatePerTech(s, id) {
+    const j = jobDef(id);
+    if (!j) return 0;
+    return j.baseValue / j.baseSeconds * speedMult(s) * valueMult(s);
+  }
+  function jobRate(s, id) {
+    const st = s.jobs[id];
+    if (!st || !st.unlocked) return 0;
+    return jobRatePerTech(s, id) * workingOut(s, id);
+  }
+  function incomeRate(s) {
+    return JOBS.reduce((sum, j) => sum + jobRate(s, j.id), 0);
+  }
+  var unlockedClients = (s) => CLIENTS.filter((c) => s.clients[c.id]).map((c) => c.id);
+  function tapValue(s, id) {
+    var _a;
+    const j = jobDef(id);
+    if (!j || !((_a = s.jobs[id]) == null ? void 0 : _a.unlocked)) return 0;
+    return j.baseValue * valueMult(s) * upgradeMult(s, "tap");
+  }
+  function tap(s, id) {
+    const v = tapValue(s, id);
+    if (v <= 0) return { earned: 0, emergency: false };
+    const emergency = nextRand(s) < balance_default.emergencyChance;
+    const earned = addCash(s, v * (emergency ? balance_default.emergencyMultiplier : 1));
+    addRep(s, jobDef(id).rep * repMult(s));
+    return { earned, emergency };
+  }
+  function hireCost(s, id) {
+    const j = jobDef(id), st = s.jobs[id];
+    if (!j || !st || !st.unlocked || st.techs >= balance_default.maxTechsPerJob) return Infinity;
+    return Math.ceil(j.hireBase * Math.pow(balance_default.hireGrowth, st.techs));
+  }
+  function hire(s, id) {
+    const c = hireCost(s, id);
+    if (!(c <= s.cash)) return false;
+    s.cash -= c;
+    s.jobs[id].techs++;
+    return true;
+  }
+  var idleTechs = (s, id) => s.jobs[id] ? s.jobs[id].techs - s.jobs[id].out : 0;
+  function dispatch(s, id, n = 1) {
+    const st = s.jobs[id];
+    if (!st || !st.unlocked) return 0;
+    const k = Math.max(0, Math.min(Math.floor(n), st.techs - st.out));
+    st.out += k;
+    return k;
+  }
+  function recall(s, id, n = 1) {
+    const st = s.jobs[id];
+    if (!st) return 0;
+    const k = Math.max(0, Math.min(Math.floor(n), st.out));
+    st.out -= k;
+    return k;
+  }
+  function sendAll(s) {
+    return JOBS.reduce((sum, j) => sum + dispatch(s, j.id, Infinity), 0);
+  }
+  function upgradeCost(s, id) {
+    const u = upgradeDef(id);
+    if (!u) return Infinity;
+    const lv = s.upgrades[id] || 0;
+    if (lv >= u.maxLevel) return Infinity;
+    return Math.ceil(u.baseCost * Math.pow(u.growth, lv));
+  }
+  function upgradeAvailable(s, id) {
+    const u = upgradeDef(id);
+    if (!u) return false;
+    if ((s.upgrades[id] || 0) >= u.maxLevel) return false;
+    if (u.requires) {
+      const r = upgradeDef(u.requires);
+      if (!r || (s.upgrades[r.id] || 0) < r.maxLevel) return false;
+    }
+    return true;
+  }
+  function buyUpgrade(s, id) {
+    if (!upgradeAvailable(s, id)) return false;
+    const c = upgradeCost(s, id);
+    if (!(c <= s.cash)) return false;
+    s.cash -= c;
+    s.upgrades[id] = (s.upgrades[id] || 0) + 1;
+    return true;
+  }
+  var estimatorInterval = (s) => {
+    const lv = s.upgrades.manager || 0;
+    return lv > 0 ? balance_default.estimator.baseSeconds / lv : Infinity;
+  };
+  var accountantRule = (s) => {
+    const lv = s.upgrades.accountant || 0;
+    return lv > 0 ? balance_default.accountant.levels[Math.min(lv, balance_default.accountant.levels.length) - 1] : null;
+  };
+  function managerReserve(s) {
+    const r = accountantRule(s);
+    return r ? incomeRate(s) * r.reserveSeconds : 0;
+  }
+  function managerOptions(cash, s) {
+    const rate = incomeRate(s);
+    const out = [];
+    for (const j of JOBS) {
+      if (!s.jobs[j.id].unlocked) continue;
+      const c = hireCost(s, j.id);
+      if (c <= cash) out.push({ kind: "hire", id: j.id, cost: c, score: jobRatePerTech(s, j.id) / c, label: `Hire ${j.short}` });
+    }
+    for (const u of UPGRADES) {
+      if (u.kind !== "speed" && u.kind !== "value") continue;
+      if (!upgradeAvailable(s, u.id)) continue;
+      const c = upgradeCost(s, u.id);
+      if (c <= cash) out.push({ kind: "upgrade", id: u.id, cost: c, score: rate * (u.perLevel - 1) / c, label: `Buy ${u.name}` });
+    }
+    return out.sort((a, b) => b.score - a.score);
+  }
+  function spendableCash(s) {
+    const rule = accountantRule(s);
+    return Math.max(0, s.cash - (rule ? managerReserve(s) : 0));
+  }
+  function managerBudget(s) {
+    const rule = accountantRule(s);
+    return spendableCash(s) * (rule ? rule.spendFraction : balance_default.estimator.spendFraction);
+  }
+  function doManagerBuy(s, o, rule) {
+    if (o.kind === "hire") {
+      hire(s, o.id);
+      dispatch(s, o.id);
+    } else buyUpgrade(s, o.id);
+    const short = o.label.replace(/^(Hire|Buy) /, "") + ", $" + fmt(o.cost);
+    s.buyLog = [{ text: short, cost: o.cost }, ...s.buyLog || []].slice(0, 10);
+    return { kind: o.kind, id: o.id, job: o.kind === "hire" ? o.id : void 0, cost: o.cost, reason: `${o.label}: ${rule ? "best return" : "best value"}` };
+  }
+  function estimatorStep(s) {
+    const rule = accountantRule(s);
+    const bestBudget = managerOptions(managerBudget(s), s)[0];
+    if (bestBudget) {
+      s.managerWait = 0;
+      return doManagerBuy(s, bestBudget, rule);
+    }
+    const bestSpendable = managerOptions(spendableCash(s), s)[0];
+    if (bestSpendable && (s.managerWait || 0) >= balance_default.estimator.waitSeconds) {
+      s.managerWait = 0;
+      return doManagerBuy(s, bestSpendable, rule);
+    }
+    return null;
+  }
+  function managerStatus(s) {
+    if (!(s.upgrades.manager > 0)) return "Not hired yet";
+    const all = managerOptions(balance_default.maxCash, s);
+    if (!all.length) return "Nothing left to buy";
+    const spendable = spendableCash(s);
+    const bestSpendable = managerOptions(spendable, s)[0];
+    const bestBudget = managerOptions(managerBudget(s), s)[0];
+    if (!bestBudget) {
+      const target = bestSpendable || all[0];
+      return `Saving for: ${target.label} ($${fmt(target.cost)})`;
+    }
+    const reserve = managerReserve(s);
+    if (accountantRule(s) && reserve > 0) return `Keeping $${fmt(reserve)} reserve (Accountant)`;
+    const every = estimatorInterval(s);
+    const left = Math.max(0, Math.ceil(every - (s.estClock || 0)));
+    return `Next buy in ${left}s`;
+  }
+  var emptyReport = () => ({ earned: 0, spent: 0, byJob: {}, hires: {}, buys: [], repGained: 0, unlocked: [] });
+  function noteBuy(rep, a) {
+    if (a.kind === "hire") rep.hires[a.id] = (rep.hires[a.id] || 0) + 1;
+    rep.buys.push(a);
+    rep.spent += a.cost;
+  }
+  function earnChunk(s, dt, rep, repEff = 1) {
+    if (!(dt > 0)) return;
+    const rr = repRate(s) * dt * repEff;
+    for (const j of JOBS) {
+      const r = jobRate(s, j.id);
+      if (r > 0) {
+        const got = addCash(s, r * dt);
+        rep.byJob[j.id] = (rep.byJob[j.id] || 0) + got;
+        rep.earned += got;
+      }
+    }
+    if (rr > 0) {
+      const r0 = s.rep;
+      rep.unlocked.push(...addRep(s, rr));
+      rep.repGained += s.rep - r0;
+    }
+  }
+  function simulate(s, dt) {
+    const rep = emptyReport();
+    if (!(dt > 0) || !Number.isFinite(dt)) return rep;
+    const every = estimatorInterval(s);
+    if (!Number.isFinite(every)) {
+      earnChunk(s, dt, rep);
+      return rep;
+    }
+    let left = dt;
+    while (left > 1e-9) {
+      const step = Math.min(left, Math.max(1e-6, every - s.estClock));
+      earnChunk(s, step, rep);
+      s.estClock += step;
+      left -= step;
+      if (s.estClock >= every - 1e-9) {
+        s.estClock = 0;
+        const a = estimatorStep(s);
+        if (a) noteBuy(rep, a);
+        else if (managerOptions(spendableCash(s), s)[0]) s.managerWait = (s.managerWait || 0) + every;
+        else s.managerWait = 0;
+      }
+    }
+    return rep;
+  }
+  function applyElapsed(s, nowMs) {
+    if (!Number.isFinite(nowMs)) return { ...emptyReport(), seconds: 0, capped: false };
+    const rawSec = (nowMs - s.lastSeen) / 1e3;
+    s.lastSeen = nowMs;
+    if (!(rawSec > 0)) return { ...emptyReport(), seconds: 0, capped: false };
+    const cap = balance_default.offlineCapHours * 3600;
+    const seconds = Math.min(rawSec, cap);
+    if (seconds < balance_default.offlinePopupMinSeconds) {
+      const rep2 = simulate(s, seconds * balance_default.offlineEfficiency);
+      return { ...rep2, seconds, capped: rawSec > cap };
+    }
+    const rep = emptyReport();
+    earnChunk(s, seconds * balance_default.offlineEfficiency, rep, balance_default.offlineRepEfficiency);
+    const lv = s.upgrades.manager || 0;
+    const hireCap = lv * (balance_default.estimator.offlineHireCapPerLevel || 0);
+    for (let i = 0; i < hireCap; i++) {
+      const a = estimatorStep(s);
+      if (!a) break;
+      noteBuy(rep, a);
+    }
+    return { ...rep, seconds, capped: rawSec > cap };
+  }
+  function awayLines(r) {
+    const lines = [`Away ${fmtDuration(r.seconds)}${r.capped ? " (8h max)" : ""}: +$${fmt(r.earned)}`];
+    const buys = r.buys || [];
+    if (r.earned <= 0 && !buys.length && !(r.repGained > 0)) return [lines[0]];
+    const jobs = JOBS.filter((j) => (r.byJob[j.id] || 0) > 0).sort((a, b) => r.byJob[b.id] - r.byJob[a.id]).slice(0, 3);
+    for (const j of jobs) lines.push(`${j.icon} ${j.name}: +$${fmt(r.byJob[j.id])}`);
+    if (r.repGained > 0) lines.push(`\u2B50 Reputation +${fmt(r.repGained)}`);
+    const opened = (r.unlocked || []).map((id) => {
+      var _a, _b;
+      return (_b = (_a = clientDef(id)) == null ? void 0 : _a.name) != null ? _b : id;
+    });
+    if (opened.length) lines.push(`\u{1F3E2} New client${opened.length > 1 ? "s" : ""}: ${opened.slice(0, 2).join(", ")}${opened.length > 2 ? " +" + (opened.length - 2) : ""}`);
+    const counts = /* @__PURE__ */ new Map();
+    for (const b of buys) counts.set(b.reason, (counts.get(b.reason) || 0) + 1);
+    const hiredTotal = Object.values(r.hires).reduce((a, b) => a + b, 0);
+    if (hiredTotal > 0) lines.push(`\u{1F9D1}\u200D\u{1F4BC} Manager hired ${hiredTotal} tech${hiredTotal > 1 ? "s" : ""} ($${fmt(r.spent)})`);
+    for (const [reason, n] of [...counts].slice(0, 3)) lines.push(`\u2022 ${reason}${n > 1 ? " x" + n : ""}`);
+    return lines.map((l) => l.length > 46 ? l.slice(0, 45) + "\u2026" : l);
+  }
+  var gap = (s) => balance_default.rush.minGap + nextRand(s) * (balance_default.rush.maxGap - balance_default.rush.minGap);
+  function rushBonus(s, job) {
+    const byTap = tapValue(s, job) * balance_default.rush.bonusTaps;
+    const byIncome = incomeRate(s) * balance_default.rush.bonusIncomeSeconds;
+    return Math.max(byTap, byIncome) * clientMult(s, "rush");
+  }
+  function tickRush(s, dt) {
+    if (!(dt > 0) || !Number.isFinite(dt)) return;
+    if (s.rush) {
+      s.rush.left -= dt;
+      if (s.rush.left <= 0) {
+        s.rush = null;
+        s.rushIn = gap(s);
+      }
+      return;
+    }
+    s.rushIn -= dt;
+    if (s.rushIn <= 0) {
+      const open = JOBS.filter((j) => s.jobs[j.id].unlocked);
+      const job = open[Math.min(open.length - 1, Math.floor(nextRand(s) * open.length))].id;
+      s.rush = { job, left: balance_default.rush.timeLimit, need: balance_default.rush.taps, taps: 0, title: rushTitle(s, job) };
+    }
+  }
+  function rushRespond(s) {
+    if (!s.rush) return { done: false, bonus: 0 };
+    s.rush.taps++;
+    if (s.rush.taps < s.rush.need) return { done: false, bonus: 0 };
+    const bonus = addCash(s, rushBonus(s, s.rush.job));
+    addRep(s, jobDef(s.rush.job).rep * balance_default.rush.bonusRepJobs * repMult(s));
+    s.rush = null;
+    s.rushIn = gap(s);
+    return { done: true, bonus };
+  }
+  var isFriday = (nowMs) => new Date(nowMs).getDay() === 5;
+  var mikeRule = (nowMs) => isFriday(nowMs) ? MIKE.friday : MIKE.weekday;
+  var mikeGap = (s, nowMs) => {
+    const r = mikeRule(nowMs);
+    return r.minGap + nextRand(s) * (r.maxGap - r.minGap);
+  };
+  function pickLine(s, lines) {
+    return lines[Math.min(lines.length - 1, Math.floor(nextRand(s) * lines.length))];
+  }
+  function genTitle(s) {
+    const g = CALLS.gen;
+    return pickLine(s, g.who) + " " + pickLine(s, g.sure) + " " + pickLine(s, g.issue) + ". " + pickLine(s, g.tail);
+  }
+  function rushTitle(s, job) {
+    const map = CALLS.rushTitles;
+    return pickLine(s, map[job] || map.default);
+  }
+  function mikeCallTitle(s) {
+    const w = CALLS.titleWeights;
+    const roll = nextRand(s);
+    if (roll < w.generated) return genTitle(s);
+    if (roll < w.generated + w.apprentice) return pickLine(s, CALLS.gen.apprentice);
+    if (roll < w.generated + w.apprentice + w.office) return pickLine(s, CALLS.gen.office);
+    return pickLine(s, MIKE.titles);
+  }
+  function startMike(s, nowMs) {
+    const rule = mikeRule(nowMs);
+    const title = mikeCallTitle(s);
+    const quip = pickLine(s, isFriday(nowMs) ? MIKE.quips : MIKE.weekdayQuips);
+    const callback = pickLine(s, MIKE.callbacks);
+    const rants = !!(nextRand(s) < rule.rantChance);
+    const rant = rants ? pickLine(s, MIKE.rants) : null;
+    const stormed = !!(rants && nextRand(s) < MIKE.stormBackChance);
+    let pulledJob = null;
+    for (const j of JOBS) if (s.jobs[j.id].out > 0) {
+      pulledJob = j.id;
+      break;
+    }
+    const duration = MIKE.durationSeconds;
+    return { tech: "Mike", title, quip, callback, rant, left: duration, duration, pulledJob, stormed, rantAt: duration * MIKE.rantAtFraction, payout: MIKE.payout };
+  }
+  function tickMike(s, dt, nowMs) {
+    const out = () => ({ spawned: false, rantStarted: false, ended: null, call: s.mike });
+    if (!(dt > 0) || !Number.isFinite(dt) || !Number.isFinite(nowMs)) return out();
+    if (s.mike) {
+      const prevLeft = s.mike.left;
+      s.mike.left -= dt;
+      let rantStarted = false;
+      if (s.mike.rant) {
+        const rantLeft = s.mike.duration - s.mike.rantAt;
+        if (prevLeft > rantLeft && s.mike.left <= rantLeft) {
+          rantStarted = true;
+          if (s.mike.stormed) {
+            const after = rantLeft - s.mike.left;
+            s.mike.duration = MIKE.stormBackSeconds / 0.2;
+            s.mike.left = MIKE.stormBackSeconds - after;
+            s.mike.rantAt = 0;
+          }
+        }
+      }
+      if (s.mike.left <= 0) {
+        const ended = s.mike;
+        if (ended.payout > 0) addCash(s, ended.payout);
+        if (ended.stormed && ended.pulledJob) recall(s, ended.pulledJob, 1);
+        s.mike = null;
+        s.mikeIn = mikeGap(s, nowMs);
+        return { spawned: false, rantStarted, ended, call: null };
+      }
+      return { spawned: false, rantStarted, ended: null, call: s.mike };
+    }
+    s.mikeIn -= dt;
+    if (s.mikeIn > 0) return out();
+    s.mikeIn = mikeGap(s, nowMs);
+    if (nextRand(s) >= mikeRule(nowMs).callChance) return out();
+    s.mike = startMike(s, nowMs);
+    s.daysRuined++;
+    if (isFriday(nowMs)) s.fridaysRuined++;
+    return { spawned: true, rantStarted: false, ended: null, call: s.mike };
+  }
+
+  // src/logic/save.ts
+  var SAVE_VERSION = balance_default.saveVersion;
+  var SAVE_KEY = balance_default.saveKey;
+  function serialize(s) {
+    return JSON.stringify({ v: SAVE_VERSION, cash: s.cash, rep: s.rep, totalEarned: s.totalEarned, lastSeen: s.lastSeen, rng: s.rng, jobs: s.jobs, upgrades: s.upgrades, clients: s.clients, estClock: s.estClock, rushIn: s.rushIn, daysRuined: s.daysRuined, fridaysRuined: s.fridaysRuined, mikeIn: s.mikeIn, managerWait: s.managerWait, buyLog: s.buyLog });
+  }
+  var num = (x, lo, hi, dflt) => typeof x === "number" && Number.isFinite(x) ? Math.min(hi, Math.max(lo, x)) : dflt;
+  function deserialize(raw, nowMs) {
+    var _a;
+    const fresh = () => ({ ok: false, state: newGame(nowMs, nowMs >>> 0 || 1) });
+    if (!raw) return fresh();
+    let d;
+    try {
+      d = JSON.parse(raw);
+    } catch {
+      return fresh();
+    }
+    if (!d || typeof d !== "object" || Array.isArray(d)) return fresh();
+    const ver = d.v;
+    if (ver !== 1 && ver !== 2 && ver !== 3) return fresh();
+    if (typeof d.jobs !== "object" || !d.jobs || typeof d.upgrades !== "object" || !d.upgrades) return fresh();
+    const s = newGame(nowMs, 1);
+    s.cash = num(d.cash, 0, balance_default.maxCash, 0);
+    s.totalEarned = num(d.totalEarned, 0, balance_default.maxCash * 1e3, 0);
+    s.lastSeen = num(d.lastSeen, 0, nowMs, nowMs);
+    s.rng = num(d.rng, 0, 4294967295, 1) >>> 0;
+    for (const j of JOBS) {
+      const sj = d.jobs[j.id];
+      if (sj && typeof sj === "object") {
+        s.jobs[j.id].unlocked = s.jobs[j.id].unlocked || sj.unlocked === true;
+        const techs = Math.floor(num(sj.techs, 0, balance_default.maxTechsPerJob, 0));
+        s.jobs[j.id].techs = techs;
+        s.jobs[j.id].out = ver === 1 ? techs : Math.floor(num(sj.out, 0, techs, 0));
+      }
+    }
+    const legacy = { manager: "estimator" };
+    for (const u of UPGRADES) {
+      const v = (_a = d.upgrades[u.id]) != null ? _a : legacy[u.id] ? d.upgrades[legacy[u.id]] : void 0;
+      s.upgrades[u.id] = Math.floor(num(v, 0, u.maxLevel, 0));
+    }
+    if (ver >= 2) {
+      const dc = d.clients && typeof d.clients === "object" ? d.clients : {};
+      for (const c of CLIENTS) s.clients[c.id] = c.rep <= 0 || dc[c.id] === true;
+      s.estClock = num(d.estClock, 0, 3600, 0);
+      s.rushIn = num(d.rushIn, 0, 1e3, balance_default.rush.firstDelay);
+    }
+    if (ver === 3) s.rep = num(d.rep, 0, balance_default.maxCash, 0);
+    else s.rep = Math.max(0, ...CLIENTS.filter((c) => s.clients[c.id]).map((c) => c.rep));
+    s.fridaysRuined = Math.floor(num(d.fridaysRuined, 0, 1e12, 0));
+    s.daysRuined = Math.floor(num(d.daysRuined, 0, 1e12, s.fridaysRuined));
+    s.mikeIn = num(d.mikeIn, 0, 1e4, MIKE.firstDelay);
+    s.managerWait = num(d.managerWait, 0, 1e6, 0);
+    const log = Array.isArray(d.buyLog) ? d.buyLog : [];
+    s.buyLog = log.filter((e) => e && typeof e.text === "string" && typeof e.cost === "number" && Number.isFinite(e.cost)).slice(0, 10).map((e) => ({ text: String(e.text).slice(0, 80), cost: Math.max(0, e.cost) }));
+    checkUnlocks(s);
+    return { ok: true, state: s };
+  }
+
+  // src/render/ui.ts
+  var $ = (id) => document.getElementById(id);
+  var el = (tag, cls, text) => {
+    const e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text != null) e.textContent = text;
+    return e;
+  };
+  function btn(act, id, main) {
+    const b = el("button");
+    b.type = "button";
+    b.dataset.act = act;
+    b.dataset.id = id;
+    b.append(el("span", "btn-main", main), el("span", "btn-sub", ""));
+    return b;
+  }
+  function build() {
+    const jobs = $("jobs"), ups = $("upgrades"), cl = $("clients");
+    jobs.textContent = "";
+    ups.textContent = "";
+    cl.textContent = "";
+    for (const j of JOBS) {
+      const c = el("div", "card");
+      c.dataset.id = j.id;
+      const top = el("div", "card-top");
+      const tx = el("div", "card-text");
+      tx.append(el("div", "card-name", j.name), el("div", "card-tag", j.tag));
+      top.append(el("div", "icon", j.icon), tx);
+      const info = el("div", "card-info techs", "");
+      const bar = el("div", "bar");
+      bar.append(el("i"));
+      const row = el("div", "btns");
+      row.append(btn("tap", j.id, "Inspect"), btn("hire", j.id, "Hire tech"), btn("send", j.id, "Send out"));
+      c.append(top, info, bar, row);
+      jobs.append(c);
+    }
+    for (const cdef of CLIENTS) {
+      const c = el("div", "card");
+      c.dataset.id = cdef.id;
+      const top = el("div", "card-top");
+      const tx = el("div", "card-text");
+      tx.append(el("div", "card-name", cdef.name), el("div", "card-tag", cdef.bonusText));
+      top.append(el("div", "icon", cdef.icon), tx);
+      c.append(top, el("div", "card-info cstatus", ""));
+      cl.append(c);
+    }
+    for (const u of UPGRADES) {
+      const c = el("div", "card");
+      c.dataset.id = u.id;
+      const top = el("div", "card-top");
+      const tx = el("div", "card-text");
+      tx.append(el("div", "card-name", u.name), el("div", "card-tag", u.desc));
+      top.append(el("div", "icon", u.icon), tx);
+      const row = el("div", "btns");
+      row.append(btn("upgrade", u.id, u.kind === "auto" ? "Hire staff" : "Upgrade"));
+      c.append(top, el("div", "card-info lvl", ""), row);
+      if (u.id === "manager") {
+        const st = el("div", "mgr-status", "Not hired yet");
+        st.id = "mgr-status";
+        c.append(st);
+      }
+      ups.append(c);
+    }
+  }
+  function setSub(b, text, disabled) {
+    if (!b) return;
+    b.disabled = disabled;
+    const sub = b.querySelector(".btn-sub");
+    if (sub.textContent !== text) sub.textContent = text;
+  }
+  function setText(e, t) {
+    if (e && e.textContent !== t) e.textContent = t;
+  }
+  function render(s, nowMs) {
+    var _a, _b, _c;
+    setText($("cash"), "$" + fmt(s.cash));
+    setText($("rate"), "$" + fmt(incomeRate(s)) + "/s");
+    const nx = nextClient(s);
+    setText($("rep"), `\u2B50 ${fmt(s.rep)} rep` + (nx ? ` \xB7 next: ${nx.name} at ${fmt(nx.rep)}` : " \xB7 every client won"));
+    const speed = speedMult(s);
+    let waiting = 0;
+    for (const j of JOBS) {
+      const c = document.querySelector(`#jobs .card[data-id="${j.id}"]`);
+      const st = s.jobs[j.id];
+      c.classList.toggle("locked", !st.unlocked);
+      const q = (a) => c.querySelector(`[data-act="${a}"]`);
+      c.querySelector(".btns").style.display = st.unlocked ? "" : "none";
+      c.querySelector(".bar").style.display = st.unlocked ? "" : "none";
+      if (st.unlocked) {
+        const idle = idleTechs(s, j.id);
+        waiting += idle;
+        setText(c.querySelector(".techs"), `Techs: ${st.techs} \xB7 out ${st.out} \xB7 $${fmt(jobRate(s, j.id))}/s`);
+        setSub(q("tap"), "+$" + fmt(tapValue(s, j.id)), false);
+        const hc = hireCost(s, j.id);
+        setSub(q("hire"), hc === Infinity ? "Max crew" : "$" + fmt(hc), !(hc <= s.cash));
+        setSub(q("send"), idle > 0 ? idle + " waiting" : "none waiting", idle <= 0);
+        const cycle = Math.max(3, j.baseSeconds / speed);
+        const frac = st.out > 0 ? nowMs / 1e3 % cycle / cycle : 0;
+        c.querySelector(".bar i").style.width = (frac * 100).toFixed(0) + "%";
+      } else {
+        setText(c.querySelector(".techs"), `\u{1F512} Win ${clientDef(j.client).name} (\u2B50 ${fmt(clientRepNeeded(j.client))} rep)`);
+        const cl = clientDef(j.client);
+      }
+    }
+    const sa = $("sendall");
+    sa.disabled = waiting <= 0;
+    setText(sa.querySelector(".btn-sub"), waiting > 0 ? `${waiting} waiting` : "all out");
+    for (const cdef of CLIENTS) {
+      const c = document.querySelector(`#clients .card[data-id="${cdef.id}"]`);
+      const open = s.clients[cdef.id];
+      c.classList.toggle("locked", !open);
+      setText(c.querySelector(".cstatus"), open ? "\u2705 Client \xB7 " + ((_b = (_a = JOBS.find((j) => j.client === cdef.id)) == null ? void 0 : _a.short) != null ? _b : "") : `\u{1F512} Needs \u2B50 ${fmt(cdef.rep)} rep (${Math.min(99, Math.floor(s.rep / Math.max(1, cdef.rep) * 100))}%)`);
+    }
+    for (const u of UPGRADES) {
+      const c = document.querySelector(`#upgrades .card[data-id="${u.id}"]`);
+      const lv = s.upgrades[u.id] || 0;
+      const req = u.requires && !upgradeAvailable(s, u.id) && lv < u.maxLevel ? upgradeDef(u.requires) : null;
+      setText(c.querySelector(".lvl"), u.maxLevel === 1 ? lv ? "Owned" : req ? `Needs ${req.name} first` : "Not owned" : `Level ${lv}/${u.maxLevel}`);
+      const cost = upgradeCost(s, u.id);
+      setSub(c.querySelector("button"), cost === Infinity ? u.maxLevel === 1 ? "Owned" : "Maxed" : req ? "Locked" : "$" + fmt(cost), !(cost <= s.cash) || !!req);
+    }
+    const rb = document.querySelector('#rush [data-act="rush"]');
+    const r = s.rush;
+    if (r) {
+      const jd = jobDef(r.job);
+      setText($("rush-text"), `\u{1F4DE} ${r.title || jd.name}! +$${fmt(rushBonus(s, r.job))}`);
+      rb.disabled = false;
+      setSub(rb, `Respond ${r.taps}/${r.need}`, false);
+      $("rush-bar").style.width = Math.max(0, r.left / BALANCE.rush.timeLimit * 100).toFixed(0) + "%";
+      $("rush").classList.add("active");
+    } else {
+      setText($("rush-text"), "\u{1F4DE} Phone is quiet. Rush calls pay a bonus.");
+      rb.disabled = true;
+      setSub(rb, "Respond", true);
+      $("rush-bar").style.width = "0%";
+      $("rush").classList.remove("active");
+    }
+    setText($("mike-stat"), `Days ruined: ${s.daysRuined} (Fridays: ${s.fridaysRuined})`);
+    const box = $("mike-call");
+    const m = s.mike;
+    if (m) {
+      const elapsed = m.duration - m.left;
+      const ranting = !!(m.rant && elapsed >= m.rantAt);
+      box.classList.add("active");
+      box.classList.toggle("ranting", ranting);
+      setText($("mike-title"), `\u{1F4DE} ${m.title} \u2014 Mike is on it`);
+      setText($("mike-line"), m.quip);
+      setText($("mike-rant"), ranting && m.rant ? `\u{1F4FB} ${m.rant}` : "");
+      setText($("mike-morale"), ranting ? `Office morale \u2212${MIKE.moraleHit}` : "");
+      $("mike-bar").style.width = Math.max(0, m.left / Math.max(0.01, m.duration) * 100).toFixed(0) + "%";
+    } else {
+      box.classList.remove("active", "ranting");
+      setText($("mike-title"), "");
+      setText($("mike-line"), "");
+      setText($("mike-rant"), "");
+      setText($("mike-morale"), "");
+      $("mike-bar").style.width = "0%";
+    }
+    const mgr = document.querySelector('#upgrades .card[data-id="manager"] .mgr-status');
+    setText(mgr, managerStatus(s));
+    const list = $("buy-log-list");
+    if (list) {
+      const items = s.buyLog || [];
+      if (list.childElementCount !== items.length || items[0] && ((_c = list.firstElementChild) == null ? void 0 : _c.textContent) !== items[0].text) {
+        list.textContent = "";
+        for (const b of items) list.append(el("li", "", b.text));
+      }
+    }
+  }
+  function floatText(text, x, y, emergency = false) {
+    const f = el("div", "float" + (emergency ? " emerg" : ""), text);
+    f.style.left = Math.max(40, Math.min(innerWidth - 40, x)) + "px";
+    f.style.top = y + "px";
+    document.body.append(f);
+    setTimeout(() => f.remove(), 950);
+  }
+  var toastTimer = 0;
+  function toast(text) {
+    const t = $("toast");
+    t.textContent = text;
+    t.style.display = "block";
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => {
+      t.style.display = "none";
+    }, 2500);
+  }
+  function showWelcome(lines) {
+    setText($("modal-title"), "Welcome back to the shop");
+    setText($("modal-body"), lines.join("\n"));
+    $("modal").style.display = "flex";
+  }
+  function hideModal() {
+    $("modal").style.display = "none";
+  }
+  function shake() {
+    try {
+      if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    } catch {
+    }
+    document.body.classList.remove("mike-shake");
+    void document.body.offsetWidth;
+    document.body.classList.add("mike-shake");
+    setTimeout(() => document.body.classList.remove("mike-shake"), 450);
+  }
+
+  // src/data/map.json
+  var map_default = {
+    tile: 16,
+    w: 320,
+    h: 224,
+    van: {
+      w: 24,
+      h: 14,
+      vw: 14,
+      vh: 24
+    },
+    slotsPerBuilding: 2,
+    maxVans: 5,
+    roads: [
+      {
+        id: "main",
+        x: 0,
+        y: 96,
+        w: 320,
+        h: 32,
+        dir: "h"
+      },
+      {
+        id: "west",
+        x: 96,
+        y: 0,
+        w: 32,
+        h: 224,
+        dir: "v"
+      },
+      {
+        id: "east",
+        x: 208,
+        y: 0,
+        w: 32,
+        h: 224,
+        dir: "v"
+      }
+    ],
+    shop: {
+      id: "shop",
+      x: 16,
+      y: 16,
+      w: 64,
+      h: 48,
+      roof: 1,
+      wall: 3
+    },
+    buildings: [
+      {
+        id: "corner",
+        x: 128,
+        y: 0,
+        w: 48,
+        h: 32,
+        roof: 0,
+        wall: 0
+      },
+      {
+        id: "plaza",
+        x: 128,
+        y: 48,
+        w: 80,
+        h: 32,
+        roof: 3,
+        wall: 2
+      },
+      {
+        id: "school",
+        x: 240,
+        y: 16,
+        w: 64,
+        h: 64,
+        roof: 0,
+        wall: 0
+      },
+      {
+        id: "office",
+        x: 16,
+        y: 128,
+        w: 64,
+        h: 80,
+        roof: 2,
+        wall: 3
+      },
+      {
+        id: "factory",
+        x: 128,
+        y: 128,
+        w: 80,
+        h: 32,
+        roof: 1,
+        wall: 1
+      },
+      {
+        id: "hospital",
+        x: 240,
+        y: 128,
+        w: 64,
+        h: 80,
+        roof: 2,
+        wall: 2
+      },
+      {
+        id: "industrial",
+        x: 128,
+        y: 176,
+        w: 80,
+        h: 48,
+        roof: 1,
+        wall: 1
+      }
+    ]
+  };
+
+  // src/logic/map.ts
+  var MAP = map_default;
+  var LANE = 8;
+  var MIN_GAP = 4;
+  var OUT = 0.2;
+  var WORK_END = 0.8;
+  var center = (r) => r.dir === "h" ? r.y + r.h / 2 : r.x + r.w / 2;
+  var len = (a, b) => Math.abs(a.x - b.x) + Math.abs(a.y - b.y);
+  var overlapArea = (a, b) => Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)) * Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y));
+  var inflate = (r, g) => ({ x: r.x - g, y: r.y - g, w: r.w + 2 * g, h: r.h + 2 * g });
+  function laneShift(dir, sgn) {
+    return dir === "h" ? { x: 0, y: sgn > 0 ? LANE : -LANE } : { x: sgn > 0 ? -LANE : LANE, y: 0 };
+  }
+  function toward(b, road) {
+    if (road.dir === "h") return { x: 0, y: b.y + b.h / 2 < center(road) ? -LANE : LANE };
+    return { x: b.x + b.w / 2 < center(road) ? -LANE : LANE, y: 0 };
+  }
+  function vanRect(p, dir, shift = { x: 0, y: 0 }) {
+    const w = dir === "h" ? map_default.van.w : map_default.van.vw, h = dir === "h" ? map_default.van.h : map_default.van.vh;
+    return { x: Math.round(p.x + shift.x - w / 2), y: Math.round(p.y + shift.y - h / 2), w, h };
+  }
+  function clampOnRoad(p, road) {
+    if (road.dir === "h") return { x: Math.min(Math.max(p.x, road.x + map_default.van.w / 2), road.x + road.w - map_default.van.w / 2), y: center(road) };
+    return { x: center(road), y: Math.min(Math.max(p.y, road.y + map_default.van.vh / 2), road.y + road.h - map_default.van.vh / 2) };
+  }
+  function curbFor(b) {
+    let best = null;
+    const cx = b.x + b.w / 2, cy = b.y + b.h / 2;
+    for (const r of map_default.roads) {
+      const pt = clampOnRoad(r.dir === "h" ? { x: cx, y: 0 } : { x: 0, y: cy }, r);
+      const c = center(r);
+      const d = r.dir === "h" ? Math.max(0, Math.max(b.y - c, c - (b.y + b.h))) : Math.max(0, Math.max(b.x - c, c - (b.x + b.w)));
+      if (!best || d < best.d) best = { pt, road: r, d };
+    }
+    return { pt: best.pt, road: best.road };
+  }
+  var intersections = () => {
+    const out = [];
+    for (const h of map_default.roads.filter((r) => r.dir === "h")) for (const v of map_default.roads.filter((r) => r.dir === "v")) out.push({ x: center(v), y: center(h) });
+    return out;
+  };
+  function route(a, b) {
+    const nodes = [a, b, ...intersections()];
+    const roadsOf = (p) => map_default.roads.filter((r) => r.dir === "h" ? p.y === center(r) && p.x >= r.x && p.x <= r.x + r.w : p.x === center(r) && p.y >= r.y && p.y <= r.y + r.h);
+    const n = nodes.length, dist = Array(n).fill(Infinity), prev = Array(n).fill(-1), done = Array(n).fill(false);
+    dist[0] = 0;
+    for (; ; ) {
+      let u = -1;
+      for (let i = 0; i < n; i++) if (!done[i] && (u < 0 || dist[i] < dist[u])) u = i;
+      if (u < 0 || dist[u] === Infinity) break;
+      done[u] = true;
+      const ru = roadsOf(nodes[u]);
+      for (let v = 0; v < n; v++) {
+        if (done[v] || v === u) continue;
+        if (!roadsOf(nodes[v]).some((r) => ru.includes(r))) continue;
+        const d = dist[u] + len(nodes[u], nodes[v]);
+        if (d < dist[v]) {
+          dist[v] = d;
+          prev[v] = u;
+        }
+      }
+    }
+    const path = [];
+    for (let i = 1; i >= 0; i = prev[i]) {
+      path.unshift(nodes[i]);
+      if (i === 0) break;
+    }
+    return path[0] === a ? path : [a, b];
+  }
+  function shopDocks() {
+    const { road } = curbFor(map_default.shop);
+    const lo = road.dir === "v" ? road.y + map_default.van.vh / 2 : road.x + map_default.van.w / 2;
+    const hi = road.dir === "v" ? road.y + road.h - map_default.van.vh / 2 : road.x + road.w - map_default.van.w / 2;
+    const blocked = intersections().map((p) => road.dir === "v" ? { lo: p.y - 16 - map_default.van.vh / 2, hi: p.y + 16 + map_default.van.vh / 2 } : { lo: p.x - 16 - map_default.van.w / 2, hi: p.x + 16 + map_default.van.w / 2 });
+    const spots = [];
+    for (let a = lo; a <= hi; a++) if (!blocked.some((b) => a >= b.lo && a <= b.hi)) spots.push(a);
+    const n = map_default.maxVans, out = [];
+    for (let i = 0; i < n; i++) {
+      const a = spots[n === 1 ? spots.length >> 1 : Math.round(i * (spots.length - 1) / (n - 1))];
+      out.push(clampOnRoad(road.dir === "v" ? { x: 0, y: a } : { x: a, y: 0 }, road));
+    }
+    return out;
+  }
+  var SLOTS = null;
+  function parkingSlots() {
+    if (SLOTS) return SLOTS;
+    const docks = shopDocks();
+    const out = [];
+    for (const b of map_default.buildings) {
+      const { pt, road } = curbFor(b);
+      for (let i = 0; i < map_default.slotsPerBuilding; i++) {
+        const step = i * ((road.dir === "h" ? map_default.van.w : map_default.van.vh) + 6);
+        const sign = road.dir === "h" ? pt.x < map_default.w / 2 ? 1 : -1 : pt.y < map_default.h / 2 ? 1 : -1;
+        const curb = clampOnRoad(road.dir === "h" ? { x: pt.x + sign * step, y: 0 } : { x: 0, y: pt.y + sign * step }, road);
+        const dock = docks[out.length % docks.length];
+        out.push({ building: b.id, slot: i, curb, dir: road.dir, path: route(dock, curb), rect: vanRect(curb, road.dir, toward(b, road)) });
+      }
+    }
+    return SLOTS = out;
+  }
+  var shopCurb = () => curbFor(map_default.shop).pt;
+  function along(path, f) {
+    const total = path.slice(1).reduce((sum, p, i) => sum + len(path[i], p), 0) || 1;
+    return alongS(path, Math.max(0, Math.min(1, f)) * total);
+  }
+  function alongS(path, sWant) {
+    const total = path.slice(1).reduce((sum, p, i) => sum + len(path[i], p), 0) || 1;
+    let d = Math.max(0, Math.min(total, sWant));
+    const s = d;
+    for (let i = 1; i < path.length; i++) {
+      const a = path[i - 1], b = path[i], L = len(a, b);
+      const dir = a.y === b.y ? "h" : "v";
+      const sgn = dir === "h" ? Math.sign(b.x - a.x) : Math.sign(b.y - a.y);
+      if (d <= L || i === path.length - 1) {
+        const t = L ? Math.min(1, d / L) : 0;
+        return { p: { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t }, dir, sgn: sgn || 1, s, total };
+      }
+      d -= L;
+    }
+    return { p: path[0], dir: "h", sgn: 1, s: 0, total };
+  }
+  var facingOf = (dir, sgn) => dir === "h" ? sgn > 0 ? "right" : "left" : sgn > 0 ? "down" : "up";
+  function movingPose(path, f, phase, cycle, progress) {
+    const a = along(path, f);
+    return { rect: vanRect(a.p, a.dir, laneShift(a.dir, a.sgn)), phase, facing: facingOf(a.dir, a.sgn), progress, cycle, s: a.s, path };
+  }
+  function vanPose(slot, t, cycleSeconds, offset) {
+    const u = t / cycleSeconds + offset;
+    const cycle = Math.floor(u);
+    const f = u - cycle;
+    if (f < OUT) return movingPose(slot.path, f / OUT, "out", cycle, 0);
+    if (f < WORK_END) return { rect: slot.rect, phase: "work", facing: slot.dir === "h" ? "right" : "down", progress: (f - OUT) / (WORK_END - OUT), cycle, s: 0, path: slot.path };
+    return movingPose([...slot.path].reverse(), (f - WORK_END) / (1 - WORK_END), "back", cycle, 1);
+  }
+  function shopBay(slot) {
+    const { road } = curbFor(map_default.shop);
+    const p = slot.path[0];
+    const b = map_default.shop;
+    if (road.dir === "v") {
+      const x = b.x + b.w <= road.x ? b.x + b.w + map_default.van.vw / 2 + 1 : b.x - map_default.van.vw / 2 - 1;
+      return vanRect({ x, y: p.y }, "v");
+    }
+    const y = b.y + b.h <= road.y ? b.y + b.h + map_default.van.h / 2 + 1 : b.y - map_default.van.h / 2 - 1;
+    return vanRect({ x: p.x, y }, "h");
+  }
+  function retreat(p, px) {
+    if (p.phase === "work") return p;
+    const a = alongS(p.path, p.s - px);
+    return { rect: vanRect(a.p, a.dir, laneShift(a.dir, a.sgn)), phase: p.phase, facing: facingOf(a.dir, a.sgn), progress: p.progress, cycle: p.cycle, s: a.s, path: p.path };
+  }
+  function body(p) {
+    return p.facing === "left" || p.facing === "right" ? p.rect.w : p.rect.h;
+  }
+  function alongFacing(p) {
+    const x = p.rect.x + p.rect.w / 2, y = p.rect.y + p.rect.h / 2;
+    return p.facing === "right" ? x : p.facing === "left" ? -x : p.facing === "down" ? y : -y;
+  }
+  function inIntersection(r) {
+    return intersections().some((p) => overlapArea(r, { x: p.x - 16, y: p.y - 16, w: 32, h: 32 }) > 0);
+  }
+  function fleet(s) {
+    var _a, _b;
+    const open = new Set(unlockedClients(s));
+    const all = parkingSlots().filter((p) => open.has(p.building));
+    const used = /* @__PURE__ */ new Set();
+    const pick = (prefer) => {
+      const hit = all.find((p) => p.building === prefer && !used.has(p.building + "#" + p.slot)) || all.find((p) => !used.has(p.building + "#" + p.slot));
+      if (hit) used.add(hit.building + "#" + hit.slot);
+      return hit;
+    };
+    const speed = speedMult(s);
+    const jobs = JOBS.filter((j) => s.jobs[j.id].unlocked && s.jobs[j.id].out > 0);
+    const docks = shopDocks();
+    const vans = [];
+    for (const j of jobs) {
+      if (vans.length >= map_default.maxVans) break;
+      const base = pick(j.client);
+      if (!base) break;
+      const i = vans.length;
+      const dock = docks[i];
+      const slot = { ...base, path: route(dock, base.curb) };
+      vans.push({ job: j.id, slot, cycleSeconds: Math.max(4, j.baseSeconds / speed), offset: jobs.length ? (i + 0.17) / jobs.length : 0 });
+    }
+    if (s.mike) {
+      const existing = s.mike.pulledJob ? vans.find((v) => v.job === s.mike.pulledJob) : void 0;
+      if (existing) {
+        existing.mike = true;
+        existing.cycleSeconds = s.mike.duration;
+        existing.offset = 0;
+      } else {
+        const prefer = s.mike.pulledJob ? (_b = (_a = jobDef(s.mike.pulledJob)) == null ? void 0 : _a.client) != null ? _b : "" : "";
+        const open2 = new Set(unlockedClients(s));
+        const all2 = parkingSlots().filter((p) => open2.has(p.building));
+        const base = all2.find((p) => p.building === prefer && !vans.some((v) => v.slot.building === p.building && v.slot.slot === p.slot)) || all2.find((p) => !vans.some((v) => v.slot.building === p.building && v.slot.slot === p.slot)) || all2[0];
+        if (base) {
+          const dock = shopDocks()[0];
+          const extra = { job: s.mike.pulledJob || "mike", slot: { ...base, path: route(dock, base.curb) }, cycleSeconds: s.mike.duration, offset: 0, mike: true };
+          if (vans.length < map_default.maxVans) vans.push(extra);
+          else if (vans.length) {
+            vans[vans.length - 1].mike = true;
+            vans[vans.length - 1].cycleSeconds = s.mike.duration;
+            vans[vans.length - 1].offset = 0;
+          }
+        }
+      }
+    }
+    return vans;
+  }
+  function fleetAt(s, t) {
+    var _a;
+    const items = fleet(s).map((v) => {
+      if (v.mike && s.mike) {
+        const dur = Math.max(0.01, s.mike.duration);
+        const f = Math.max(0, Math.min(1, 1 - s.mike.left / dur));
+        return { ...v, pose: vanPose(v.slot, f * dur, dur, 0) };
+      }
+      return { ...v, pose: vanPose(v.slot, t, v.cycleSeconds, v.offset) };
+    });
+    const pathLen = (path) => path.slice(1).reduce((n, p, i) => n + len(path[i], p), 0);
+    const hold = (it, why) => {
+      const rect = why === "client" ? it.slot.rect : shopBay(it.slot);
+      it.pose = { ...it.pose, rect, facing: why === "client" ? it.slot.dir === "h" ? "right" : "down" : it.pose.facing, phase: why === "client" ? "work" : it.pose.phase };
+    };
+    const PULL = 6;
+    for (const it of items) {
+      if (it.pose.phase === "work") continue;
+      const nearStart = it.pose.s < PULL;
+      const nearEnd = pathLen(it.pose.path) - it.pose.s < PULL;
+      const why = it.pose.phase === "out" && nearStart || it.pose.phase === "back" && nearEnd ? "shop" : it.pose.phase === "back" && nearStart || it.pose.phase === "out" && nearEnd ? "client" : null;
+      if (!why) continue;
+      const travel = it.pose.rect;
+      const blocked = items.some((o) => o !== it && overlapArea(travel, inflate(o.pose.rect, MIN_GAP)) > 0);
+      if (nearStart && it.pose.s < 2 || blocked) hold(it, why);
+    }
+    for (let pass = 0; pass < 40; pass++) {
+      let moved = false;
+      const groups = {};
+      for (const it of items) {
+        if (it.pose.phase === "work") continue;
+        if (overlapArea(it.pose.rect, shopBay(it.slot)) === it.pose.rect.w * it.pose.rect.h) continue;
+        (groups[_a = it.pose.facing] || (groups[_a] = [])).push(it);
+      }
+      for (const g of Object.values(groups)) {
+        g.sort((a, b) => alongFacing(b.pose) - alongFacing(a.pose));
+        for (let i = 1; i < g.length; i++) {
+          const lead = g[i - 1], fol = g[i];
+          const need = body(lead.pose) / 2 + body(fol.pose) / 2 + MIN_GAP;
+          const gap2 = alongFacing(lead.pose) - alongFacing(fol.pose);
+          if (gap2 >= need) continue;
+          const before = fol.pose.s;
+          fol.pose = retreat(fol.pose, Math.max(3, need - gap2));
+          if (fol.pose.s < PULL) hold(fol, fol.pose.phase === "out" ? "shop" : "client");
+          if (fol.pose.s !== before) moved = true;
+        }
+      }
+      for (const a of items) {
+        if (a.pose.phase === "work") continue;
+        for (const b of items) {
+          if (a === b || overlapArea(a.pose.rect, b.pose.rect) === 0) continue;
+          const bFixed = b.pose.phase === "work";
+          const cross = inIntersection(a.pose.rect) && inIntersection(b.pose.rect);
+          const aYields = bFixed || cross && items.indexOf(a) > items.indexOf(b);
+          if (!aYields) continue;
+          const before = a.pose.s;
+          a.pose = retreat(a.pose, 4);
+          if (a.pose.s < PULL) hold(a, a.pose.phase === "out" ? "shop" : "client");
+          if (a.pose.s !== before) moved = true;
+        }
+      }
+      if (!moved) break;
+    }
+    return items;
+  }
+
+  // src/render/cityart.ts
+  var CITY_ATLAS = "data:image/png;base64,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";
+  var CITY_RECTS = { "carV_g_a": [0, 0, 22, 29], "carV_g_b": [23, 0, 22, 29], "carV_s_a": [46, 0, 22, 29], "carV_s_b": [69, 0, 22, 29], "carV_o_a": [92, 0, 22, 29], "carV_o_b": [115, 0, 22, 29], "carH_g_a": [138, 0, 36, 24], "carH_g_b": [175, 0, 36, 24], "carH_s_a": [212, 0, 36, 24], "carH_s_b": [0, 30, 36, 24], "carH_o_a": [37, 30, 36, 24], "carH_o_b": [74, 30, 36, 24], "grass": [111, 30, 16, 16], "walk": [128, 30, 16, 16], "asphalt": [145, 30, 16, 16], "roof0_tl": [162, 30, 16, 16], "roof0_t": [179, 30, 16, 16], "roof0_tr": [196, 30, 16, 16], "roof0_l": [213, 30, 16, 16], "roof0_c": [230, 30, 16, 16], "roof0_r": [0, 55, 16, 16], "roof0_bl": [17, 55, 16, 16], "roof0_b": [34, 55, 16, 16], "roof0_br": [51, 55, 16, 16], "roof1_tl": [68, 55, 16, 16], "roof1_t": [85, 55, 16, 16], "roof1_tr": [102, 55, 16, 16], "roof1_l": [119, 55, 16, 16], "roof1_c": [136, 55, 16, 16], "roof1_r": [153, 55, 16, 16], "roof1_bl": [170, 55, 16, 16], "roof1_b": [187, 55, 16, 16], "roof1_br": [204, 55, 16, 16], "roof2_tl": [221, 55, 16, 16], "roof2_t": [238, 55, 16, 16], "roof2_tr": [0, 72, 16, 16], "roof2_l": [17, 72, 16, 16], "roof2_c": [34, 72, 16, 16], "roof2_r": [51, 72, 16, 16], "roof2_bl": [68, 72, 16, 16], "roof2_b": [85, 72, 16, 16], "roof2_br": [102, 72, 16, 16], "roof3_tl": [119, 72, 16, 16], "roof3_t": [136, 72, 16, 16], "roof3_tr": [153, 72, 16, 16], "roof3_l": [170, 72, 16, 16], "roof3_c": [187, 72, 16, 16], "roof3_r": [204, 72, 16, 16], "roof3_bl": [221, 72, 16, 16], "roof3_b": [238, 72, 16, 16], "roof3_br": [0, 89, 16, 16], "wall0": [17, 89, 16, 16], "wall1": [34, 89, 16, 16], "wall2": [51, 89, 16, 16], "wall3": [68, 89, 16, 16], "door": [85, 89, 16, 16], "tree": [102, 89, 16, 16] };
+
+  // src/render/map.ts
+  var W = MAP.w;
+  var H = MAP.h;
+  var T = MAP.tile;
+  var canvas = null;
+  var ctx = null;
+  var atlas = null;
+  var ready = false;
+  var scale = 1;
+  var dpr = 1;
+  var layer = null;
+  var layerKey = "";
+  var allInteger = true;
+  var lastCycle = {};
+  var pops = [];
+  var COLORS = ["g", "s", "o"];
+  function initMap(c) {
+    canvas = c;
+    ctx = c.getContext("2d");
+    atlas = new Image();
+    atlas.onload = () => {
+      ready = true;
+      layerKey = "";
+    };
+    atlas.src = CITY_ATLAS;
+    resizeMap();
+    addEventListener("resize", resizeMap);
+    addEventListener("orientationchange", resizeMap);
+  }
+  var spritesReady = () => ready;
+  function resizeMap() {
+    var _a;
+    if (!canvas) return;
+    dpr = window.devicePixelRatio || 1;
+    const parentW = (((_a = canvas.parentElement) == null ? void 0 : _a.clientWidth) || innerWidth) * dpr;
+    const maxH = innerHeight * 0.68 * dpr;
+    scale = Math.max(1, Math.floor(Math.min(parentW / W, maxH / H)));
+    canvas.width = W * scale;
+    canvas.height = H * scale;
+    canvas.style.width = canvas.width / dpr + "px";
+    canvas.style.height = canvas.height / dpr + "px";
+  }
+  function spr(g, name, x, y, dw, dh, flip = false) {
+    const r = CITY_RECTS[name];
+    if (!r || !atlas) return;
+    const dx = Math.round(x), dy = Math.round(y);
+    const w = dw != null ? dw : r[2], h = dh != null ? dh : r[3];
+    if (dx !== x || dy !== y) allInteger = false;
+    if (!flip) g.drawImage(atlas, r[0], r[1], r[2], r[3], dx, dy, w, h);
+    else {
+      g.save();
+      g.translate(dx + w, dy);
+      g.scale(-1, 1);
+      g.drawImage(atlas, r[0], r[1], r[2], r[3], 0, 0, w, h);
+      g.restore();
+    }
+  }
+  var isRoadTile = (x, y) => MAP.roads.some((r) => x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h);
+  function building(g, b, open) {
+    const cols = b.w / T, rows = b.h / T;
+    for (let ry = 0; ry < rows - 1; ry++) for (let cx = 0; cx < cols; cx++) {
+      const v = ry === 0 ? "t" : ry === rows - 2 ? "b" : "c";
+      const hpos = cx === 0 ? "l" : cx === cols - 1 ? "r" : "";
+      let k = v === "c" ? hpos || "c" : v + hpos;
+      if (rows - 1 === 1) k = hpos ? "t" + hpos : "t";
+      spr(g, `roof${b.roof}_${k}`, b.x + cx * T, b.y + ry * T);
+    }
+    for (let cx = 0; cx < cols; cx++) spr(g, cx === Math.floor(cols / 2) ? "door" : `wall${b.wall}`, b.x + cx * T, b.y + b.h - T);
+    if (!open) {
+      g.fillStyle = "rgba(16,20,28,0.62)";
+      g.fillRect(b.x, b.y, b.w, b.h);
+      g.fillStyle = "#c9ccd6";
+      g.fillRect(b.x + b.w / 2 - 1, b.y + b.h / 2 - 5, 3, 7);
+      g.fillRect(b.x + b.w / 2 - 1, b.y + b.h / 2 + 4, 3, 2);
+    }
+  }
+  function buildLayer(s) {
+    layer = layer || document.createElement("canvas");
+    layer.width = W;
+    layer.height = H;
+    const g = layer.getContext("2d");
+    g.imageSmoothingEnabled = false;
+    for (let y = 0; y < H; y += T) for (let x = 0; x < W; x += T) {
+      if (isRoadTile(x, y)) {
+        spr(g, "asphalt", x, y);
+        continue;
+      }
+      let nearRoad = false;
+      for (const [dx, dy] of [[T, 0], [-T, 0], [0, T], [0, -T], [T, T], [-T, -T], [T, -T], [-T, T]]) if (isRoadTile(x + dx, y + dy)) nearRoad = true;
+      spr(g, nearRoad ? "walk" : "grass", x, y);
+    }
+    g.fillStyle = "#e9e9e2";
+    for (const r of MAP.roads) {
+      if (r.dir === "h") {
+        const cy = r.y + r.h / 2 - 1;
+        for (let x = r.x + 2; x < r.x + r.w; x += 12) if (!isRoadTile(x, r.y - 1) && !isRoadTile(x + 6, r.y - 1)) g.fillRect(x, cy, 6, 2);
+      } else {
+        const cx = r.x + r.w / 2 - 1;
+        for (let y = r.y + 2; y < r.y + r.h; y += 12) if (!isRoadTile(r.x - 1, y) && !isRoadTile(r.x - 1, y + 6)) g.fillRect(cx, y, 2, 6);
+      }
+    }
+    for (let y = 0; y < H; y += T) for (let x = 0; x < W; x += T) {
+      const free = !isRoadTile(x, y) && ![MAP.shop, ...MAP.buildings].some((b) => x >= b.x && x < b.x + b.w && y >= b.y && y < b.y + b.h);
+      if (free && (x / T * 7 + y / T * 3) % 11 === 0) spr(g, "tree", x, y);
+    }
+    const open = new Set(unlockedClients(s));
+    building(g, MAP.shop, true);
+    for (const b of MAP.buildings) building(g, b, open.has(b.id));
+  }
+  function drawMap(s, nowMs) {
+    const g = ctx;
+    if (!g || !canvas || !ready) return;
+    const key = unlockedClients(s).join(",");
+    if (key !== layerKey || !layer) {
+      buildLayer(s);
+      layerKey = key;
+    }
+    allInteger = true;
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.imageSmoothingEnabled = false;
+    g.drawImage(layer, 0, 0, W * scale, H * scale);
+    g.setTransform(scale, 0, 0, scale, 0, 0);
+    g.imageSmoothingEnabled = false;
+    const t = nowMs / 1e3;
+    const val = valueMult(s);
+    const shop = shopCurb();
+    fleetAt(s, t).forEach((v) => {
+      const p = v.pose;
+      const key2 = v.job + ":" + v.slot.building;
+      if (lastCycle[key2] != null && p.cycle > lastCycle[key2]) pops.push({ x: shop.x, y: shop.y - 14, t0: t, text: "+$" + fmt(jobDef(v.job).baseValue * val) });
+      lastCycle[key2] = p.cycle;
+      const col = COLORS[JOBS.findIndex((j) => j.id === v.job) % COLORS.length];
+      const r = p.rect;
+      if (p.facing === "right") spr(g, `carH_${col}_a`, r.x, r.y, r.w, r.h);
+      else if (p.facing === "left") spr(g, `carH_${col}_a`, r.x, r.y, r.w, r.h, true);
+      else if (p.facing === "down") spr(g, `carV_${col}_a`, r.x, r.y, r.w, r.h);
+      else spr(g, `carV_${col}_b`, r.x, r.y, r.w, r.h);
+      if (v.mike) {
+        g.fillStyle = "#ffd24a";
+        g.fillRect(r.x + Math.round(r.w / 2) - 2, r.y - 2, 4, 3);
+        g.fillStyle = "#1a1c24";
+        g.fillRect(r.x + Math.round(r.w / 2) - 1, r.y - 1, 2, 2);
+      }
+      if (p.phase === "work") {
+        g.fillStyle = "rgba(0,0,0,0.65)";
+        g.fillRect(r.x + 1, r.y - 5, r.w - 2, 4);
+        g.fillStyle = "#ffd24a";
+        g.fillRect(r.x + 2, r.y - 4, Math.round((r.w - 4) * p.progress), 2);
+      }
+    });
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    const sh = MAP.shop;
+    g.font = `bold ${7 * scale}px monospace`;
+    g.textAlign = "center";
+    g.fillStyle = "rgba(20,24,30,0.8)";
+    g.fillRect((sh.x + 14) * scale, (sh.y + 20) * scale, 36 * scale, 10 * scale);
+    g.fillStyle = "#ffd24a";
+    g.fillText("SHOP", (sh.x + 32) * scale, (sh.y + 28) * scale);
+    pops = pops.filter((q) => t - q.t0 < 1.2).slice(-8);
+    g.font = `bold ${8 * scale}px monospace`;
+    for (const q of pops) {
+      const a = 1 - (t - q.t0) / 1.2;
+      g.fillStyle = `rgba(255,210,74,${a.toFixed(2)})`;
+      g.fillText(q.text, q.x * scale, (q.y - (t - q.t0) * 14) * scale);
+    }
+  }
+  function mapRenderInfo() {
+    const r = canvas.getBoundingClientRect();
+    return { scale, dpr, nativeW: W, nativeH: H, canvasW: canvas.width, canvasH: canvas.height, cssW: r.width, cssH: r.height, smoothing: ctx.imageSmoothingEnabled, spritesInteger: allInteger, ready };
+  }
+
+  // src/main.ts
+  var mem = {};
+  function ls() {
+    try {
+      return window.localStorage;
+    } catch {
+      return null;
+    }
+  }
+  var store = {
+    get(k) {
+      try {
+        const s = ls();
+        if (s) return s.getItem(k);
+      } catch {
+      }
+      return Object.prototype.hasOwnProperty.call(mem, k) ? mem[k] : null;
+    },
+    set(k, v) {
+      mem[k] = v;
+      try {
+        const s = ls();
+        if (s) s.setItem(k, v);
+      } catch {
+      }
+    },
+    del(k) {
+      delete mem[k];
+      try {
+        const s = ls();
+        if (s) s.removeItem(k);
+      } catch {
+      }
+    }
+  };
+  var now = () => Date.now();
+  var loaded = deserialize(store.get(SAVE_KEY), now());
+  var state = loaded.state;
+  var lastSave = 0;
+  function saveNow() {
+    store.set(SAVE_KEY, serialize(state));
+    lastSave = now();
+  }
+  build();
+  var knownClients = new Set(unlockedClients(state));
+  function announceUnlocks() {
+    for (const id of unlockedClients(state)) if (!knownClients.has(id)) {
+      const c = clientDef(id);
+      const j = JOBS.find((x) => x.client === id);
+      toast(`\u2B50 New client: ${c.name}!` + (j ? ` New job: ${j.short}` : ""));
+    }
+    knownClients = new Set(unlockedClients(state));
+  }
+  initMap(document.getElementById("map"));
+  function tick() {
+    var _a;
+    const t = now();
+    const r = applyElapsed(state, t);
+    const away = r.seconds >= BALANCE.offlinePopupMinSeconds && (r.earned > 0 || r.spent > 0);
+    if (away) showWelcome(awayLines(r));
+    else if (r.seconds < 5) {
+      tickRush(state, r.seconds);
+      const ev = tickMike(state, r.seconds, t);
+      if (ev.rantStarted) shake();
+      if (ev.ended) toast(`\u{1F4FB} Mike: ${ev.ended.callback}`);
+    }
+    if (!away) {
+      const a = r.buys && r.buys[r.buys.length - 1];
+      if (a) toast("Service manager bought: " + (((_a = state.buyLog[0]) == null ? void 0 : _a.text) || a.reason));
+    }
+    announceUnlocks();
+    render(state, t);
+    if (t - lastSave > BALANCE.autosaveSeconds * 1e3) saveNow();
+  }
+  document.addEventListener("click", (ev) => {
+    var _a, _b, _c;
+    const b = ev.target.closest("button[data-act]");
+    if (!b || b.disabled) return;
+    const id = b.dataset.id, act = b.dataset.act;
+    const rc = b.getBoundingClientRect();
+    const x = rc.left + rc.width / 2, y = rc.top;
+    if (act === "tap") {
+      const r = tap(state, id);
+      if (r.earned > 0) floatText((r.emergency ? "\u26A1 RUSH JOB! +$" : "+$") + fmt(r.earned), x, y, r.emergency);
+      try {
+        (_a = navigator.vibrate) == null ? void 0 : _a.call(navigator, r.emergency ? 40 : 8);
+      } catch {
+      }
+    } else if (act === "hire") {
+      if (hire(state, id)) floatText("\u{1F477} +1 tech", x, y);
+    } else if (act === "send") {
+      const n = dispatch(state, id, 1);
+      if (n > 0) floatText("\u{1F690} Sent out", x, y);
+    } else if (act === "sendall") {
+      const n = sendAll(state);
+      if (n > 0) floatText(`\u{1F690} Sent ${n}`, x, y);
+    } else if (act === "rush") {
+      const r = rushRespond(state);
+      if (r.done) {
+        floatText("\u{1F4DE} +$" + fmt(r.bonus), x, y, true);
+        toast("Rush call done! Bonus $" + fmt(r.bonus));
+      }
+    } else if (act === "upgrade") {
+      if (buyUpgrade(state, id)) floatText("\u2B06 " + ((_c = (_b = upgradeDef(id)) == null ? void 0 : _b.name) != null ? _c : ""), x, y);
+    }
+    render(state, now());
+    saveNow();
+  });
+  document.getElementById("buy-log-toggle").addEventListener("click", () => {
+    document.getElementById("buy-log").classList.toggle("open");
+  });
+  document.getElementById("modal-ok").addEventListener("click", hideModal);
+  document.getElementById("modal").addEventListener("click", (ev) => {
+    if (ev.target === ev.currentTarget) hideModal();
+  });
+  var resetArmed = 0;
+  document.getElementById("reset").addEventListener("click", (ev) => {
+    const b = ev.currentTarget;
+    if (!resetArmed) {
+      resetArmed = 1;
+      b.textContent = "Tap again to erase everything";
+      setTimeout(() => {
+        resetArmed = 0;
+        b.textContent = "Reset save";
+      }, 4e3);
+      return;
+    }
+    resetArmed = 0;
+    b.textContent = "Reset save";
+    state = newGame(now(), now() >>> 0);
+    saveNow();
+    render(state, now());
+  });
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) saveNow();
+    else tick();
+  });
+  window.addEventListener("pagehide", saveNow);
+  window.__fci = {
+    get state() {
+      return state;
+    },
+    saveNow,
+    spritesReady,
+    mapRenderInfo,
+    resizeMap,
+    debugShowWelcome() {
+      showWelcome(awayLines({
+        seconds: 8 * 3600,
+        capped: true,
+        earned: 123456789,
+        spent: 9999999,
+        byJob: { extinguisher: 1e6, alarm: 5e6, annual: 2e7, sprinkler: 9e7 },
+        hires: { alarm: 4, annual: 3 },
+        repGained: 45e5,
+        unlocked: ["office", "factory", "hospital"],
+        buys: [{ kind: "hire", id: "nfpa25a", cost: 1, reason: "Hire NFPA 25 Annual: best return" }, { kind: "upgrade", id: "sprinter", cost: 1, reason: "Buy Sprinter Van: best return" }, { kind: "upgrade", id: "gauges", cost: 1, reason: "Buy Calibrated Test Gauges: best return" }]
+      }));
+    },
+    debugShowRush(title) {
+      state.rush = { job: "sprinkler", left: 8, need: 6, taps: 2, title: title || rushTitle(state, "sprinkler") };
+      render(state, now());
+    },
+    debugShowMike() {
+      if (state.jobs.extinguisher.out < 1) {
+        state.jobs.extinguisher.techs = Math.max(1, state.jobs.extinguisher.techs);
+        state.jobs.extinguisher.out = 1;
+      }
+      state.daysRuined = Math.max(1, state.daysRuined);
+      state.fridaysRuined = Math.max(1, state.fridaysRuined);
+      const dur = MIKE.durationSeconds;
+      state.mike = {
+        tech: "Mike",
+        title: MIKE.titles[0],
+        quip: MIKE.quips[0],
+        callback: MIKE.callbacks[0],
+        rant: MIKE.rants[0],
+        left: dur * 0.6,
+        duration: dur,
+        pulledJob: "extinguisher",
+        stormed: false,
+        rantAt: dur * MIKE.rantAtFraction,
+        payout: MIKE.payout
+      };
+      render(state, now());
+    },
+    debugGiveCash(n) {
+      state.cash = Math.min(BALANCE.maxCash, state.cash + n);
+      render(state, now());
+    },
+    debugManagerBuy() {
+      var _a;
+      state.upgrades.manager = Math.max(1, state.upgrades.manager || 0);
+      state.cash = Math.max(state.cash, 5e3);
+      const a = estimatorStep(state);
+      if (a) toast("Service manager bought: " + (((_a = state.buyLog[0]) == null ? void 0 : _a.text) || a.reason));
+      render(state, now());
+    },
+    debugShowBuyLog() {
+      state.upgrades.manager = Math.max(1, state.upgrades.manager || 0);
+      const samples = ["Used Pickup, $1.5K", "Extinguishers, $31", "Van Maintenance, $3.1K", "Tools & Test Gear, $2.5K", "Alarm Verification, $150", "Cargo Van, $125K", "Pro Tool Kit, $5.0K", "Annual Alarm, $1.5K", "Calibrated Test Gauges, $400K", "Sprinklers, $15K", "extra that should be dropped, $1"];
+      state.buyLog = samples.slice(0, 10).map((text, i) => ({ text, cost: 1e3 + i }));
+      document.getElementById("buy-log").classList.add("open");
+      render(state, now());
+    },
+    debugLateGame() {
+      for (const j of JOBS) {
+        state.jobs[j.id].unlocked = true;
+        state.jobs[j.id].techs = BALANCE.maxTechsPerJob - 1;
+        state.jobs[j.id].out = BALANCE.maxTechsPerJob - 2;
+      }
+      for (const c of CLIENTS) state.clients[c.id] = true;
+      state.rep = 999e13;
+      knownClients = new Set(unlockedClients(state));
+      for (const u of UPGRADES) state.upgrades[u.id] = u.maxLevel - 1;
+      state.cash = 1e18;
+      render(state, now());
+    }
+  };
+  if (loaded.ok) tick();
+  else {
+    saveNow();
+    render(state, now());
+  }
+  setInterval(tick, 100);
+  var lastDraw = 0;
+  function frame(ts) {
+    if (ts - lastDraw > 33) {
+      lastDraw = ts;
+      drawMap(state, now());
+    }
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+})();
+
+</script>
+</body>
+</html>

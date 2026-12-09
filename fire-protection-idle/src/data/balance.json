@@ -1,0 +1,47 @@
+{
+  "saveVersion": 3,
+  "saveKey": "fireChiefIdle.save",
+  "startCash": 15,
+  "offlineCapHours": 8,
+  "offlineEfficiency": 1,
+  "offlinePopupMinSeconds": 60,
+  "maxCash": 1e+18,
+  "maxTechsPerJob": 500,
+  "hireGrowth": 1.6,
+  "emergencyChance": 0.05,
+  "emergencyMultiplier": 5,
+  "autosaveSeconds": 5,
+  "rush": {
+    "firstDelay": 35,
+    "minGap": 50,
+    "maxGap": 100,
+    "timeLimit": 10,
+    "taps": 6,
+    "bonusTaps": 15,
+    "bonusIncomeSeconds": 45,
+    "bonusRepJobs": 10
+  },
+  "estimator": {
+    "baseSeconds": 60,
+    "spendFraction": 0.5,
+    "offlineHireCapPerLevel": 3,
+    "waitSeconds": 90
+  },
+  "accountant": {
+    "levels": [
+      {
+        "reserveSeconds": 30,
+        "spendFraction": 0.25
+      },
+      {
+        "reserveSeconds": 60,
+        "spendFraction": 0.4
+      },
+      {
+        "reserveSeconds": 120,
+        "spendFraction": 0.6
+      }
+    ]
+  },
+  "offlineRepEfficiency": 0.25
+}

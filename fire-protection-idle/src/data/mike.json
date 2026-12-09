@@ -1,0 +1,71 @@
+{
+  "name": "Mike",
+  "portrait": "👷☕",
+  "firstDelay": 40,
+  "durationSeconds": 45,
+  "stormBackSeconds": 8,
+  "payout": 8,
+  "stormBackChance": 0.1,
+  "moraleHit": 5,
+  "rantAtFraction": 0.25,
+  "titles": [
+    "Super thinks the panel is in alarm",
+    "Super swears the fire alarm is going off",
+    "There's an alarm on the panel!",
+    "Super called in a fire alarm",
+    "After-hours alarm at the site",
+    "Super says the bells are going"
+  ],
+  "quips": [
+    "Panel says trouble. Super says fire. Mike says Tim Hortons first.",
+    "If this is another green LED I'm billing for a coffee.",
+    "Super's \"alarm\" is probably the trouble beeper again.",
+    "Friday. Panel. Super panicking. Classic.",
+    "I'll roll out. Not running. It's never an alarm on Friday.",
+    "Ten bucks it's a trouble and a stuffed animal on a detector.",
+    "Don't hold dinner. This is a look-and-see.",
+    "Copy. I'm on it. Tell the super to take a breath.",
+    "Heading out. If it's a real alarm I'll eat my hat.",
+    "I know this building. I'll bet you a donut it's a trouble."
+  ],
+  "callbacks": [
+    "It's a trouble. Silencing it. Going home.",
+    "Green light, no smoke, no water. I'm clear.",
+    "Panel's been in trouble since Tuesday. Could've waited till Monday.",
+    "Ground fault. Silenced. See you Monday.",
+    "Nobody's dying. It's a dirty detector. Out.",
+    "False alarm. Super can sleep. I'm going home.",
+    "All quiet. The \"fire\" was a trouble beep. Over.",
+    "Silenced the trouble. Not a fire. Heading back."
+  ],
+  "rants": [
+    "THREE HOURS. For a TROUBLE. On a FRIDAY. Who's answering the phones over there, a #@%! raccoon?!",
+    "I LEFT A JOB for this. It's a TROUBLE. A #@%! TROUBLE. I could see that from the parking lot.",
+    "Do you people even LOOK at the signals? ALARM and TROUBLE are not the same #@%! thing!",
+    "The super \"thinks\" there's a fire. The super is #@%! wrong. Again. I'm billing the office for this coffee.",
+    "Friday afternoon. I'm halfway through a pump test. And you send me for a #@%! beeper.",
+    "I drove across town. For a light. A YELLOW light. Tell the super to read the #@%! panel.",
+    "Next time the super \"thinks\" it's an alarm, maybe ask what colour the light is. #@%! unbelievable.",
+    "Office, I am this close. This #@%! close. It's a trouble. It can wait till Monday. I cannot."
+  ],
+  "weekday": {
+    "minGap": 240,
+    "maxGap": 480,
+    "callChance": 0.5,
+    "rantChance": 0.1
+  },
+  "friday": {
+    "minGap": 120,
+    "maxGap": 240,
+    "callChance": 0.8,
+    "rantChance": 0.35
+  },
+  "weekdayQuips": [
+    "Tuesday. Panel trouble. Super panicking. Classic.",
+    "Monday morning and the super already thinks it's a fire.",
+    "Midweek call-out. I'll bet it's a trouble light.",
+    "Saturday. Super's at the building. Panel's been in trouble since Thursday.",
+    "Could've been an email. I'm rolling anyway.",
+    "Weekday dispatch. If the bells were ringing I'd already hear them."
+  ]
+}

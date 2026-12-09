@@ -1,0 +1,82 @@
+{
+  "titleWeights": {
+    "generated": 0.5,
+    "apprentice": 0.2,
+    "office": 0.15,
+    "titles": 0.15
+  },
+  "gen": {
+    "who": [
+      "The super",
+      "The night guard",
+      "The property manager",
+      "The apprentice",
+      "The front desk",
+      "The tenant on 3"
+    ],
+    "sure": [
+      "swears",
+      "is pretty sure",
+      "is positive",
+      "says",
+      "is convinced"
+    ],
+    "issue": [
+      "the fire alarm panel is in alarm",
+      "a dry sprinkler system just tripped",
+      "a pipe burst in the riser room",
+      "the emergency lights are all flashing",
+      "the fire pump is running by itself",
+      "the panel is beeping again",
+      "there's water coming through the ceiling"
+    ],
+    "tail": [
+      "This time it's real.",
+      "No really, it's real this time.",
+      "Come quick.",
+      "Nobody touched anything.",
+      "He was on the phone with the office.",
+      "It smells like coffee."
+    ],
+    "apprentice": [
+      "The apprentice called every alarm a fire. Again.",
+      "Apprentice says it's a fire. It's a trouble light. It's always a trouble light.",
+      "Apprentice texted: 'FIRE?? (it's a smoke detector with a spider)'."
+    ],
+    "office": [
+      "Office double-booked Mike. Again. He's in two places and neither is lunch.",
+      "Dispatch booked Mike on two sites at once. He's choosing the closer coffee.",
+      "Two calls, one Mike. The office calls this 'efficiency'."
+    ],
+    "ghost": [
+      "Ghost apprentice is on payroll and nowhere to be found. Somebody check the truck.",
+      "Nobody has seen the apprentice since the Christmas party."
+    ]
+  },
+  "rushTitles": {
+    "extinguisher": [
+      "Extinguisher missing a pin",
+      "Expired extinguisher at the back door"
+    ],
+    "alarm": [
+      "Fire alarm trouble on the panel",
+      "Smoke detector chirping since 2am"
+    ],
+    "annual": [
+      "Inspector arrives tomorrow, panel not tested",
+      "Alarm annual overdue, tenant is nervous"
+    ],
+    "sprinkler": [
+      "Dry sprinkler system tripped",
+      "Sprinkler head leaking in the stockroom"
+    ],
+    "pump": [
+      "Fire pump won't start on test",
+      "Jockey pump cycling all night"
+    ],
+    "default": [
+      "Burst pipe in the riser room",
+      "Emergency lights out in the stairwell"
+    ]
+  }
+}

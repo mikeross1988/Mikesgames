@@ -1,0 +1,459 @@
+// Pure game logic. No DOM, no storage, no clock reads (time is passed in).
+import balance from '../data/balance.json' with { type: 'json' };
+import jobsData from '../data/jobs.json' with { type: 'json' };
+import upgradesData from '../data/upgrades.json' with { type: 'json' };
+import clientsData from '../data/clients.json' with { type: 'json' };
+import mikeData from '../data/mike.json' with { type: 'json' };
+import callsData from '../data/calls.json' with { type: 'json' };
+import type { GameState, JobDef, UpgradeDef, ClientDef, ElapsedResult, SimReport, ManagerBuy, MikeCall, MikeTick } from './types.ts';
+import { fmt, fmtDuration } from './format.ts';
+export type { GameState, JobDef, UpgradeDef, ClientDef, ElapsedResult, SimReport, RushCall, ManagerBuy, BuyLogEntry, MikeCall, MikeTick } from './types.ts';
+
+export const BALANCE = balance;
+export const JOBS = jobsData as JobDef[];
+export const UPGRADES = upgradesData as UpgradeDef[];
+export const CLIENTS = clientsData as ClientDef[];
+export const MIKE = mikeData;
+export const CALLS = callsData;
+export const jobDef = (id: string): JobDef | undefined => JOBS.find((j) => j.id === id);
+export const upgradeDef = (id: string): UpgradeDef | undefined => UPGRADES.find((u) => u.id === id);
+export const clientDef = (id: string): ClientDef | undefined => CLIENTS.find((c) => c.id === id);
+
+export function newGame(nowMs: number, seed = 1): GameState {
+  const jobs: GameState['jobs'] = {};
+  const firstClients = new Set(CLIENTS.filter((c) => c.rep <= 0).map((c) => c.id));
+  for (const j of JOBS) jobs[j.id] = { unlocked: firstClients.has(j.client), techs: 0, out: 0 };
+  const upgrades: GameState['upgrades'] = {};
+  for (const u of UPGRADES) upgrades[u.id] = 0;
+  const clients: GameState['clients'] = {};
+  for (const c of CLIENTS) clients[c.id] = c.rep <= 0;
+  return { cash: balance.startCash, rep: 0, totalEarned: 0, lastSeen: nowMs, rng: seed >>> 0, jobs, upgrades, clients, estClock: 0, rushIn: balance.rush.firstDelay, rush: null, daysRuined: 0, fridaysRuined: 0, mikeIn: mikeData.firstDelay, mike: null, managerWait: 0, buyLog: [] };
+}
+
+function nextRand(s: GameState): number {
+  s.rng = (s.rng + 0x6d2b79f5) >>> 0;
+  let t = s.rng;
+  t = Math.imul(t ^ (t >>> 15), t | 1);
+  t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+}
+
+const upgradeMult = (s: GameState, kind: UpgradeDef['kind']) =>
+  UPGRADES.filter((u) => u.kind === kind).reduce((m, u) => m * Math.pow(u.perLevel, s.upgrades[u.id] || 0), 1);
+const clientMult = (s: GameState, kind: 'value' | 'speed' | 'rush') =>
+  CLIENTS.reduce((m, c) => (s.clients[c.id] && c.effect && c.effect.kind === kind ? m * c.effect.mult : m), 1);
+export const speedMult = (s: GameState) => upgradeMult(s, 'speed') * clientMult(s, 'speed');
+export const valueMult = (s: GameState) => upgradeMult(s, 'value') * clientMult(s, 'value');
+export const repMult = (s: GameState) => upgradeMult(s, 'rep');
+
+// ---------- reputation: earned by finishing jobs; thresholds open clients (and their job type) ----------
+export const clientRepNeeded = (id: string) => clientDef(id)?.rep ?? Infinity;
+export const nextClient = (s: GameState) => CLIENTS.find((c) => !s.clients[c.id]) || null;
+/** Open every client whose threshold is met, and each opened client's job type. Returns newly opened ids. */
+export function checkUnlocks(s: GameState): string[] {
+  const opened: string[] = [];
+  for (const c of CLIENTS) if (!s.clients[c.id] && s.rep >= c.rep) { s.clients[c.id] = true; opened.push(c.id); }
+  for (const j of JOBS) if (s.clients[j.client]) s.jobs[j.id].unlocked = true;
+  return opened;
+}
+export function addRep(s: GameState, amount: number): string[] {
+  if (amount > 0 && Number.isFinite(amount)) s.rep = Math.min(s.rep + amount, balance.maxCash);
+  return checkUnlocks(s);
+}
+const mikeBusyOn = (s: GameState, id: string) => (s.mike && s.mike.pulledJob === id ? 1 : 0);
+const workingOut = (s: GameState, id: string) => Math.max(0, (s.jobs[id]?.out || 0) - mikeBusyOn(s, id));
+
+/** Reputation per second from dispatched techs. */
+export function repRate(s: GameState): number {
+  const sp = speedMult(s), rm = repMult(s);
+  return JOBS.reduce((sum, j) => {
+    const st = s.jobs[j.id];
+    return st.unlocked ? sum + (workingOut(s, j.id) * j.rep * sp * rm) / j.baseSeconds : sum;
+  }, 0);
+}
+
+function addCash(s: GameState, amount: number) {
+  if (!(amount > 0) || !Number.isFinite(amount)) return 0;
+  const room = balance.maxCash - s.cash;
+  const got = Math.min(amount, Math.max(0, room));
+  s.cash += got;
+  s.totalEarned = Math.min(s.totalEarned + amount, balance.maxCash * 1000);
+  return got;
+}
+
+/** $ per second one dispatched tech produces on this job. */
+export function jobRatePerTech(s: GameState, id: string): number {
+  const j = jobDef(id);
+  if (!j) return 0;
+  return (j.baseValue / j.baseSeconds) * speedMult(s) * valueMult(s);
+}
+export function jobRate(s: GameState, id: string): number {
+  const st = s.jobs[id];
+  if (!st || !st.unlocked) return 0;
+  return jobRatePerTech(s, id) * workingOut(s, id);
+}
+export function incomeRate(s: GameState): number {
+  return JOBS.reduce((sum, j) => sum + jobRate(s, j.id), 0);
+}
+export const unlockedCount = (s: GameState) => JOBS.filter((j) => s.jobs[j.id].unlocked).length;
+export const unlockedClients = (s: GameState) => CLIENTS.filter((c) => s.clients[c.id]).map((c) => c.id);
+
+/** The unlocked job whose tap pays most. */
+export function bestTapJob(s: GameState): string {
+  let best = JOBS[0].id, v = -1;
+  for (const j of JOBS) if (s.jobs[j.id].unlocked && j.baseValue > v) { v = j.baseValue; best = j.id; }
+  return best;
+}
+
+export function tapValue(s: GameState, id: string): number {
+  const j = jobDef(id);
+  if (!j || !s.jobs[id]?.unlocked) return 0;
+  return j.baseValue * valueMult(s) * upgradeMult(s, 'tap');
+}
+export function tap(s: GameState, id: string): { earned: number; emergency: boolean } {
+  const v = tapValue(s, id);
+  if (v <= 0) return { earned: 0, emergency: false };
+  const emergency = nextRand(s) < balance.emergencyChance;
+  const earned = addCash(s, v * (emergency ? balance.emergencyMultiplier : 1));
+  addRep(s, jobDef(id)!.rep * repMult(s));
+  return { earned, emergency };
+}
+
+// ---------- hiring + dispatch ----------
+export function hireCost(s: GameState, id: string): number {
+  const j = jobDef(id), st = s.jobs[id];
+  if (!j || !st || !st.unlocked || st.techs >= balance.maxTechsPerJob) return Infinity;
+  return Math.ceil(j.hireBase * Math.pow(balance.hireGrowth, st.techs));
+}
+/** Hiring puts a tech in the shop. They earn only after they are dispatched. */
+export function hire(s: GameState, id: string): boolean {
+  const c = hireCost(s, id);
+  if (!(c <= s.cash)) return false;
+  s.cash -= c; s.jobs[id].techs++;
+  return true;
+}
+export const idleTechs = (s: GameState, id: string) => (s.jobs[id] ? s.jobs[id].techs - s.jobs[id].out : 0);
+export function dispatch(s: GameState, id: string, n = 1): number {
+  const st = s.jobs[id];
+  if (!st || !st.unlocked) return 0;
+  const k = Math.max(0, Math.min(Math.floor(n), st.techs - st.out));
+  st.out += k;
+  return k;
+}
+export function recall(s: GameState, id: string, n = 1): number {
+  const st = s.jobs[id];
+  if (!st) return 0;
+  const k = Math.max(0, Math.min(Math.floor(n), st.out));
+  st.out -= k;
+  return k;
+}
+export function sendAll(s: GameState): number {
+  return JOBS.reduce((sum, j) => sum + dispatch(s, j.id, Infinity), 0);
+}
+
+export function upgradeCost(s: GameState, id: string): number {
+  const u = upgradeDef(id);
+  if (!u) return Infinity;
+  const lv = s.upgrades[id] || 0;
+  if (lv >= u.maxLevel) return Infinity;
+  return Math.ceil(u.baseCost * Math.pow(u.growth, lv));
+}
+/** Tiers must be bought in order: the required upgrade has to be maxed first. */
+export function upgradeAvailable(s: GameState, id: string): boolean {
+  const u = upgradeDef(id);
+  if (!u) return false;
+  if ((s.upgrades[id] || 0) >= u.maxLevel) return false;
+  if (u.requires) { const r = upgradeDef(u.requires); if (!r || (s.upgrades[r.id] || 0) < r.maxLevel) return false; }
+  return true;
+}
+export function buyUpgrade(s: GameState, id: string): boolean {
+  if (!upgradeAvailable(s, id)) return false;
+  const c = upgradeCost(s, id);
+  if (!(c <= s.cash)) return false;
+  s.cash -= c; s.upgrades[id] = (s.upgrades[id] || 0) + 1;
+  return true;
+}
+
+// ---------- estimator (office staff): auto-hire + dispatch ----------
+export const estimatorInterval = (s: GameState) => {
+  const lv = s.upgrades.manager || 0;
+  return lv > 0 ? balance.estimator.baseSeconds / lv : Infinity;
+};
+const accountantRule = (s: GameState) => {
+  const lv = s.upgrades.accountant || 0;
+  return lv > 0 ? balance.accountant.levels[Math.min(lv, balance.accountant.levels.length) - 1] : null;
+};
+/** Cash the Service Manager will not touch (only with an Accountant). */
+export function managerReserve(s: GameState): number {
+  const r = accountantRule(s);
+  return r ? incomeRate(s) * r.reserveSeconds : 0;
+}
+type Opt = { kind: 'hire' | 'upgrade'; id: string; cost: number; score: number; label: string };
+/** Everything the Accountant-guided manager could buy with `cash`, best value per dollar first. */
+export function managerOptions(cash: number, s: GameState): Opt[] {
+  const rate = incomeRate(s);
+  const out: Opt[] = [];
+  for (const j of JOBS) {
+    if (!s.jobs[j.id].unlocked) continue;
+    const c = hireCost(s, j.id);
+    if (c <= cash) out.push({ kind: 'hire', id: j.id, cost: c, score: jobRatePerTech(s, j.id) / c, label: `Hire ${j.short}` });
+  }
+  for (const u of UPGRADES) {
+    if (u.kind !== 'speed' && u.kind !== 'value') continue;
+    if (!upgradeAvailable(s, u.id)) continue;
+    const c = upgradeCost(s, u.id);
+    if (c <= cash) out.push({ kind: 'upgrade', id: u.id, cost: c, score: (rate * (u.perLevel - 1)) / c, label: `Buy ${u.name}` });
+  }
+  return out.sort((a, b) => b.score - a.score);
+}
+/** One Service Manager action: buy the best value-per-dollar tech hire OR shop upgrade.
+ *  No Accountant: simple, predictable rule - spend at most half of cash on one purchase.
+ *  With an Accountant: keep a reserve (N s of income) and spend only a share of the cash above it. */
+function spendableCash(s: GameState): number {
+  const rule = accountantRule(s);
+  return Math.max(0, s.cash - (rule ? managerReserve(s) : 0));
+}
+function managerBudget(s: GameState): number {
+  const rule = accountantRule(s);
+  return spendableCash(s) * (rule ? rule.spendFraction : balance.estimator.spendFraction);
+}
+function doManagerBuy(s: GameState, o: Opt, rule: ReturnType<typeof accountantRule>): ManagerBuy {
+  if (o.kind === 'hire') { hire(s, o.id); dispatch(s, o.id); }
+  else buyUpgrade(s, o.id);
+  const short = o.label.replace(/^(Hire|Buy) /, '') + ', $' + fmt(o.cost);
+  s.buyLog = [{ text: short, cost: o.cost }, ...(s.buyLog || [])].slice(0, 10);
+  return { kind: o.kind, id: o.id, job: o.kind === 'hire' ? o.id : undefined, cost: o.cost, reason: `${o.label}: ${rule ? 'best return' : 'best value'}` };
+}
+/** One Service Manager action: buy the best value-per-dollar tech hire OR shop upgrade.
+ *  No Accountant: simple, predictable rule - spend at most half of cash on one purchase.
+ *  With an Accountant: keep a reserve (N s of income) and spend only a share of the cash above it.
+ *  If the best affordable pick stays over that budget for waitSeconds, buy it anyway (still keep the reserve). */
+export function estimatorStep(s: GameState): ManagerBuy | null {
+  const rule = accountantRule(s);
+  const bestBudget = managerOptions(managerBudget(s), s)[0];
+  if (bestBudget) { s.managerWait = 0; return doManagerBuy(s, bestBudget, rule); }
+  const bestSpendable = managerOptions(spendableCash(s), s)[0];
+  if (bestSpendable && (s.managerWait || 0) >= balance.estimator.waitSeconds) {
+    s.managerWait = 0;
+    return doManagerBuy(s, bestSpendable, rule);
+  }
+  return null;
+}
+export function managerStatus(s: GameState): string {
+  if (!(s.upgrades.manager > 0)) return 'Not hired yet';
+  const all = managerOptions(balance.maxCash, s);
+  if (!all.length) return 'Nothing left to buy';
+  const spendable = spendableCash(s);
+  const bestSpendable = managerOptions(spendable, s)[0];
+  const bestBudget = managerOptions(managerBudget(s), s)[0];
+  if (!bestBudget) {
+    const target = bestSpendable || all[0];
+    return `Saving for: ${target.label} ($${fmt(target.cost)})`;
+  }
+  const reserve = managerReserve(s);
+  if (accountantRule(s) && reserve > 0) return `Keeping $${fmt(reserve)} reserve (Accountant)`;
+  const every = estimatorInterval(s);
+  const left = Math.max(0, Math.ceil(every - (s.estClock || 0)));
+  return `Next buy in ${left}s`;
+}
+
+// ---------- time ----------
+const emptyReport = (): SimReport => ({ earned: 0, spent: 0, byJob: {}, hires: {}, buys: [], repGained: 0, unlocked: [] });
+function noteBuy(rep: SimReport, a: ManagerBuy) {
+  if (a.kind === 'hire') rep.hires[a.id] = (rep.hires[a.id] || 0) + 1;
+  rep.buys.push(a); rep.spent += a.cost;
+}
+function earnChunk(s: GameState, dt: number, rep: SimReport, repEff = 1) {
+  if (!(dt > 0)) return;
+  const rr = repRate(s) * dt * repEff; // measured before any unlock bonus applies (no compounding)
+  for (const j of JOBS) {
+    const r = jobRate(s, j.id);
+    if (r > 0) { const got = addCash(s, r * dt); rep.byJob[j.id] = (rep.byJob[j.id] || 0) + got; rep.earned += got; }
+  }
+  if (rr > 0) { const r0 = s.rep; rep.unlocked.push(...addRep(s, rr)); rep.repGained += s.rep - r0; }
+}
+/** Advance by dt seconds: income, plus estimator actions on their interval. Used live and offline. */
+export function simulate(s: GameState, dt: number): SimReport {
+  const rep = emptyReport();
+  if (!(dt > 0) || !Number.isFinite(dt)) return rep;
+  const every = estimatorInterval(s);
+  if (!Number.isFinite(every)) { earnChunk(s, dt, rep); return rep; }
+  let left = dt;
+  while (left > 1e-9) {
+    const step = Math.min(left, Math.max(1e-6, every - s.estClock));
+    earnChunk(s, step, rep);
+    s.estClock += step; left -= step;
+    if (s.estClock >= every - 1e-9) {
+      s.estClock = 0;
+      const a = estimatorStep(s);
+      if (a) noteBuy(rep, a);
+      else if (managerOptions(spendableCash(s), s)[0]) s.managerWait = (s.managerWait || 0) + every;
+      else s.managerWait = 0;
+    }
+  }
+  return rep;
+}
+/** Plain income for dt seconds (no estimator). Kept for simple callers and the soak tests. */
+export function advance(s: GameState, dt: number): number {
+  if (!(dt > 0) || !Number.isFinite(dt)) return 0;
+  const r = emptyReport(); earnChunk(s, dt, r); return r.earned;
+}
+
+/** Catch up to `nowMs`: idle income for the elapsed time, capped (8h).
+ *  A long absence (welcome-back threshold): cash at the rate you left with, then a capped
+ *  manager burst on return (no compounding). Short / live ticks: income + the manager's
+ *  normal interval, so a just-loaded save or a 100ms tick does not dump the offline burst. */
+export function applyElapsed(s: GameState, nowMs: number): ElapsedResult {
+  if (!Number.isFinite(nowMs)) return { ...emptyReport(), seconds: 0, capped: false };
+  const rawSec = (nowMs - s.lastSeen) / 1000;
+  s.lastSeen = nowMs;
+  if (!(rawSec > 0)) return { ...emptyReport(), seconds: 0, capped: false };
+  const cap = balance.offlineCapHours * 3600;
+  const seconds = Math.min(rawSec, cap);
+  if (seconds < balance.offlinePopupMinSeconds) {
+    const rep = simulate(s, seconds * balance.offlineEfficiency);
+    return { ...rep, seconds, capped: rawSec > cap };
+  }
+  const rep = emptyReport();
+  // Offline: cash at the rate you left with; reputation builds slower without you (offlineRepEfficiency).
+  earnChunk(s, seconds * balance.offlineEfficiency, rep, balance.offlineRepEfficiency);
+  const lv = s.upgrades.manager || 0;
+  const hireCap = lv * (balance.estimator.offlineHireCapPerLevel || 0);
+  for (let i = 0; i < hireCap; i++) {
+    const a = estimatorStep(s);
+    if (!a) break;
+    noteBuy(rep, a);
+  }
+  return { ...rep, seconds, capped: rawSec > cap };
+}
+
+/** Short "while you were away" lines for the popup. */
+export function awayLines(r: ElapsedResult): string[] {
+  const lines = [`Away ${fmtDuration(r.seconds)}${r.capped ? ' (8h max)' : ''}: +$${fmt(r.earned)}`];
+  const buys = r.buys || [];
+  if (r.earned <= 0 && !buys.length && !(r.repGained > 0)) return [lines[0]];
+  const jobs = JOBS.filter((j) => (r.byJob[j.id] || 0) > 0).sort((a, b) => r.byJob[b.id] - r.byJob[a.id]).slice(0, 3);
+  for (const j of jobs) lines.push(`${j.icon} ${j.name}: +$${fmt(r.byJob[j.id])}`);
+  if (r.repGained > 0) lines.push(`⭐ Reputation +${fmt(r.repGained)}`);
+  const opened = (r.unlocked || []).map((id) => clientDef(id)?.name ?? id);
+  if (opened.length) lines.push(`🏢 New client${opened.length > 1 ? 's' : ''}: ${opened.slice(0, 2).join(', ')}${opened.length > 2 ? ' +' + (opened.length - 2) : ''}`);
+  // group the Service Manager's purchases by reason, one line each
+  const counts = new Map<string, number>();
+  for (const b of buys) counts.set(b.reason, (counts.get(b.reason) || 0) + 1);
+  const hiredTotal = Object.values(r.hires).reduce((a, b) => a + b, 0);
+  if (hiredTotal > 0) lines.push(`🧑‍💼 Manager hired ${hiredTotal} tech${hiredTotal > 1 ? 's' : ''} ($${fmt(r.spent)})`);
+  for (const [reason, n] of [...counts].slice(0, 3)) lines.push(`• ${reason}${n > 1 ? ' x' + n : ''}`);
+  return lines.map((l) => (l.length > 46 ? l.slice(0, 45) + '…' : l));
+}
+
+// ---------- rush service calls ----------
+const gap = (s: GameState) => balance.rush.minGap + nextRand(s) * (balance.rush.maxGap - balance.rush.minGap);
+export function rushBonus(s: GameState, job: string): number {
+  const byTap = tapValue(s, job) * balance.rush.bonusTaps;
+  const byIncome = incomeRate(s) * balance.rush.bonusIncomeSeconds;
+  return Math.max(byTap, byIncome) * clientMult(s, 'rush');
+}
+/** Live-play only (never called for offline time). */
+export function tickRush(s: GameState, dt: number) {
+  if (!(dt > 0) || !Number.isFinite(dt)) return;
+  if (s.rush) {
+    s.rush.left -= dt;
+    if (s.rush.left <= 0) { s.rush = null; s.rushIn = gap(s); }
+    return;
+  }
+  s.rushIn -= dt;
+  if (s.rushIn <= 0) {
+    const open = JOBS.filter((j) => s.jobs[j.id].unlocked);
+    const job = open[Math.min(open.length - 1, Math.floor(nextRand(s) * open.length))].id;
+    s.rush = { job, left: balance.rush.timeLimit, need: balance.rush.taps, taps: 0, title: rushTitle(s, job) };
+  }
+}
+export function rushRespond(s: GameState): { done: boolean; bonus: number } {
+  if (!s.rush) return { done: false, bonus: 0 };
+  s.rush.taps++;
+  if (s.rush.taps < s.rush.need) return { done: false, bonus: 0 };
+  const bonus = addCash(s, rushBonus(s, s.rush.job));
+  addRep(s, jobDef(s.rush.job)!.rep * balance.rush.bonusRepJobs * repMult(s));
+  s.rush = null; s.rushIn = gap(s);
+  return { done: true, bonus };
+}
+
+// ---------- Friday nuisance calls (Mike) ----------
+export const isFriday = (nowMs: number) => new Date(nowMs).getDay() === 5;
+const mikeRule = (nowMs: number) => isFriday(nowMs) ? MIKE.friday : MIKE.weekday;
+const mikeGap = (s: GameState, nowMs: number) => {
+  const r = mikeRule(nowMs);
+  return r.minGap + nextRand(s) * (r.maxGap - r.minGap);
+};
+function pickLine(s: GameState, lines: string[]): string {
+  return lines[Math.min(lines.length - 1, Math.floor(nextRand(s) * lines.length))];
+}
+export function genTitle(s: GameState): string {
+  const g = CALLS.gen;
+  return pickLine(s, g.who) + ' ' + pickLine(s, g.sure) + ' ' + pickLine(s, g.issue) + '. ' + pickLine(s, g.tail);
+}
+export function rushTitle(s: GameState, job: string): string {
+  const map = CALLS.rushTitles as Record<string, string[]>;
+  return pickLine(s, map[job] || map.default);
+}
+function mikeCallTitle(s: GameState): string {
+  const w = CALLS.titleWeights;
+  const roll = nextRand(s);
+  if (roll < w.generated) return genTitle(s);
+  if (roll < w.generated + w.apprentice) return pickLine(s, CALLS.gen.apprentice);
+  if (roll < w.generated + w.apprentice + w.office) return pickLine(s, CALLS.gen.office);
+  return pickLine(s, MIKE.titles);
+}
+function startMike(s: GameState, nowMs: number): MikeCall {
+  const rule = mikeRule(nowMs);
+  const title = mikeCallTitle(s);
+  const quip = pickLine(s, isFriday(nowMs) ? MIKE.quips : MIKE.weekdayQuips);
+  const callback = pickLine(s, MIKE.callbacks);
+  const rants = !!((nextRand(s) < rule.rantChance));
+  const rant = rants ? pickLine(s, MIKE.rants) : null;
+  const stormed = !!(rants && nextRand(s) < MIKE.stormBackChance);
+  let pulledJob: string | null = null;
+  for (const j of JOBS) if (s.jobs[j.id].out > 0) { pulledJob = j.id; break; }
+  const duration = MIKE.durationSeconds;
+  return { tech: 'Mike', title, quip, callback, rant, left: duration, duration, pulledJob, stormed, rantAt: duration * MIKE.rantAtFraction, payout: MIKE.payout };
+}
+
+/** Live-play only (never called for offline time). Clock is passed in so tests can inject a Friday. */
+export function tickMike(s: GameState, dt: number, nowMs: number): MikeTick {
+  const out = (): MikeTick => ({ spawned: false, rantStarted: false, ended: null, call: s.mike });
+  if (!(dt > 0) || !Number.isFinite(dt) || !Number.isFinite(nowMs)) return out();
+  if (s.mike) {
+    const prevLeft = s.mike.left;
+    s.mike.left -= dt;
+    let rantStarted = false;
+    if (s.mike.rant) {
+      const rantLeft = s.mike.duration - s.mike.rantAt;
+      if (prevLeft > rantLeft && s.mike.left <= rantLeft) {
+        rantStarted = true;
+        if (s.mike.stormed) {
+          const after = rantLeft - s.mike.left;
+          s.mike.duration = MIKE.stormBackSeconds / 0.2;
+          s.mike.left = MIKE.stormBackSeconds - after;
+          s.mike.rantAt = 0;
+        }
+      }
+    }
+    if (s.mike.left <= 0) {
+      const ended = s.mike;
+      if (ended.payout > 0) addCash(s, ended.payout);
+      if (ended.stormed && ended.pulledJob) recall(s, ended.pulledJob, 1);
+      s.mike = null;
+      s.mikeIn = mikeGap(s, nowMs);
+      return { spawned: false, rantStarted, ended, call: null };
+    }
+    return { spawned: false, rantStarted, ended: null, call: s.mike };
+  }
+  s.mikeIn -= dt;
+  if (s.mikeIn > 0) return out();
+  s.mikeIn = mikeGap(s, nowMs);
+  if (nextRand(s) >= mikeRule(nowMs).callChance) return out();
+  s.mike = startMike(s, nowMs);
+  s.daysRuined++;
+  if (isFriday(nowMs)) s.fridaysRuined++;
+  return { spawned: true, rantStarted: false, ended: null, call: s.mike };
+}
