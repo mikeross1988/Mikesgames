@@ -1,32 +1,56 @@
 [
   {
     "id": "ext",
-    "name": "Extinguisher Tech",
+    "name": "Extinguisher Techs",
     "short": "Extinguisher",
-    "cred": "NFPA 10 trained tech, ULC-listed service agency"
+    "emoji": "🧯",
+    "icon": "icon_extinguisher",
+    "cred": "NFPA 10 trained tech, ULC-listed service agency",
+    "does": "Monthly inspections, annual maintenance, recharges"
   },
   {
     "id": "fa",
-    "name": "Fire Alarm Tech",
+    "name": "Fire Alarm Techs",
     "short": "Fire Alarm",
-    "cred": "CFAA-registered fire alarm technician"
+    "emoji": "🔔",
+    "icon": "icon_panel",
+    "cred": "CFAA-registered fire alarm technician",
+    "ranks": [
+      "Apprentice",
+      "CFAA Tech",
+      "Senior CFAA Tech"
+    ],
+    "does": "Annuals (S536), quarterlies, verifications (S537), troubles, FA repairs, emergency lighting inspections",
+    "explain": "Fire alarm techs test and service alarm panels, detectors and horns. A CFAA tech is registered with the Canadian Fire Alarm Association, which is what lets them sign off annuals. Apprentices work under one. Seniors take the big jobs."
   },
   {
     "id": "spr",
-    "name": "Sprinkler Fitter",
+    "name": "Sprinkler Techs",
     "short": "Sprinkler",
-    "cred": "427A Sprinkler & Fire Protection Installer"
+    "emoji": "💧",
+    "icon": "icon_sprinkler",
+    "cred": "427A Sprinkler & Fire Protection Installer",
+    "ranks": [
+      "Apprentice",
+      "427A Fitter",
+      "Senior Fitter"
+    ],
+    "does": "Inspections, NFPA 25 quarterly & annual, flow tests, fire pumps, burst pipes",
+    "explain": "Sprinkler fitters install and inspect the pipes, valves and pumps that put water on a fire. A 427A is the Ontario sprinkler and fire protection installer licence. Apprentices work toward it. Seniors run flow tests and fire pumps."
   },
   {
     "id": "elec",
-    "name": "Electrician",
+    "name": "Electricians",
     "short": "Electrician",
-    "cred": "309A Construction & Maintenance Electrician"
-  },
-  {
-    "id": "any",
-    "name": "Any trade",
-    "short": "Any trade",
-    "cred": "Whoever's closest with the right part"
+    "emoji": "⚡",
+    "icon": "icon_emlight",
+    "cred": "309A Construction & Maintenance Electrician",
+    "ranks": [
+      "Apprentice",
+      "309A Electrician",
+      "Senior Electrician"
+    ],
+    "does": "Installs or relocates FA panels and installs emergency lighting, on GC projects. A CFAA tech then verifies (S537).",
+    "explain": "Electricians run the power for alarm panels, emergency lights and exit signs. A 309A is the Ontario construction and maintenance electrician licence. Apprentices work toward it. Seniors lead panel installs on GC projects."
   }
 ]

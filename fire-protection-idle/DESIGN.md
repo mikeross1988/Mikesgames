@@ -82,3 +82,19 @@ Recall buttons, rush call minigame variants, prestige ("second shop"), more clie
 
 ## v0.3.3
 - **Mike, any day:** weekday/weekend nuisance calls (gaps 4–8 min, chance 0.5, rant 10%) plus worse Fridays (2–4 min, chance 0.8, rant 35%). Friday quips stay Friday-only; weekday quips in `mike.json`. Header shows `Days ruined: X (Fridays: Y)`. Old v3 `fridaysRuined` migrates into both counters.
+
+## v0.6.0 (fix round 6)
+- **Map blocker:** Chrome paints a canvas it could not allocate as a white box with a broken-image icon. The Service map backing store scaled with devicePixelRatio / page zoom with no limit, so a big scale (Samsung with zoom, long session) could fail. Now `pickScale` caps the canvas (`balance.map`: 3M pixels, 4096 px side), `canvasWorks()` probes it every second, and a failed or lost canvas switches to a code-drawn inline SVG city (`#map-fallback`, no images) and retries the canvas every 4 s. `pix()` uses a 1px transparent GIF, never an empty src. Tests: `tests/map_file.test.ts` (file://, migrated v4 save, long 10x session with hide/show, absurd DPR, forced canvas failure, no broken `<img>`).
+- **Title:** both buttons every time. New: "Watch how to play" / "Just start". With a save: "How to play" / "Continue".
+- **Trades:** Fire Alarm (CFAA), Sprinkler (427A) and Electrician (309A) keep apprentice > licensed > senior, each with a plain-words `explain` in trades.json shown in its info panel. Extinguisher is plain techs (`ladder:false` in jobs.json): no ranks, no Senior, all ext work is minRank 0. Old ranked ext crews migrate to plain techs worth the same (cred x2, senior x4, `out` scaled).
+- **Lines:** a line never names a trade the player lacks. `calls.json tradeWords` lists the words per trade; `lineOk`/`pickOk` filter chatter, Kyle, Mike's titles/quips/rants/callbacks/grumbles/nuisance calls. A trade is open with techs hired and work unlocked (electricians: techs). Rush emergencies only for staffed trades. Ground-fault hunts only with fire alarm open. Test: `tests/chatter.test.ts`.
+- **Mike:** weekday gap 70-140 s, Friday 50-110 s (call to call about 2-3 min at 1x, cooldown 45 s kept). A save that never had a Mike call gets him 75-90 s after loading.
+- **Tagline** names electricians. Version 0.6.0. Save version unchanged (5).
+
+## v0.6.0 final batch (small crews, Mike)
+- **Crew cap** (`balance.crew`): fire alarm, sprinkler and electrician crews start at 4 and get +2 per van tier (Used Pickup, Cargo, Sprinter, Fleet) = 12 max. Extinguisher: 25, +5 per tier = 45. Hiring always brings in an apprentice; at the cap the button reads "Crew full n/cap".
+- **Named people:** each ladder tech is a person (`crew.json` names, stable per trade): "Amir · CFAA Tech". Tap a name to pick him; Train / Make senior act on the picked person or the longest-serving one in line, and the button names him. A promotion shows a short line (`crew.json promo`, through the trade filter).
+- **Ranks** (`balance.ranks`): bill x1 / x2.5 / x5 (senior = 5x apprentice), reputation x1 / x1.5 / x2.5. Course price = hireBase x trainCost[rank] x trainGrowth^(courses already done to that rank): trainCost [0, 10, 1,000,000], growth 3. Hiring more apprentices never raises the course price.
+- **Old saves over the cap** (`fitCrew` at load): keep the best people up to the cap, promote until the crew earns what it did, then fold any shortfall into a per-trade crew bonus (`jobs[id].mult`) so income and reputation are kept. No NaN, no unpayable price.
+- **Manager:** hires up to the cap, trains, then buys upgrades (hire options vanish at the cap).
+- **Pacing (perfect bot, seeds 1-2):** 2nd client 9.6 min, $1M 15.8-16.1 min, $1B 35.5-35.7 min, every client 3.28 h, first senior ~32 min. Gaps: <= 78 s in the first hour, <= 15 min later (full crews, saving for senior courses and big upgrades). Before: 9.6 / 14.5 / 28.4 min, 3.16 h. `node tools/pace.ts` prints these.

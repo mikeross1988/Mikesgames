@@ -1,39 +1,177 @@
 {
   "inspector": {
-    "firstDelay": 240, "minGap": 300, "maxGap": 600,
-    "basePass": 0.3, "passRepJobs": 15, "fineIncomeSeconds": 30, "fineCashShare": 0.05,
-    "passStar": 0.5, "failStar": 1,
-    "pass": ["Logbook's up to date. Tags are current. Novak almost smiled.", "Inspector Novak: 'Clean. Annual report on file. Carry on.'", "Passed. Novak only found one exit sign to complain about.", "Novak signed off. Gord is weirdly proud."],
-    "fail": ["Novak found an extinguisher behind a pallet. Fine issued.", "No annual report on file. Novak wrote a ticket.", "Exit sign out, emergency light dead. Order to comply.", "Logbook last signed in spring. Novak is not amused."]
+    "firstDelay": 240,
+    "minGap": 300,
+    "maxGap": 600,
+    "basePass": 0.3,
+    "passRepJobs": 15,
+    "fineIncomeSeconds": 30,
+    "fineCashShare": 0.05,
+    "passStar": 0.5,
+    "failStar": 1,
+    "pass": [
+      "Logbook's up to date. Tags are current. Novak almost smiled.",
+      "Inspector Novak: 'Clean. Annual report on file. Carry on.'",
+      "Passed. Novak only found one exit sign to complain about.",
+      "Novak signed off. Gord is weirdly proud."
+    ],
+    "fail": [
+      "Novak found an extinguisher behind a pallet. Fine issued.",
+      "No annual report on file. Novak wrote a ticket.",
+      "Exit sign out, emergency light dead. Order to comply.",
+      "Logbook last signed in spring. Novak is not amused."
+    ]
   },
   "reviews": {
-    "firstDelay": 150, "minGap": 200, "maxGap": 420,
-    "starRepBonus": 0.05, "minMult": 0.85, "maxMult": 1.05, "weightNew": 0.35,
+    "firstDelay": 150,
+    "minGap": 200,
+    "maxGap": 420,
+    "starRepBonus": 0.05,
+    "minMult": 0.85,
+    "maxMult": 1.05,
+    "weightNew": 0.35,
     "quotes": {
-      "1": ["One star. The tech left a ladder in the lobby. For a week.", "One star. Alarm went off during our open house. 'Testing,' apparently."],
-      "2": ["Two stars. Showed up. Eventually.", "Two stars. Did the job, tracked slush through the whole office."],
-      "3": ["Three stars. Fine. Nothing caught fire. Nothing got fixed either.", "Three stars. Polite tech. Paperwork went missing."],
-      "4": ["Four stars. Quick, tidy, tags on everything.", "Four stars. Tech explained the panel to our super. Twice. Patiently."],
-      "5": ["Five stars. In and out, report in my inbox before lunch.", "Five stars. They found the problem the last company missed for three years."]
+      "1": [
+        "One star. The tech left a ladder in the lobby. For a week.",
+        "One star. Alarm went off during our open house. 'Testing,' apparently."
+      ],
+      "2": [
+        "Two stars. Showed up. Eventually.",
+        "Two stars. Did the job, tracked slush through the whole office."
+      ],
+      "3": [
+        "Three stars. Fine. Nothing caught fire. Nothing got fixed either.",
+        "Three stars. Polite tech. Paperwork went missing."
+      ],
+      "4": [
+        "Four stars. Quick, tidy, tags on everything.",
+        "Four stars. Tech explained the panel to our super. Twice. Patiently."
+      ],
+      "5": [
+        "Five stars. In and out, report in my inbox before lunch.",
+        "Five stars. They found the problem the last company missed for three years."
+      ]
     }
   },
   "achievements": [
-    { "id": "coffee", "name": "Coffee First", "desc": "Did one job by hand.", "stat": "taps", "min": 1 },
-    { "id": "carpal", "name": "Carpal Tunnel", "desc": "1,000 jobs by hand. Your thumb filed a grievance.", "stat": "taps", "min": 1000 },
-    { "id": "trouble", "name": "It's Always a Trouble", "desc": "Mike ruined a day.", "stat": "daysRuined", "min": 1 },
-    { "id": "tgif", "name": "TGIF? No.", "desc": "Three Fridays ruined.", "stat": "fridaysRuined", "min": 3 },
-    { "id": "cantfire", "name": "You Can't Fire Kyle", "desc": "Tried to fire Kyle.", "stat": "kyleFireAttempts", "min": 1 },
-    { "id": "hr", "name": "HR Has Concerns", "desc": "Tried to fire Kyle ten times.", "stat": "kyleFireAttempts", "min": 10 },
-    { "id": "search", "name": "Search Party", "desc": "Found Kyle five times.", "stat": "kyleFound", "min": 5 },
-    { "id": "whisperer", "name": "Silence Button Whisperer", "desc": "Talked three supers through it.", "stat": "talkFixed", "min": 3 },
-    { "id": "archaeo", "name": "Junction Box Archaeologist", "desc": "Mike found a ground fault.", "stat": "sigDone", "min": 1 },
-    { "id": "logbook", "name": "Logbook? What Logbook?", "desc": "Failed an inspection.", "stat": "inspFail", "min": 1 },
-    { "id": "novak", "name": "Novak Approves", "desc": "Passed five inspections.", "stat": "inspPass", "min": 5 },
-    { "id": "nonotes", "name": "Five Stars, No Notes", "desc": "A client rated you 5 stars.", "stat": "maxStars", "min": 5 },
-    { "id": "rushhour", "name": "Rush Hour", "desc": "Took 25 rush calls.", "stat": "rushDone", "min": 25 },
-    { "id": "bench", "name": "Bench Warmers", "desc": "50 techs waiting in the shop at once. Payroll noticed.", "stat": "idle", "min": 50 },
-    { "id": "subbed", "name": "Sub-Contracted", "desc": "Finished three GC projects.", "stat": "gcDone", "min": 3 },
-    { "id": "ludicrous", "name": "Ludicrous Speed", "desc": "Played at 4x.", "stat": "speed4", "min": 1 },
-    { "id": "fleetweek", "name": "Fleet Week", "desc": "Bought the Van Fleet. Somebody's still gonna lose the keys.", "stat": "upg:fleet", "min": 1 }
+    {
+      "id": "coffee",
+      "name": "Coffee First",
+      "desc": "Did one job by hand.",
+      "stat": "taps",
+      "min": 1
+    },
+    {
+      "id": "carpal",
+      "name": "Carpal Tunnel",
+      "desc": "1,000 jobs by hand. Your thumb filed a grievance.",
+      "stat": "taps",
+      "min": 1000
+    },
+    {
+      "id": "trouble",
+      "name": "It's Always a Trouble",
+      "desc": "Mike ruined a day.",
+      "stat": "daysRuined",
+      "min": 1
+    },
+    {
+      "id": "tgif",
+      "name": "TGIF? No.",
+      "desc": "Three Fridays ruined.",
+      "stat": "fridaysRuined",
+      "min": 3
+    },
+    {
+      "id": "cantfire",
+      "name": "You Can't Fire Kyle",
+      "desc": "Tried to fire Kyle.",
+      "stat": "kyleFireAttempts",
+      "min": 1
+    },
+    {
+      "id": "hr",
+      "name": "HR Has Concerns",
+      "desc": "Tried to fire Kyle ten times.",
+      "stat": "kyleFireAttempts",
+      "min": 10
+    },
+    {
+      "id": "search",
+      "name": "Search Party",
+      "desc": "Found Kyle five times.",
+      "stat": "kyleFound",
+      "min": 5
+    },
+    {
+      "id": "whisperer",
+      "name": "Silence Button Whisperer",
+      "desc": "Talked three supers through it.",
+      "stat": "talkFixed",
+      "min": 3
+    },
+    {
+      "id": "archaeo",
+      "name": "Junction Box Archaeologist",
+      "desc": "Mike found a ground fault.",
+      "stat": "sigDone",
+      "min": 1
+    },
+    {
+      "id": "logbook",
+      "name": "Logbook? What Logbook?",
+      "desc": "Failed an inspection.",
+      "stat": "inspFail",
+      "min": 1
+    },
+    {
+      "id": "novak",
+      "name": "Novak Approves",
+      "desc": "Passed five inspections.",
+      "stat": "inspPass",
+      "min": 5
+    },
+    {
+      "id": "nonotes",
+      "name": "Five Stars, No Notes",
+      "desc": "A client rated you 5 stars.",
+      "stat": "maxStars",
+      "min": 5
+    },
+    {
+      "id": "rushhour",
+      "name": "Rush Hour",
+      "desc": "Took 25 rush calls.",
+      "stat": "rushDone",
+      "min": 25
+    },
+    {
+      "id": "bench",
+      "name": "Bench Warmers",
+      "desc": "50 techs waiting in the shop at once. Payroll noticed.",
+      "stat": "idle",
+      "min": 50
+    },
+    {
+      "id": "subbed",
+      "name": "Sub-Contracted",
+      "desc": "Finished three GC projects.",
+      "stat": "gcDone",
+      "min": 3
+    },
+    {
+      "id": "ludicrous",
+      "name": "Ludicrous Speed",
+      "desc": "Played at 10x.",
+      "stat": "speedMax",
+      "min": 1
+    },
+    {
+      "id": "fleetweek",
+      "name": "Fleet Week",
+      "desc": "Bought the Van Fleet. Somebody's still gonna lose the keys.",
+      "stat": "upg:fleet",
+      "min": 1
+    }
   ]
 }

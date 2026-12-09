@@ -34,10 +34,14 @@ test('job names and icons are inspection work, not firefighting', () => {
   const names = jobs.map((j: { name: string }) => j.name).join(' | ');
   hits(names, 'jobs.json names');
   hits(jobs.map((j: { icon: string }) => j.icon).join(''), 'jobs.json icons');
-  assert.match(jobs.find((j: { id: string }) => j.id === 'extinguisher').name, /tag|inspect/i);
-  assert.match(jobs.find((j: { id: string }) => j.id === 'alarm').name, /alarm|verif/i);
-  assert.match(jobs.find((j: { id: string }) => j.id === 'sprinkler').name, /sprinkler|flow/i);
-  assert.match(jobs.find((j: { id: string }) => j.id === 'pump').name, /pump/i);
+  // v0.5: jobs.json is the four trade crews; the work they do is in work.json
+  assert.match(jobs.find((j: { id: string }) => j.id === 'ext').name, /extinguisher/i);
+  assert.match(jobs.find((j: { id: string }) => j.id === 'fa').name, /alarm/i);
+  assert.match(jobs.find((j: { id: string }) => j.id === 'spr').name, /sprinkler/i);
+  assert.match(jobs.find((j: { id: string }) => j.id === 'elec').name, /electrician/i);
+  const work = JSON.parse(readFileSync(new URL('../src/data/work.json', import.meta.url), 'utf8'));
+  hits(work.map((w: { name: string }) => w.name).join(' | '), 'work.json names');
+  assert.ok(work.some((w: { name: string }) => /inspection/i.test(w.name)) && work.some((w: { name: string }) => /pump/i.test(w.name)));
 });
 
 test('upgrade names are vans, test gear, and office staff — not fire trucks', () => {

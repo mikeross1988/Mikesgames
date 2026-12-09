@@ -9,7 +9,7 @@ const T0 = 1_700_000_000_000;
 /** Kelly's early save: a 2-tech crew just starting out, estimator at L1. */
 function kellyEarly() {
   const s = G.newGame(T0, 26);
-  setCrew(s, 'extinguisher', 2);
+  setCrew(s, 'ext', 2);
   s.upgrades.manager = 1;
   s.cash = 2000;
   return s;
@@ -75,19 +75,19 @@ test('offline hire cap scales: L5 can hire more than L1, but at most 15, and sti
 // (manager L2 × cap 3 = up to 6 instant purchases, which was wiping v0.2-save cash).
 test('short elapsed (live tick / just-loaded save) does not fire the offline hire burst', () => {
   const s = G.newGame(T0, 9);
-  setCrew(s, 'extinguisher', 9);
-  s.jobs.extinguisher.out = 8;
-  s.jobs.alarm.unlocked = true; s.jobs.alarm.techs = 4; s.jobs.alarm.out = 4;
+  setCrew(s, 'ext', 9);
+  s.jobs.ext.out = 8;
+  s.jobs.fa.unlocked = true; s.jobs.fa.techs = 4; s.jobs.fa.out = 4;
   s.upgrades.manager = 2;
   s.upgrades.truck = 4; s.upgrades.tools = 2;
   s.cash = 5555;
   s.estClock = 5;
   const cash = s.cash;
-  const techs = { ext: s.jobs.extinguisher.techs, alarm: s.jobs.alarm.techs };
+  const techs = { ext: s.jobs.ext.techs, alarm: s.jobs.fa.techs };
   const r = G.applyElapsed(s, T0 + 120); // 120 ms, like the first tick after a load
   assert.equal(r.seconds, 0.12);
   assert.equal(r.buys.length, 0, `live tick spent ${r.buys.length} purchases: ${JSON.stringify(r.buys)}`);
-  assert.equal(s.jobs.extinguisher.techs, techs.ext);
-  assert.equal(s.jobs.alarm.techs, techs.alarm);
+  assert.equal(s.jobs.ext.techs, techs.ext);
+  assert.equal(s.jobs.fa.techs, techs.alarm);
   assert.ok(s.cash >= cash, `cash dropped on a 120ms tick: ${cash} -> ${s.cash}`);
 });

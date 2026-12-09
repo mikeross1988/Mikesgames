@@ -1,12 +1,12 @@
 {
-  "saveVersion": 4,
+  "saveVersion": 5,
   "saveKey": "fireChiefIdle.save",
   "startCash": 15,
   "offlineCapHours": 8,
   "offlineEfficiency": 1,
   "offlinePopupMinSeconds": 60,
   "maxCash": 1e+18,
-  "maxTechsPerJob": 500,
+  "maxTechsPerJob": 2000,
   "hireGrowth": 1.6,
   "emergencyChance": 0.05,
   "emergencyMultiplier": 5,
@@ -26,7 +26,8 @@
     "spendFraction": 0.5,
     "offlineHireCapPerLevel": 3,
     "waitSeconds": 90,
-    "saveUpSeconds": 180
+    "saveUpSeconds": 180,
+    "bigBuyFloor": 0.25
   },
   "accountant": {
     "levels": [
@@ -64,6 +65,52 @@
   "speeds": [
     1,
     2,
-    4
-  ]
+    5,
+    10
+  ],
+  "eventSpeedCap": 2,
+  "ranks": {
+    "mult": [
+      1,
+      2.5,
+      5
+    ],
+    "trainCost": [
+      0,
+      10,
+      1000000
+    ],
+    "trainGrowth": 3,
+    "repMult": [
+      1,
+      1.5,
+      2.5
+    ]
+  },
+  "readTime": {
+    "baseMs": 2500,
+    "perCharMs": 60,
+    "maxQueue": 6
+  },
+  "map": {
+    "maxCanvasPixels": 3000000,
+    "maxCanvasSide": 4096,
+    "retrySeconds": 4
+  },
+  "crew": {
+    "ladder": {
+      "base": 4,
+      "perTier": 2
+    },
+    "ext": {
+      "base": 25,
+      "perTier": 5
+    },
+    "tiers": [
+      "pickup",
+      "cargo",
+      "sprinter",
+      "fleet"
+    ]
+  }
 }

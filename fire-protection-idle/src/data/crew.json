@@ -1,0 +1,19 @@
+{
+  "names": ["Dave", "Sam", "Rick", "Tony", "Marco", "Jen", "Steve", "Priya", "Luc", "Darnell", "Kev", "Amir", "Shawn", "Nicole", "Paulo", "Brent", "Tash", "Gerry", "Owen", "Sandeep", "Moe", "Carla", "Jordie", "Vic", "Hank", "Raj", "Tom", "Ange", "Dmitri", "Kayla", "Phil", "Benny"],
+  "promo": {
+    "1": [
+      "{name} passed. {name} is a {rank} now. Mike: \"Don't let it go to your head.\"",
+      "🎓 {name} is now a {rank}. Bought the crew Timmies to celebrate. With the company card.",
+      "{name} got the card in the mail: {rank}. Framed it. In the van.",
+      "Mike: \"{name}'s a {rank} now. Still can't park the van.\"",
+      "{name} made {rank}. Bills double now. Complains double too."
+    ],
+    "2": [
+      "⭐ {name} made {rank}. Gets the good clipboard now.",
+      "Mike: \"{name}'s a {rank}. Took him long enough. Took me longer.\"",
+      "{name} is a {rank}. Now trains the apprentices. God help them.",
+      "⭐ {rank}: {name}. First thing he did was move his seat in the van.",
+      "{name} made {rank}. Bills big, knows every super by name."
+    ]
+  }
+}

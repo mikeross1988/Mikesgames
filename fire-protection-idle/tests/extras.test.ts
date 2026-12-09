@@ -10,15 +10,17 @@ import info from '../src/data/info.json' with { type: 'json' };
 import { setCrew } from './helpers.ts';
 const T0 = new Date(2026, 11, 7, 10).getTime();
 
-test('speed toggle: 1x/2x/4x only, saved', () => {
+test('speed toggle (v0.5, Mike asked): 1x/2x/5x/10x only, saved; an old 4x save comes back as 5x', () => {
   const s = G.newGame(T0, 1);
   assert.equal(s.speed, 1);
-  for (const v of [2, 4, 1]) { G.setSpeed(s, v); assert.equal(s.speed, v); }
-  G.setSpeed(s, 3); assert.equal(s.speed, 1, 'bad value ignored');
+  for (const v of [2, 5, 10, 1]) { G.setSpeed(s, v); assert.equal(s.speed, v); }
+  G.setSpeed(s, 4); assert.equal(s.speed, 1, 'bad value ignored');
   G.setSpeed(s, NaN as any); assert.equal(s.speed, 1);
-  G.setSpeed(s, 4);
-  assert.equal(deserialize(serialize(s), T0).state.speed, 4);
-  assert.deepEqual(G.SPEEDS, [1, 2, 4]);
+  G.setSpeed(s, 10);
+  assert.equal(deserialize(serialize(s), T0).state.speed, 10);
+  assert.deepEqual(G.SPEEDS, [1, 2, 5, 10]);
+  const old = JSON.parse(serialize(s)); old.v = 4; old.speed = 4; old.jobs = { extinguisher: { unlocked: true, techs: 1, out: 1 } };
+  assert.equal(deserialize(JSON.stringify(old), T0).state.speed, 5);
 });
 
 test('Coordinator: an office hire that auto-taps the best job (income and reputation, offline too)', () => {
@@ -38,9 +40,10 @@ test('manager scores shop AND office items (buys a Coordinator when it is the be
   const s = G.newGame(T0, 3);
   s.upgrades.manager = 1;
   s.cash = G.upgradeCost(s, 'coordinator') * 2.5;
-  s.jobs.extinguisher.techs = 40; s.jobs.emlight_m.techs = 40; // big bench, nobody out: hires are dear, income 0
+  s.jobs.ext.techs = 40; s.jobs.fa.techs = 40; // big bench, nobody out: hires are dear, income 0
+  s.jobs.elec.techs = 2; // Mike (Dec 9): the manager hires up to 2 electricians for GC projects before upgrades
   assert.ok(!G.managerOptions(G.BALANCE.maxCash, s).some((o) => o.id === 'hands'), 'no Coordinator yet: a Dispatcher adds nothing, so it is not a pick');
-  const w = G.newGame(T0, 3); setCrew(w, 'extinguisher', 5); w.upgrades.coordinator = 1;
+  const w = G.newGame(T0, 3); setCrew(w, 'ext', 5); w.upgrades.coordinator = 1;
   const opts = G.managerOptions(G.BALANCE.maxCash, w).map((o) => o.id);
   for (const id of ['coordinator', 'admin', 'truck', 'tools']) assert.ok(opts.includes(id), id + ' is considered');
   // v0.4 bot-player find: Coordinator x Dispatcher multiplied into a runaway. The Coordinator books at base tap
@@ -55,7 +58,7 @@ test('manager scores shop AND office items (buys a Coordinator when it is the be
 test('manager saves up for a big shop item that is minutes away instead of frittering cash on weak hires', () => {
   const s = G.newGame(T0, 4);
   s.upgrades.manager = 5;
-  setCrew(s, 'extinguisher', 60); setCrew(s, 'emlight_m', 60);
+  setCrew(s, 'ext', 60); setCrew(s, 'fa', 60);
   const top = G.managerOptions(G.BALANCE.maxCash, s)[0];
   assert.equal(top.kind, 'upgrade');
   const name = G.upgradeDef(top.id)!.name;
@@ -72,7 +75,7 @@ test('manager saves up for a big shop item that is minutes away instead of fritt
   assert.equal(b?.id, top.id);
   assert.ok(G.managerStatus(s).startsWith('Last: ' + name), G.managerStatus(s));
   // never saves forever: after saveUpSeconds it spends on the best thing it can pay for
-  const t = G.newGame(T0, 4); t.upgrades.manager = 5; setCrew(t, 'extinguisher', 60); setCrew(t, 'emlight_m', 60);
+  const t = G.newGame(T0, 4); t.upgrades.manager = 5; setCrew(t, 'ext', 60); setCrew(t, 'fa', 60);
   t.cash = G.managerOptions(G.BALANCE.maxCash, t)[0].cost * 0.7;
   G.simulate(t, G.BALANCE.estimator.saveUpSeconds + 120);
   assert.ok(t.buyLog.length > 0, 'bought something eventually');
@@ -83,25 +86,25 @@ test('manager status: last buy and next target; reserve is a sub-note; nothing l
   assert.equal(G.managerStatus(s), 'Not hired yet');
   s.upgrades.manager = 1; s.cash = 1000;
   assert.match(G.managerStatus(s), /^Last: nothing yet · Next: .+\(\$/);
-  setCrew(s, 'extinguisher', 20); s.upgrades.accountant = 1; s.cash = 1e6;
+  setCrew(s, 'ext', 20); s.upgrades.accountant = 1; s.cash = 1e6;
   assert.match(G.managerNote(s), /^Keeping \$.+ reserve \(Accountant\)$/);
-  for (const j of G.JOBS) { s.jobs[j.id].unlocked = true; s.jobs[j.id].techs = G.BALANCE.maxTechsPerJob; }
+  for (const j of G.JOBS) { s.jobs[j.id].techs = G.BALANCE.maxTechsPerJob; s.jobs[j.id].sen = G.BALANCE.maxTechsPerJob; s.jobs[j.id].cred = 0; } // v0.5: everyone senior = nothing to train
   for (const u of G.UPGRADES) s.upgrades[u.id] = u.maxLevel;
   assert.equal(G.managerStatus(s), 'Nothing left to buy');
 });
 
 test('business costs: payroll (idle techs too), wear, tax; net is below gross but never negative', () => {
   const s = G.newGame(T0, 6);
-  setCrew(s, 'extinguisher', 10);
+  setCrew(s, 'ext', 10);
   const b = G.books(s);
   assert.ok(b.gross > 0 && b.payroll > 0 && b.wear > 0 && b.tax > 0);
   assert.ok(Math.abs(b.net - (b.gross - b.payroll - b.wear - b.tax)) < 1e-9);
   assert.ok(Math.abs(G.incomeRate(s) - b.net) < 1e-9, 'income shown is what lands in the bank');
-  s.jobs.extinguisher.techs = 40; // 30 idle on the bench, still paid
+  s.jobs.ext.techs = 40; // 30 idle on the bench, still paid
   const b2 = G.books(s);
   assert.ok(b2.payroll > b.payroll);
   assert.ok(b2.net >= 0, 'costs are capped: no debt');
-  s.jobs.extinguisher.out = 0;
+  s.jobs.ext.out = 0;
   const b3 = G.books(s);
   assert.equal(b3.net, 0); assert.equal(b3.payroll, 0, 'no work, no billable payroll drain (no debt spiral)');
 });
@@ -137,6 +140,6 @@ test('fmt never shows e-notation, NaN or Infinity, up to the cap and beyond', ()
 
 test('info cards: every button and panel has an ⓘ entry', () => {
   const keys = Object.keys(info);
-  for (const k of ['tap', 'hire', 'send', 'sendall', 'rush', 'mike', 'gc', 'kyle', 'manager', 'speed', 'menu', 'costs', 'calendar', 'clients', 'shop', 'buylog', 'inspector']) assert.ok(keys.includes(k), k);
+  for (const k of ['tap', 'hire', 'send', 'sendall', 'rush', 'mike', 'gc', 'kyle', 'manager', 'speed', 'menu', 'costs', 'calendar', 'clients', 'shop', 'buylog', 'inspector', 'trades', 'train']) assert.ok(keys.includes(k), k);
   for (const v of Object.values(info) as any[]) assert.ok(v.title && v.body && v.body.length <= 400, v.title);
 });

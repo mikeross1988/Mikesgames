@@ -2233,16 +2233,31 @@ body.tutoring { padding-bottom: 55vh; } /* room to scroll bottom-of-page targets
     return opts.filter((o) => o.score >= floor).reduce((a, b) => b.score * b.cost > a.score * a.cost ? b : a);
   }
   function estimatorStep(s) {
-    const rule = accountantRule(s);
+    const pick2 = managerPick(s);
+    if (pick2 && pick2.kind === "hire" && pick2.id !== "elec") return doManagerBuy(s, pick2.opt, accountantRule(s));
+    const e = electricianPick(s);
+    if (e) return doManagerBuy(s, e, accountantRule(s));
+    if (!pick2) return null;
+    return doManagerBuy(s, pick2.opt, accountantRule(s));
+  }
+  var ELEC_MANAGER_MAX = 2;
+  function electricianPick(s) {
+    const st = s.jobs.elec;
+    if (!st || st.techs >= ELEC_MANAGER_MAX) return null;
+    const c = hireCost(s, "elec");
+    if (!Number.isFinite(c) || c > managerBudget(s)) return null;
+    return { kind: "hire", id: "elec", cost: c, score: 0, label: "Hire Electrician" };
+  }
+  function managerPick(s) {
     const plan = managerPlan(s);
     const wait = s.managerWait || 0;
     const spend = spendableCash(s);
-    if (plan.target && !plan.saving && plan.target.kind === "upgrade" && plan.target.cost <= spend) return doManagerBuy(s, plan.target, rule);
+    if (plan.target && !plan.saving && plan.target.kind === "upgrade" && plan.target.cost <= spend) return { kind: "upgrade", id: plan.target.id, opt: plan.target };
     if (plan.saving && wait < balance_default.estimator.saveUpSeconds) return null;
     const bestBudget = pickBig(managerOptions(managerBudget(s), s));
-    if (bestBudget) return doManagerBuy(s, bestBudget, rule);
+    if (bestBudget) return { kind: bestBudget.kind, id: bestBudget.id, opt: bestBudget };
     const bestSpendable = managerOptions(spend, s)[0];
-    if (bestSpendable && wait >= balance_default.estimator.waitSeconds) return doManagerBuy(s, bestSpendable, rule);
+    if (bestSpendable && wait >= balance_default.estimator.waitSeconds) return { kind: bestSpendable.kind, id: bestSpendable.id, opt: bestSpendable };
     return null;
   }
   function managerStatus(s) {
@@ -2786,6 +2801,11 @@ body.tutoring { padding-bottom: 55vh; } /* room to scroll bottom-of-page targets
     s.gcOffer = null;
     return true;
   }
+  function managerTakesProject(s) {
+    if (!((s.upgrades.manager || 0) > 0) || !s.gcOffer || s.gc) return false;
+    if (!Object.keys(s.gcOffer.crew || { [s.gcOffer.trade]: 1 }).includes("elec")) return false;
+    return acceptProject(s);
+  }
   function declineProject(s) {
     s.gcOffer = null;
     s.gcIn = gap2(s);
@@ -2969,6 +2989,7 @@ body.tutoring { padding-bottom: 55vh; } /* room to scroll bottom-of-page targets
       tickRush(s, dt, nowMs);
       f.mike = tickMike(s, dt, nowMs);
       f.pj = tickProjects(s, dt);
+      managerTakesProject(s);
       f.ky = tickKyle(s, dt);
       f.iv = tickInspector(s, dt);
       f.rv = tickReviews(s, dt);

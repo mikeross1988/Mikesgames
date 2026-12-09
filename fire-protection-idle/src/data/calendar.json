@@ -1,13 +1,105 @@
 {
   "dayMinutes": 8,
   "startDow": 1,
-  "days": ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"],
-  "stacked": { "gapMult": 0.7, "callChanceAdd": 0.1, "rantChanceAdd": 0.15 },
+  "days": [
+    "Sun",
+    "Mon",
+    "Tue",
+    "Wed",
+    "Thu",
+    "Fri",
+    "Sat"
+  ],
+  "stacked": {
+    "gapMult": 0.7,
+    "callChanceAdd": 0.1,
+    "rantChanceAdd": 0.15
+  },
   "seasonTitleChance": 0.35,
   "seasons": {
-    "winter": { "months": [12, 1, 2], "label": "❄️ Winter", "rushGapMult": 0.85, "titles": ["Dry valve tripped: frozen pipe in the loading dock", "Heat tape failed in the sprinkler room", "Snowbank buried the FDC again", "Frozen drum drip. Water everywhere.", "Plow hit the hydrant. Of course."] },
-    "spring": { "months": [3, 4, 5], "label": "🌱 Spring", "rushGapMult": 1, "titles": ["Spring melt: water in the sprinkler room", "Spring cleaning dust set off the smokes", "Roofers cut the alarm wire. Again."] },
-    "summer": { "months": [6, 7, 8], "label": "☀️ Summer", "rushGapMult": 1.15, "titles": ["Heat wave: panel room is 40 degrees", "Construction dust in every smoke detector", "Kids pulled the station at the splash pad building"] },
-    "fall": { "months": [9, 10, 11], "label": "🍂 Fall", "rushGapMult": 0.95, "titles": ["Back-to-school drill. Panel's not happy.", "Leaves clogged the dry system drain", "Halloween fog machine set off the detectors"] }
+    "winter": {
+      "months": [
+        12,
+        1,
+        2
+      ],
+      "label": "❄️ Winter",
+      "rushGapMult": 0.85,
+      "titles": [
+        {
+          "crew": "spr",
+          "title": "Dry valve tripped: frozen pipe in the loading dock"
+        },
+        {
+          "crew": "spr",
+          "title": "Heat tape failed, sprinkler room pipes freezing"
+        },
+        {
+          "crew": "spr",
+          "title": "Frozen drum drip burst. Water everywhere."
+        },
+        {
+          "crew": "spr",
+          "title": "Plow hit the hydrant. It's gushing."
+        }
+      ]
+    },
+    "spring": {
+      "months": [
+        3,
+        4,
+        5
+      ],
+      "label": "🌱 Spring",
+      "rushGapMult": 1,
+      "titles": [
+        {
+          "crew": "spr",
+          "title": "Spring melt flooding the sprinkler room"
+        },
+        {
+          "crew": "fa",
+          "title": "Roofers cut the alarm wire: whole building in trouble, fire watch posted"
+        }
+      ]
+    },
+    "summer": {
+      "months": [
+        6,
+        7,
+        8
+      ],
+      "label": "☀️ Summer",
+      "rushGapMult": 1.15,
+      "titles": [
+        {
+          "crew": "fa",
+          "title": "Heat wave knocked the panel offline, building on fire watch"
+        },
+        {
+          "crew": "fa",
+          "title": "Construction dust put the detectors in alarm, building evacuated"
+        }
+      ]
+    },
+    "fall": {
+      "months": [
+        9,
+        10,
+        11
+      ],
+      "label": "🍂 Fall",
+      "rushGapMult": 0.95,
+      "titles": [
+        {
+          "crew": "spr",
+          "title": "Leaves clogged the dry system drain, valve tripped"
+        },
+        {
+          "crew": "fa",
+          "title": "Panel in alarm on the first day of school and nobody can silence it"
+        }
+      ]
+    }
   }
 }

@@ -101,7 +101,7 @@ test('v0.4: tap flood (300 fast taps) keeps floating text merged (<=6 on screen)
   await withPage(412, 915, async (p, errs) => {
     const t0 = Date.now();
     const r = await p.evaluate(async () => {
-      const b = document.querySelector('[data-act="tap"][data-id="extinguisher"]') as HTMLButtonElement;
+      const b = document.querySelector('[data-act="tap"][data-id="ext"]') as HTMLButtonElement;
       const before = (window as any).__fci.state.cash;
       let maxF = 0;
       for (let i = 0; i < 300; i++) { b.click(); maxF = Math.max(maxF, (window as any).__fci.floatCount()); }
@@ -127,6 +127,7 @@ test('v0.4: long rush title clamps to 2 lines; title screen, menu sheet, info ca
     const onScreen = (id: string) => p.evaluate((id: string) => { const e = document.getElementById(id)!; const r = e.getBoundingClientRect(); return e.offsetParent !== null || getComputedStyle(e).position === 'fixed' ? (r.width > 0 && r.left >= -1 && r.right <= innerWidth + 1 && r.top >= -1 && r.bottom <= innerHeight + 1) : false; }, id);
     await p.evaluate(() => (window as any).__fci.showTitle());
     assert.ok(await onScreen('title-go'), tag + ' title button');
+    assert.ok(await onScreen('title-howto'), tag + ' v0.5 "Watch how to play" button');
     await p.tap('#title-go');
     await p.evaluate(() => (window as any).__fci.openMenu());
     assert.ok(await onScreen('sheet-btns'), tag + ' menu');
@@ -144,11 +145,11 @@ test('v0.4: long rush title clamps to 2 lines; title screen, menu sheet, info ca
   });
 });
 
-test('v0.4: speed button cycles 1x→2x→4x→1x and the menu Reset needs two taps', async () => {
+test('v0.5: speed button cycles 1x→2x→5x→10x→1x and the menu Reset needs two taps', async () => {
   await withPage(412, 915, async (p, errs) => {
     const sp = [];
-    for (let i = 0; i < 3; i++) { await p.tap('#speed'); sp.push(await p.evaluate(`window.__fci.state.speed`)); }
-    assert.deepEqual(sp, [2, 4, 1]);
+    for (let i = 0; i < 4; i++) { await p.tap('#speed'); sp.push(await p.evaluate(`window.__fci.state.speed`)); }
+    assert.deepEqual(sp, [2, 5, 10, 1]);
     assert.match(await p.textContent('#speed'), /1x/);
     await p.evaluate(() => (window as any).__fci.debugGiveCash(5000));
     await p.tap('#menu-btn');
@@ -160,18 +161,36 @@ test('v0.4: speed button cycles 1x→2x→4x→1x and the menu Reset needs two t
   });
 });
 
-test('v0.4: a new player sees the title, then the tutorial starts on "Tap to start"; Skip ends it for good', async () => {
+test('v0.5 (item 8): first launch asks "Watch how to play" or "Just start"; Skip ends it for good; replay stays in the menu', async () => {
+  await withPage(390, 844, async (p, errs) => {
+    // "Just start": no tutorial, and it stays off
+    await p.evaluate(() => (window as any).__fci.showTitle());
+    assert.ok(await p.evaluate(`getComputedStyle(document.getElementById('title-howto')).display !== 'none'`), 'new player gets the choice');
+    await p.tap('#title-go');
+    assert.ok(!(await p.evaluate(`document.getElementById('tut').classList.contains('show')`)), 'Just start = no tutorial');
+    assert.equal(await p.evaluate(`window.__fci.state.tutorial`), -1);
+  });
   await withPage(390, 844, async (p, errs) => {
     await p.evaluate(() => (window as any).__fci.showTitle());
-    await p.tap('#title-go');
-    assert.ok(await p.evaluate(`document.getElementById('tut').classList.contains('show')`), 'tutorial after title');
+    await p.tap('#title-howto');
+    assert.ok(await p.evaluate(`document.getElementById('tut').classList.contains('show')`), 'tutorial after "Watch how to play"');
     await p.tap('#tut-skip');
     assert.equal(await p.evaluate(`window.__fci.state.tutorial`), -1);
     await p.evaluate(() => (window as any).__fci.saveNow());
     await p.reload();
     await p.evaluate(() => (window as any).__fci.showTitle());
+    assert.ok(await p.evaluate(`getComputedStyle(document.getElementById('title-howto')).display !== 'none'`), 'v0.6: returning players still get the choice');
+    assert.equal(await p.evaluate(`document.getElementById('title-go').textContent`), 'Continue');
+    assert.match(await p.evaluate(`document.getElementById('title-howto').textContent`), /How to play/);
+    assert.ok(!/Tap to continue/.test(await p.evaluate(`document.getElementById('title').innerText`)));
+    await p.tap('#title-howto');
+    assert.ok(await p.evaluate(`document.getElementById('tut').classList.contains('show')`), 'returning player can watch how to play again');
+    await p.tap('#tut-skip');
+    await p.evaluate(() => (window as any).__fci.showTitle());
     await p.tap('#title-go');
     assert.ok(!(await p.evaluate(`document.getElementById('tut').classList.contains('show')`)), 'no tutorial once skipped');
+    await p.evaluate(() => (window as any).__fci.openMenu());
+    assert.match(await p.evaluate(`document.getElementById('sheet-btns').innerText`), /How to play/);
     assert.deepEqual(errs, []);
   });
 });

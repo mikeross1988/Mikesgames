@@ -83,21 +83,24 @@ test('van pose: wraps to a cash pop exactly once per cycle', () => {
 test('fleet: visible vans follow dispatched techs, capped, only to open clients', () => {
   const s = G.newGame(1e12, 1);
   assert.equal(M.fleet(s).length, 0);
-  s.jobs.extinguisher.techs = 50; s.jobs.extinguisher.out = 50;
+  s.jobs.ext.techs = 50; s.jobs.ext.out = 50;
   const f1 = M.fleet(s);
-  assert.equal(f1.length, 1, 'one van per job; extra techs are implied');
+  assert.equal(f1.length, 1, 'one van per trade per client; extra techs are implied');
   assert.equal(f1[0].slot.building, 'corner');
   for (const c of clients as any[]) s.clients[c.id] = true;
-  assert.equal(M.fleet(s).length, 1, 'still one job dispatched');
-  s.jobs.alarm.unlocked = true; s.jobs.alarm.techs = 10; s.jobs.alarm.out = 10;
+  // v0.5: a trade sends a van to each client that buys its work (capped), never two to the same client
+  const fe = M.fleet(s);
+  assert.ok(fe.length > 1 && fe.every((v) => v.job === 'ext'));
+  assert.equal(new Set(fe.map((v) => v.slot.building)).size, fe.length);
+  s.jobs.fa.techs = 10; s.jobs.fa.out = 10;
   const f2 = M.fleet(s);
-  assert.equal(f2.length, 2);
+  assert.ok(f2.some((v) => v.job === 'fa') && f2.some((v) => v.job === 'ext'), 'trades share the vans');
   assert.ok(f2.length <= map.maxVans);
   assert.equal(new Set(f2.map((v) => v.slot.building + '#' + v.slot.slot)).size, f2.length);
-  s.jobs.alarm.out = 0;
-  s.jobs.extinguisher.out = 1;
+  s.jobs.fa.out = 0;
+  s.jobs.ext.out = 1;
   assert.equal(M.fleet(s).length, 1);
-  assert.equal(M.fleet(s)[0].job, 'extinguisher');
+  assert.equal(M.fleet(s)[0].job, 'ext');
 });
 
 // v0.3.1: vans must read cleanly (Mike's phone, 412x915, scale 1:1 with the 320x224 map).
@@ -123,11 +126,28 @@ test('v0.3.1: sampled frames have no van-on-van overlap (driving or parked; tiny
   }
   assert.equal(hits.length, 0, hits.slice(0, 6).join('\n'));
 });
-test('v0.3.1: at most one visible van per job type, and at most maxVans, extras implied', () => {
+test('v0.3.1/v0.5: at most one visible van per trade per client, and at most maxVans, extras implied', () => {
   const s = lateFleet();
   const f = M.fleet(s);
   assert.ok(f.length <= map.maxVans);
-  assert.ok(f.length <= G.JOBS.length);
-  assert.equal(new Set(f.map((v) => v.job)).size, f.length, 'two vans share a job type');
+  assert.equal(new Set(f.map((v) => v.job + '@' + v.slot.building)).size, f.length, 'two vans of one trade at one client');
   assert.equal(new Set(f.map((v) => v.slot.building + '#' + v.slot.slot)).size, f.length);
+});
+
+// v0.5 (Mike, Dec 9): "vans driving on the sidewalk". vanPose was tested, but the fleet (fleetAt) moved waiting vans
+// onto the sidewalk beside the shop and the queue logic could push them there. Check what is actually drawn.
+function laneStates(): G.GameState[] {
+  const early = G.newGame(1e12, 2); early.jobs.ext.techs = early.jobs.ext.out = 3; early.jobs.fa.techs = early.jobs.fa.out = 2;
+  const late = lateFleet();
+  const mike = lateFleet(); mike.mike = { pulledJob: 'fa', duration: 40, left: 25, rant: null, rantAt: 0 } as any;
+  return [early, late, mike];
+}
+test('v0.5: every drawn van (fleetAt) stays inside the road lanes while driving or waiting, never on the sidewalk', () => {
+  const bad: string[] = [];
+  laneStates().forEach((s, k) => {
+    for (let t = 0; t < 120; t += 0.25) {
+      for (const v of M.fleetAt(s, t)) if (!rectOnRoads(v.pose.rect)) bad.push(`state${k} t=${t} ${v.job}@${v.slot.building} ${v.pose.phase} ${JSON.stringify(v.pose.rect)}`);
+    }
+  });
+  assert.deepEqual(bad.slice(0, 5), [], `${bad.length} off-road van frames`);
 });

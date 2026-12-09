@@ -1,7 +1,7 @@
 {
   "name": "Mike",
   "portrait": "👷☕",
-  "firstDelay": 40,
+  "firstDelay": 75,
   "durationSeconds": 45,
   "stormBackSeconds": 8,
   "payout": 8,
@@ -14,7 +14,10 @@
     "There's an alarm on the panel!",
     "Super called in a fire alarm",
     "After-hours alarm at the site",
-    "Super says the bells are going"
+    "Super says the bells are going",
+    "Super says all the extinguishers look 'old'",
+    "Tenant says the stairwell smells like burnt toast",
+    "Building manager wants a walk-through before the inspector"
   ],
   "quips": [
     "Panel says trouble. Super says fire. Mike says Tim Hortons first.",
@@ -26,7 +29,10 @@
     "Don't hold dinner. This is a look-and-see.",
     "Copy. I'm on it. Tell the super to take a breath.",
     "Heading out. If it's a real alarm I'll eat my hat.",
-    "I know this building. I'll bet you a donut it's a trouble."
+    "I know this building. I'll bet you a donut it's a trouble.",
+    "Friday. Call-out. Super panicking. Classic.",
+    "I'll roll out. Not running. It's never a fire on Friday.",
+    "Heading out. If it's a real fire I'll eat my hat."
   ],
   "callbacks": [
     "It's a trouble. Silencing it. Going home.",
@@ -36,7 +42,10 @@
     "Nobody's dying. It's a dirty detector. Out.",
     "False alarm. Super can sleep. I'm going home.",
     "All quiet. The \"fire\" was a trouble beep. Over.",
-    "Silenced the trouble. Not a fire. Heading back."
+    "Silenced the trouble. Not a fire. Heading back.",
+    "Nothing wrong. Super can sleep. I'm going home.",
+    "Nobody's dying. Out.",
+    "All quiet. Over. Heading back."
   ],
   "rants": [
     "THREE HOURS. For a TROUBLE. On a FRIDAY. Who's answering the phones over there, a #@%! raccoon?!",
@@ -46,19 +55,22 @@
     "Friday afternoon. I'm halfway through a pump test. And you send me for a #@%! beeper.",
     "I drove across town. For a light. A YELLOW light. Tell the super to read the #@%! panel.",
     "Next time the super \"thinks\" it's an alarm, maybe ask what colour the light is. #@%! unbelievable.",
-    "Office, I am this close. This #@%! close. It's a trouble. It can wait till Monday. I cannot."
+    "Office, I am this close. This #@%! close. It's a trouble. It can wait till Monday. I cannot.",
+    "THREE HOURS. For NOTHING. On a FRIDAY. Who's answering the phones over there, a #@%! raccoon?!",
+    "I drove across town for a #@%! door latch. A LATCH. I have one in my pocket.",
+    "Office, I am this close. This #@%! close. It could have waited till Monday. I cannot."
   ],
   "weekday": {
-    "minGap": 240,
-    "maxGap": 480,
-    "callChance": 0.5,
-    "rantChance": 0.1
+    "minGap": 70,
+    "maxGap": 140,
+    "callChance": 0.85,
+    "rantChance": 0.3
   },
   "friday": {
-    "minGap": 120,
-    "maxGap": 240,
-    "callChance": 0.8,
-    "rantChance": 0.35
+    "minGap": 50,
+    "maxGap": 110,
+    "callChance": 0.95,
+    "rantChance": 0.6
   },
   "weekdayQuips": [
     "Tuesday. Panel trouble. Super panicking. Classic.",
@@ -66,22 +78,28 @@
     "Midweek call-out. I'll bet it's a trouble light.",
     "Saturday. Super's at the building. Panel's been in trouble since Thursday.",
     "Could've been an email. I'm rolling anyway.",
-    "Weekday dispatch. If the bells were ringing I'd already hear them."
+    "Weekday dispatch. If the bells were ringing I'd already hear them.",
+    "Tuesday. Call-out. Super panicking. Classic.",
+    "Midweek call-out. I'll bet it's nothing.",
+    "Saturday. Super's at the building. Nothing's been wrong since Thursday."
   ],
   "choiceSeconds": 8,
   "talk": {
     "fixChance": 0.5,
     "repJobs": 3,
     "fixed": [
-      "Talked Gord to the silence button. Crisis over.",
+      "Talked the super to the silence button. Crisis over.",
       "Super found the trouble was a smoke head under a bag. Sorted.",
       "'Is the light green now?' It is. Mike stays put.",
-      "Walked the super through a reset. Panel's normal. Mike's still in the van eating."
+      "Walked the super through a reset. Panel's normal. Mike's still in the van eating.",
+      "Talked the super through it over the phone. Crisis over.",
+      "'Is it quiet now?' It is. Mike stays put."
     ],
     "notFixed": [
       "Super pressed every button. Mike's rolling.",
       "'I think I made it worse?' Mike's on the way.",
-      "Super hung up to 'check something.' Sending Mike."
+      "Super hung up to 'check something.' Sending Mike.",
+      "Super said 'it's fine' and hung up. Mike's rolling."
     ]
   },
   "signature": {
@@ -100,5 +118,60 @@
       "Found it last time behind a vending machine. Starting there."
     ],
     "done": "Mike found the ground fault. In a junction box nobody's opened since 1994."
+  },
+  "firstCallRantAt": 0.2,
+  "nuisanceChance": 0.35,
+  "nuisance": [
+    {
+      "title": "Extinguisher missing its pin",
+      "rant": "A PIN. You sent me across town for a #@%! PIN. It's a pin and a tamper seal. I have them in my POCKET."
+    },
+    {
+      "title": "Extinguisher tag is a month old",
+      "rant": "The tag is DATED. It's not EXPIRED, it's DATED. Do they know what a #@%! calendar is?!"
+    },
+    {
+      "title": "Exit sign bulb out in the stairwell",
+      "rant": "One bulb. ONE. I drove forty minutes in rush hour for a #@%! LED. Linda, never again."
+    },
+    {
+      "title": "Smoke detector chirping since 2am",
+      "rant": "It's a low battery. It CHIRPS. It's been chirping for a week and NOW it's an emergency?! #@%!"
+    },
+    {
+      "title": "Extinguisher on the floor, not mounted",
+      "rant": "It's ON THE FLOOR. Pick it up and put it on the hook. I'm not a #@%! butler for extinguishers."
+    },
+    {
+      "title": "Super wants the bell 'a bit quieter'",
+      "rant": "It's a FIRE ALARM. It's SUPPOSED to be loud. 'Can you turn it down.' #@%! NO."
+    },
+    {
+      "title": "Snowbank buried the FDC again",
+      "rant": "Grab a SHOVEL. It's a fire department connection, not a #@%! snow fort. Why am I here?!"
+    },
+    {
+      "title": "Halloween fog machine set off the detectors",
+      "rant": "A FOG MACHINE. Next to a SMOKE DETECTOR. And they're SURPRISED. #@%! Happy Halloween."
+    },
+    {
+      "title": "Extinguisher blocked by a stack of pallets",
+      "rant": "PALLETS. In front of the extinguisher. Move the #@%! pallets. I'm not your forklift."
+    }
+  ],
+  "grumble": {
+    "minGap": 180,
+    "maxGap": 300,
+    "cooldown": 45,
+    "lines": [
+      "📻 Mike: Who parked a scissor lift in front of the riser room? #@%!",
+      "📻 Mike: Panel room's a storage closet again. Mop, ladder, Christmas tree. #@%!",
+      "📻 Mike: The super gave me the wrong key. Again. Third time. #@%!",
+      "📻 Mike: Coffee's cold, van's out of zip ties, and Kyle took my meter. #@%!",
+      "📻 Mike: 'Can you just quickly look at this other thing?' NO. #@%!",
+      "📻 Mike: Someone painted over the smoke detectors. With a ROLLER. #@%!",
+      "📻 Mike: The super gave me the wrong key. Fourth time. #@%!",
+      "📻 Mike: Somebody parked in my spot. In MY van's spot. #@%!"
+    ]
   }
 }

@@ -10,7 +10,10 @@
     "payTaps": 30,
     "repJobs": 25,
     "gc": "Dale (GC)",
-    "pitch": "Tenant added six devices. Need the S537 done before the fire inspector Friday."
+    "pitch": "Tenant reno added six devices. The S537 verification has to be done by a CFAA tech before the fire inspector Friday.",
+    "crew": {
+      "fa": 2
+    }
   },
   {
     "id": "ext_newbuild",
@@ -23,11 +26,14 @@
     "payTaps": 30,
     "repJobs": 20,
     "gc": "Dale (GC)",
-    "pitch": "Building's done. Ish. Need forty extinguishers hung and tagged by Monday."
+    "pitch": "Building's done. Ish. Need forty extinguishers mounted and tagged by Monday.",
+    "crew": {
+      "ext": 2
+    }
   },
   {
     "id": "emlight_retrofit",
-    "name": "Emergency lighting retrofit",
+    "name": "Emergency lighting install",
     "trade": "elec",
     "client": "school",
     "techs": 2,
@@ -36,12 +42,15 @@
     "payTaps": 30,
     "repJobs": 25,
     "gc": "Priya (GC)",
-    "pitch": "Swapping every exit sign to LED over the March break. Can your 309A guys do it?"
+    "pitch": "New LED exit signs and battery units over March break. Your 309A guys install, we need it done before the inspector.",
+    "crew": {
+      "elec": 2
+    }
   },
   {
     "id": "s537_panel",
-    "name": "S537 verification: new panel",
-    "trade": "fa",
+    "name": "New FA panel: install + S537 verification",
+    "trade": "elec",
     "client": "school",
     "techs": 3,
     "seconds": 90,
@@ -49,7 +58,11 @@
     "payTaps": 40,
     "repJobs": 30,
     "gc": "Priya (GC)",
-    "pitch": "Old panel's out, new one's in. Nobody's tested a single device. You know the drill."
+    "pitch": "Old panel's coming out. Your electricians install the new one with us, then your CFAA tech verifies every device to S537.",
+    "crew": {
+      "elec": 2,
+      "fa": 1
+    }
   },
   {
     "id": "hydro_tiein",
@@ -62,7 +75,10 @@
     "payTaps": 40,
     "repJobs": 30,
     "gc": "Big Steve (GC)",
-    "pitch": "New floor tied into the riser. Need a 200 psi hydro for two hours and a signed sheet."
+    "pitch": "New floor tied into the riser. Need a 200 psi hydro for two hours and a signed sheet.",
+    "crew": {
+      "spr": 2
+    }
   },
   {
     "id": "pump_accept",
@@ -75,6 +91,26 @@
     "payTaps": 50,
     "repJobs": 40,
     "gc": "Big Steve (GC)",
-    "pitch": "Brand new 1500 gpm pump. Engineer, inspector and the owner all watching. No pressure. Well, lots."
+    "pitch": "Brand new 1500 gpm pump. Engineer, inspector and the owner all watching. No pressure. Well, lots.",
+    "crew": {
+      "spr": 3
+    }
+  },
+  {
+    "id": "panel_relocate",
+    "name": "FA panel relocation + S537 verification",
+    "trade": "elec",
+    "crew": {
+      "elec": 1,
+      "fa": 1
+    },
+    "client": "office",
+    "techs": 2,
+    "seconds": 80,
+    "payIncomeSeconds": 120,
+    "payTaps": 35,
+    "repJobs": 28,
+    "gc": "Big Steve (GC)",
+    "pitch": "Lobby reno. Your electrician relocates the panel with our crew, then your CFAA tech re-verifies it to S537. Nobody touches it till then."
   }
 ]

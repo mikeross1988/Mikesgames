@@ -28,14 +28,15 @@ test('data: Mike lines, rates, and no unbleeped profanity', () => {
   assert.ok(mike.rants.length >= 8, 'need ~8 rants');
   assert.ok(mike.callbacks.length >= 4);
   assert.ok(mike.titles.length >= 4);
-  assert.equal(mike.weekday.callChance, 0.5);
-  assert.equal(mike.weekday.rantChance, 0.1);
-  assert.equal(mike.weekday.minGap, 240);
-  assert.equal(mike.weekday.maxGap, 480);
-  assert.equal(mike.friday.callChance, 0.8);
-  assert.equal(mike.friday.rantChance, 0.35);
-  assert.equal(mike.friday.minGap, 120);
-  assert.equal(mike.friday.maxGap, 240);
+  // v0.5 (Mike, Dec 9): he gets mad a lot more often
+  assert.equal(mike.weekday.callChance, 0.85);
+  assert.equal(mike.weekday.rantChance, 0.3);
+  assert.equal(mike.weekday.minGap, 70);
+  assert.equal(mike.weekday.maxGap, 140);
+  assert.equal(mike.friday.callChance, 0.95);
+  assert.equal(mike.friday.rantChance, 0.6);
+  assert.equal(mike.friday.minGap, 50);
+  assert.equal(mike.friday.maxGap, 110);
   assert.equal(mike.stormBackChance, 0.1);
   assert.ok(mike.friday.callChance > mike.weekday.callChance);
   assert.ok(mike.friday.minGap < mike.weekday.minGap);
@@ -58,49 +59,49 @@ test('calls happen on any day; Mike is always the one dispatched; Friday bumps b
   assert.equal(G.isFriday(mondayMs()), false);
 
   const mon = G.newGame(mondayMs(), 1);
-  setCrew(mon, 'extinguisher', 4);
+  setCrew(mon, 'ext', 4);
   const rate0 = G.incomeRate(mon);
   const monCall = spawnCall(mon, mondayMs());
   assert.equal(monCall.tech, 'Mike');
   assert.equal(mon.fridaysRuined, 0, 'a weekday call does not count as a ruined Friday');
   assert.ok(mon.daysRuined >= 1);
-  assert.equal(G.jobRate(mon, 'extinguisher'), G.jobRatePerTech(mon, 'extinguisher') * 3);
+  assert.equal(G.jobRate(mon, 'ext'), G.jobRatePerTech(mon, 'ext') * 3);
   assert.ok(G.incomeRate(mon) < rate0);
 
   const fri = G.newGame(fridayMs(), 7);
-  setCrew(fri, 'extinguisher', 4);
+  setCrew(fri, 'ext', 4);
   const rateFri = G.incomeRate(fri);
   const call = spawnCall(fri, fridayMs());
   assert.equal(call.tech, 'Mike');
   assert.ok(call.left > 0);
-  const pools = [...mike.titles, ...calls.gen.apprentice, ...calls.gen.office];
+  const pools = [...mike.titles, ...calls.gen.apprentice, ...calls.gen.office, ...mike.signature.titles, ...mike.nuisance.map((n: any) => n.title)];
   const generated = calls.gen.who.some((who: string) => call.title.startsWith(who + ' '));
   assert.ok(pools.includes(call.title) || generated, 'unexpected title: ' + call.title);
 
-  assert.ok(mike.quips.includes(call.quip));
-  assert.ok(mike.callbacks.includes(call.callback));
-  assert.equal(call.pulledJob, 'extinguisher', 'Mike is pulled off the job in progress');
-  assert.equal(G.jobRate(fri, 'extinguisher'), G.jobRatePerTech(fri, 'extinguisher') * 3);
+  assert.ok(mike.quips.includes(call.quip) || mike.signature.quips.includes(call.quip), call.quip);
+  assert.ok(mike.callbacks.includes(call.callback) || call.callback === mike.signature.done);
+  assert.equal(call.pulledJob, 'ext', 'Mike is pulled off the job in progress');
+  assert.equal(G.jobRate(fri, 'ext'), G.jobRatePerTech(fri, 'ext') * 3);
   assert.ok(G.incomeRate(fri) < rateFri);
-  assert.equal(fri.jobs.extinguisher.out, 4, 'out count stays put; Mike is busy on the call');
+  assert.equal(fri.jobs.ext.out, 4, 'out count stays put; Mike is busy on the call');
   assert.ok(fri.fridaysRuined >= 1);
   assert.ok(fri.daysRuined >= fri.fridaysRuined);
 });
 
 test('Mike is always the one dispatched, even with several jobs out', () => {
   const s = G.newGame(fridayMs(), 3);
-  setCrew(s, 'extinguisher', 2);
-  s.jobs.alarm.unlocked = true; setCrew(s, 'alarm', 3);
+  setCrew(s, 'ext', 2);
+  s.jobs.fa.unlocked = true; setCrew(s, 'fa', 3);
   const call = spawnCall(s, fridayMs());
   assert.equal(call.tech, 'Mike');
-  assert.ok(call.pulledJob === 'extinguisher' || call.pulledJob === 'alarm');
-  assert.equal(s.jobs[call.pulledJob!].out, call.pulledJob === 'extinguisher' ? 2 : 3);
+  assert.ok(call.pulledJob === 'ext' || call.pulledJob === 'fa');
+  assert.equal(s.jobs[call.pulledJob!].out, call.pulledJob === 'ext' ? 2 : 3);
 });
 
 test('rant rate matches config over a seeded Friday run; storm-back is rarer', () => {
   const now = fridayMs();
   const s = G.newGame(now, 42);
-  setCrew(s, 'extinguisher', 2);
+  setCrew(s, 'ext', 2); s.jobs.fa.techs = 1; // fire alarm open: ground fault hunts are part of the mix
   let calls = 0, rants = 0, storms = 0;
   const target = 200;
   let guard = 0;
@@ -116,7 +117,9 @@ test('rant rate matches config over a seeded Friday run; storm-back is rarer', (
   assert.equal(calls, target);
   const rantRate = rants / calls;
   const stormRateAmongRants = rants ? storms / rants : 0;
-  assert.ok(rantRate > 0.25 && rantRate < 0.45, `Friday rant rate ${rantRate} from ${rants}/${calls} (want ~0.35)`);
+  // v0.5: nuisance calls always rant; the rest rant at the Friday chance; ground fault hunts never do
+  const want = (1 - mike.signature.chance) * (mike.nuisanceChance + (1 - mike.nuisanceChance) * mike.friday.rantChance);
+  assert.ok(Math.abs(rantRate - want) < 0.08, `Friday rant rate ${rantRate} from ${rants}/${calls} (want ~${want.toFixed(2)})`);
   assert.ok(storms > 0, 'seeded run should include at least one storm-back');
   assert.ok(stormRateAmongRants < 0.25, `storms should be rare (~10% of rants), got ${stormRateAmongRants}`);
   // same seed is deterministic
@@ -129,14 +132,14 @@ test('rant rate matches config over a seeded Friday run; storm-back is rarer', (
 test('Days ruined and Fridays persist; old v3 fridaysRuined is migrated and not lost', () => {
   const now = fridayMs();
   const s = G.newGame(now, 9);
-  setCrew(s, 'extinguisher', 1);
+  setCrew(s, 'ext', 1);
   spawnCall(s, now);
   const ruined = s.fridaysRuined;
   const days = s.daysRuined;
   assert.ok(ruined >= 1);
   assert.ok(days >= ruined);
   const raw = JSON.parse(serialize(s));
-  assert.equal(raw.v, 4); // v0.4 save version
+  assert.equal(raw.v, 5); // v0.5 save version
   assert.equal(raw.fridaysRuined, ruined);
   assert.equal(raw.daysRuined, days);
   assert.equal(raw.mike, undefined, 'active call is transient');
@@ -145,7 +148,7 @@ test('Days ruined and Fridays persist; old v3 fridaysRuined is migrated and not 
   assert.equal(l.state.fridaysRuined, ruined);
   assert.equal(l.state.daysRuined, days);
   assert.equal(l.state.mike, null);
-  assert.equal(l.state.jobs.extinguisher.out, 1);
+  assert.equal(l.state.jobs.ext.out, 1);
 
   const v3 = JSON.stringify({
     v: 3, cash: 4242, rep: 100, totalEarned: 9000, lastSeen: T0, rng: 4,
@@ -160,7 +163,7 @@ test('Days ruined and Fridays persist; old v3 fridaysRuined is migrated and not 
   assert.equal(old.state.fridaysRuined, 7, 'old Friday counter is kept');
   assert.equal(old.state.daysRuined, 7, 'daysRuined migrates from fridaysRuined when missing');
   assert.equal(old.state.mike, null);
-  assert.deepEqual(old.state.jobs.extinguisher, { unlocked: true, techs: 5, out: 4 });
+  assert.deepEqual(old.state.jobs.ext, { unlocked: true, techs: 5, out: 4, cred: 0, sen: 0 });
 });
 
 test('call ends with a small payout; a storm-back returns Mike to the shop early', () => {
@@ -174,17 +177,17 @@ test('call ends with a small payout; a storm-back returns Mike to the shop early
   assert.equal(s.cash, cash0 + mike.payout);
 
   const t = G.newGame(now, 42);
-  setCrew(t, 'extinguisher', 3);
+  setCrew(t, 'ext', 3);
   let found = false;
   for (let i = 0; i < 400 && !found; i++) {
     if (!t.mike) G.tickMike(t, Math.max(t.mikeIn, 0.01) + 0.01, now);
-    else if (t.mike.stormed && t.mike.pulledJob === 'extinguisher') {
-      const out = t.jobs.extinguisher.out;
+    else if (t.mike.stormed && t.mike.pulledJob === 'ext') {
+      const out = t.jobs.ext.out;
       assert.equal(out, 3);
       G.tickMike(t, t.mike.left + 0.01, now);
       assert.equal(t.mike, null);
-      assert.equal(t.jobs.extinguisher.out, out - 1, 'Mike storms back to the shop (idle)');
-      assert.equal(t.jobs.extinguisher.techs, 3);
+      assert.equal(t.jobs.ext.out, out - 1, 'Mike storms back to the shop (idle)');
+      assert.equal(t.jobs.ext.techs, 3);
       found = true;
     } else {
       G.tickMike(t, t.mike.left + 0.01, now);

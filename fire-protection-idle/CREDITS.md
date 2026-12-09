@@ -9,3 +9,6 @@
 - **Terms:** job names are loosely based on public fire-code names (Ontario CAN/ULC-S536 annual alarm inspection, CAN/ULC-S537 verification, NFPA 10, NFPA 25). This is a game about inspection and service techs, not firefighters. Game numbers are made up and are not inspection advice.
 - **Tools:** esbuild (MIT) to bundle; Node test runner; Playwright-core + Chrome for the layout check; headless bot players (`tests/botplayer.test.ts`).
 - Realm of Iron's medieval art is not used here.
+- **v0.5:** no new PixelLab generations (0 credits). The four trade cards reuse the existing pixel-art icons (extinguisher, alarm panel, sprinkler head, emergency light for the electricians).
+- **v0.6:** no new PixelLab generations (0 credits); no new art.
+- **v0.6.0 final:** no new PixelLab generations (0 credits); crew names are text.

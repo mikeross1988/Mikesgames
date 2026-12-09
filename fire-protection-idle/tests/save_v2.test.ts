@@ -21,12 +21,11 @@ test('v0.1 (version 1) save migrates: progress kept, all techs out, new content 
   const s = l.state;
   assert.equal(s.cash, 4321);
   assert.equal(s.totalEarned, 99999);
-  assert.equal(s.jobs.extinguisher.techs, 7);
-  assert.equal(s.jobs.extinguisher.out, 7, 'old techs keep earning');
-  assert.equal(s.jobs.alarm.out, 2);
-  assert.equal(s.jobs.annual.unlocked, false);
-  assert.equal(s.jobs.annual.techs, 0);
-  assert.equal(s.jobs.pump.unlocked, false);
+  assert.equal(s.jobs.ext.techs, 7, 'v0.5: old extinguisher techs land in the Extinguisher trade');
+  assert.equal(s.jobs.ext.out, 7, 'old techs keep earning');
+  assert.equal(s.jobs.fa.out, 2, 'old alarm techs land in Fire Alarm');
+  assert.equal(s.jobs.fa.cred, 0);
+  assert.equal(s.jobs.spr.techs, 0);
   assert.deepEqual({ truck: s.upgrades.truck, tools: s.upgrades.tools, hands: s.upgrades.hands, estimator: s.upgrades.manager }, { truck: 3, tools: 1, hands: 2, estimator: 0 });
   for (const [k, v] of Object.entries(s.upgrades)) if (!['truck', 'tools', 'hands'].includes(k)) assert.equal(v, 0, k);
   assert.deepEqual(G.unlockedClients(s), ['corner']);
@@ -35,11 +34,11 @@ test('v0.1 (version 1) save migrates: progress kept, all techs out, new content 
 });
 test('v2 round trip keeps out, clients, estimator', () => {
   const s = G.newGame(T0, 3);
-  s.jobs.alarm.unlocked = true; s.jobs.alarm.techs = 4; s.jobs.alarm.out = 3;
+  s.jobs.fa.techs = 4; s.jobs.fa.out = 3;
   G.addRep(s, G.clientRepNeeded('plaza')); s.upgrades.manager = 2; s.cash = 12;
   const l = deserialize(serialize(s), T0);
   assert.equal(l.ok, true);
-  assert.equal(l.state.jobs.alarm.out, 3);
+  assert.equal(l.state.jobs.fa.out, 3);
   assert.equal(l.state.clients.plaza, true);
   assert.equal(l.state.clients.school, false);
   assert.equal(l.state.upgrades.manager, 2);
@@ -47,12 +46,12 @@ test('v2 round trip keeps out, clients, estimator', () => {
 test('v2 load clamps out to techs and ignores junk', () => {
   const s = G.newGame(T0, 3);
   const raw = JSON.parse(serialize(s));
-  raw.jobs.extinguisher = { unlocked: true, techs: 3, out: 99 };
-  raw.jobs.alarm = { unlocked: true, techs: 2, out: -4 };
+  raw.jobs.ext = { unlocked: true, techs: 3, out: 99 };
+  raw.jobs.fa = { unlocked: true, techs: 2, out: -4 };
   raw.clients = { plaza: 'yes', ghost: true };
   const l = deserialize(JSON.stringify(raw), T0);
-  assert.equal(l.state.jobs.extinguisher.out, 3);
-  assert.equal(l.state.jobs.alarm.out, 0);
+  assert.equal(l.state.jobs.ext.out, 3);
+  assert.equal(l.state.jobs.fa.out, 0);
   assert.equal(l.state.clients.plaza, false);
   assert.equal((l.state.clients as any).ghost, undefined);
 });

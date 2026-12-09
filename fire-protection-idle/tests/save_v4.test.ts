@@ -10,20 +10,22 @@ const mikeV2 = () => JSON.stringify({ v: 2, cash: 3.2e9, totalEarned: 9e10, last
   upgrades: { estimator: 5, truck: 20, tools: 18, hands: 12, pickup: 1, cargo: 1, kit: 1, gauges: 1, admin: 4 },
   clients: { corner: true, plaza: true, school: true, office: true }, estClock: 12, rushIn: 30 });
 
-test('save version is 4', () => assert.equal(SAVE_VERSION, 4));
+test('save version is 5 (v0.5 trades)', () => assert.equal(SAVE_VERSION, 5));
 
 test("Mike-like v0.2 save: techs, cash, upgrades kept; new systems start sane; tutorial skipped; owned items don't pop bubbles", () => {
   const { ok, state: s } = deserialize(mikeV2(), T0);
   assert.ok(ok);
   assert.equal(s.cash, 3.2e9);
-  assert.equal(s.jobs.extinguisher.techs, 480);
-  assert.equal(s.jobs.alarm.out, 300);
+  // v0.5: old job techs are summed into their trade; S536 annual techs come over as CFAA techs
+  // v0.6.0 final: crews are fitted to the cap (the rest becomes ranks, then a crew bonus: crew.test.ts checks income)
+  for (const id of ['ext', 'fa', 'spr']) { assert.equal(s.jobs[id].techs, G.crewCap(s, id), id); assert.equal(s.jobs[id].out, s.jobs[id].techs); assert.ok((s.jobs[id].mult || 1) >= 1); }
+  assert.equal(s.jobs.fa.sen + s.jobs.fa.cred, s.jobs.fa.techs, 'the 220 CFAA techs fill the crew with licensed/seniors');
   assert.equal(s.upgrades.manager, 5, 'estimator -> manager');
   assert.equal(s.upgrades.coordinator, 0);
   assert.ok(s.rep >= G.clientDef('office')!.rep, 'rep at least what its clients need (v0.4 ladder)');
-  assert.equal(s.jobs.emlight_a.unlocked, true, 'school/office buy emergency lighting');
+  assert.ok(G.fedWork(s, 'fa').some((w) => w.id === 'fa_emlight_a'), 'school/office feed emergency lighting inspections to Fire Alarm');
   assert.equal(s.tutorial, -1, 'returning players skip the tutorial');
-  for (const id of ['truck', 'tools', 'hands', 'pickup', 'manager', 'hire:extinguisher', 'hire:sprinkler']) assert.ok(s.seen.includes(id), id + ' already seen');
+  for (const id of ['truck', 'tools', 'hands', 'pickup', 'manager', 'hire:ext', 'hire:spr']) assert.ok(s.seen.includes(id), id + ' already seen');
   assert.ok(!s.seen.includes('coordinator'));
   assert.equal(s.speed, 1);
   assert.deepEqual(s.ach, []);

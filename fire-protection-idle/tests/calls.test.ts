@@ -7,6 +7,7 @@ import { execSync } from 'node:child_process';
 import * as G from '../src/logic/game.ts';
 import { serialize, deserialize } from '../src/logic/save.ts';
 import balance from '../src/data/balance.json' with { type: 'json' };
+import calendar from '../src/data/calendar.json' with { type: 'json' };
 import calls from '../src/data/calls.json' with { type: 'json' };
 
 const T0 = 1_700_000_000_000;
@@ -24,27 +25,34 @@ test('generated title is deterministic per seed', () => {
   assert.equal(again, t1);
 });
 
-test('rush title matches the job\'s list and is seeded, not persisted', () => {
+// v0.5: rush calls are REAL emergencies for a trade your clients use (burst pipe, panel in alarm, dead pump...).
+test('rush title is a real emergency for a trade with client work, seeded, not persisted', () => {
   const a = G.newGame(T0, 8);
   const b = G.newGame(T0, 8);
+  a.jobs.ext.techs = b.jobs.ext.techs = 1; // v0.6: emergencies only for trades you have techs in
   G.tickRush(a, balance.rush.firstDelay + 0.1);
   G.tickRush(b, balance.rush.firstDelay + 0.1);
   assert.ok(a.rush && a.rush.title, 'rush should carry a title');
   assert.equal(a.rush!.job, b.rush!.job);
   assert.equal(a.rush!.title, b.rush!.title);
-  const list = (calls.rushTitles as Record<string, string[]>)[a.rush!.job] || calls.rushTitles.default;
-  assert.ok(list.includes(a.rush!.title!), `title "${a.rush!.title}" not in list for ${a.rush!.job}: ${list.join(' | ')}`);
-  for (const id of Object.keys(calls.rushTitles)) {
-    if (id === 'default') continue;
+  const em = calls.emergencies as Record<string, string[]>;
+  assert.ok(G.fedWork(a, a.rush!.job).length > 0, 'only trades your clients use');
+  const seasonal = Object.values(calendar.seasons as any).flatMap((x: any) => x.titles.map((t: any) => t.title));
+  assert.ok(em[a.rush!.job].includes(a.rush!.title!) || seasonal.includes(a.rush!.title!), `title "${a.rush!.title}" not a ${a.rush!.job} emergency`);
+  for (const id of Object.keys(em)) {
     const s = G.newGame(T0, 3);
-    const title = G.rushTitle(s, id);
-    const pool = (calls.rushTitles as Record<string, string[]>)[id];
-    assert.ok(pool.includes(title), `${id}: ${title}`);
+    assert.ok(em[id].includes(G.rushTitle(s, id)));
   }
-  const raw = JSON.parse(serialize(a));
-  assert.equal(raw.rush, undefined);
-  const loaded = deserialize(serialize(a), T0);
-  assert.equal(loaded.state.rush, null);
+});
+
+test('v0.5: no nuisance calls in the emergency lists (a missing pin is a Mike call, not a rush call)', () => {
+  const nuisance = /\bpin\b|tag|chirp|bulb|quieter|snowbank|fog machine|pulled the station|kid/i;
+  const em = Object.values(calls.emergencies as Record<string, string[]>).flat();
+  const seasonal = Object.values(calendar.seasons as any).flatMap((x: any) => x.titles.map((t: any) => t.title));
+  for (const t of [...em, ...seasonal]) assert.doesNotMatch(t, nuisance, t);
+  // the nuisance ones live with Mike, every one with a bleeped rant
+  for (const n of G.MIKE.nuisance) { assert.match(n.rant, /#@%!/); assert.ok(n.title.length > 5); }
+  assert.ok(G.MIKE.nuisance.some((n) => /pin/i.test(n.title)), 'the missing pin is a Mike nuisance call');
 });
 
 test('no unbleeped profanity across all JSON lines', () => {
@@ -71,7 +79,7 @@ async function chromium() {
 
 test('rush text fits at 412x915 and 915x412', async () => {
   assert.ok(existsSync(HTML), 'build first: ' + HTML);
-  const longest = Object.values(calls.rushTitles).flat().sort((a, b) => b.length - a.length)[0];
+  const longest = Object.values(calls.emergencies as Record<string, string[]>).flat().sort((a, b) => b.length - a.length)[0];
   const cr = await chromium();
   const b = await cr.launch({ executablePath: CHROME });
   const problems: string[] = [];

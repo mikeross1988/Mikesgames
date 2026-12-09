@@ -49,6 +49,7 @@ h2 { font-size: 1rem; margin: 16px 2px 8px; color: #c9ccd6; }
 #modal button { margin-top: 10px; min-height: 48px; min-width: 120px; border: 0; border-radius: 10px; background: #2f7d4f; font-weight: 800; padding: 6px 16px; }
 footer { text-align: center; margin-top: 20px; color: #7c8194; font-size: 0.78rem; }
 footer button { background: none; border: 1px solid #444a5c; border-radius: 8px; min-height: 44px; padding: 6px 12px; color: #9aa0b2; margin-top: 8px; }
+#map-fallback { display: none; margin: 0 auto 8px; border-radius: 6px; background: #3f5a36; }
 #map { display: block; margin: 0 auto 8px; image-rendering: pixelated; image-rendering: crisp-edges; border-radius: 6px; background: #4a5a3f; }
 #rush { background: #22252e; border: 1px solid #343846; border-radius: 12px; padding: 8px 10px; display: flex; flex-direction: column; gap: 6px; margin-bottom: 4px; min-height: 108px; }
 #rush.active { border-color: #ffd24a; box-shadow: 0 0 0 2px rgba(255,210,74,0.35); }
@@ -137,7 +138,30 @@ body.mike-shake { animation: mike-shake 0.4s ease-in-out; }
 .mike-portrait img { width: 44px; height: 44px; image-rendering: pixelated; image-rendering: crisp-edges; display: block; }
 .mike-portrait { overflow: hidden; padding: 0; }
 #floats { position: fixed; inset: 0; pointer-events: none; z-index: 20; }
-#toast { pointer-events: none; }
+#toast { pointer-events: auto; cursor: pointer; font-size: 0.9rem; max-width: min(92vw, 380px); }
+/* ---- v0.5: trade cards ---- */
+.ranks { font-size: 0.74rem; color: #ffd9a8; margin-top: 2px; overflow-wrap: anywhere; }
+.chips { display: flex; flex-wrap: wrap; gap: 4px; }
+.chip { font-size: 0.72rem; border-radius: 8px; padding: 2px 6px; background: #2b2e39; color: #7c8194; border: 1px solid #343846; }
+.chip.on { background: #23402f; color: #bfe8cc; border-color: #2f7d4f; }
+.chip.idle { background: #2b3340; color: #c9ccd6; }
+.chip.rank { background: #3a2f22; color: #ffd9a8; border-color: #b8741a; }
+.chip .chip-why { font-weight: 400; }
+.elec-note { white-space: normal; }
+.crew-list { display: flex; flex-wrap: wrap; gap: 4px; margin: 6px 0 2px; }
+.crew-list .person { min-height: 44px; padding: 4px 8px; border-radius: 8px; border: 1px solid #3d4250; background: #23262f; font-size: 0.74rem; font-weight: 600; color: #c9ccd6; max-width: 100%; overflow-wrap: anywhere; text-align: left; }
+.crew-list .person.r1 { border-color: #4a7fc0; color: #d6e6ff; }
+.crew-list .person.r2 { border-color: #c9a227; color: #ffe7a0; background: #2c2a20; }
+.crew-list .person.pick { outline: 2px solid #ffffff; outline-offset: 1px; }
+.crew-empty { font-size: 0.74rem; color: #7c8194; }
+.train-row button { min-height: 44px !important; background: #5b4a8a !important; }
+.train-row button:disabled { background: #2b2e39 !important; }
+#title button#title-howto { background: #2f7d4f; }
+#title.first button#title-go { background: #3b4152; min-height: 48px; font-size: 1rem; }
+@media (max-height: 520px) { #title { gap: 6px; padding: 10px; } #title img { width: 64px; height: 64px; } #title h2 { font-size: 1.2rem; } #title button { min-height: 44px; } #title.first button#title-go { min-height: 44px; } #title .tag { display: none; } }
+#title { overflow-y: auto; }
+#title .ask { color: #ffd24a; font-size: 0.9rem; max-width: 300px; display: none; }
+#title.first .ask { display: block; }
 .overlay { position: fixed; inset: 0; z-index: 40; display: none; }
 #title { background: radial-gradient(circle at 50% 35%, #2b2f3b, #101218 70%); flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 24px; text-align: center; }
 #title.show { display: flex; }
@@ -189,6 +213,7 @@ body.tutoring { padding-bottom: 55vh; } /* room to scroll bottom-of-page targets
 <main>
   <div class="sec-head"><h2>Service map</h2><button type="button" class="info-btn" data-info="calendar" aria-label="About the calendar">ⓘ</button></div>
   <canvas id="map" aria-label="Shop and client buildings with service vans"></canvas>
+  <svg id="map-fallback" aria-label="Shop and client buildings (simple view)" role="img"></svg>
   <div id="chatter" aria-live="polite">📞 Deb: Morning. Coffee's on. Panel's in trouble. Normal Monday.</div>
   <div id="rush"><div id="rush-text" class="rush-text"></div><div class="rush-bar"><i id="rush-bar"></i></div><div class="btns"><button type="button" data-act="rush" data-id="rush"><span class="btn-main">Take the call</span><span class="btn-sub"></span></button></div></div>
   <div id="mike-call"><div class="mike-row"><div id="mike-portrait" class="mike-portrait" aria-hidden="true"><img id="mike-img" alt=""></div><div class="card-text"><div id="mike-title" class="mike-title"></div><div id="mike-line" class="mike-line"></div></div></div><div class="rush-bar"><i id="mike-bar"></i></div><div id="mike-choice" class="btns"><button type="button" data-act="mike-talk" data-id="mike"><span class="btn-main">Talk the super through it</span><span class="btn-sub"></span></button><button type="button" data-act="mike-send" data-id="mike"><span class="btn-main">Send Mike</span><span class="btn-sub"></span></button></div><div id="mike-rant" class="mike-rant"></div><div id="mike-morale" class="mike-morale"></div></div>
@@ -201,10 +226,10 @@ body.tutoring { padding-bottom: 55vh; } /* room to scroll bottom-of-page targets
   <div class="sec-head"><h2>Shop</h2><button type="button" class="info-btn" data-info="shop" aria-label="About the shop">ⓘ</button></div>
   <div id="upgrades" class="cards"></div>
   <div id="buy-log-wrap"><button type="button" id="buy-log-toggle">Recent buys</button><div id="buy-log"><ul id="buy-log-list"></ul></div></div>
-  <footer><div id="version">Fire Protection Idle v0.4.0 · saves on this phone</div><button id="reset" type="button">Reset save</button></footer>
+  <footer><div id="version">Fire Protection Idle · saves on this phone</div><button id="reset" type="button">Reset save</button></footer>
 </main>
 <div id="floats"></div>
-<div id="title" class="overlay"><h2>Fire Protection Idle</h2><img id="title-img" alt="Mike, holding a coffee"><div class="tag" id="title-tag"></div><button id="title-go" type="button">Tap to start</button><div class="ver">v0.4.0</div></div>
+<div id="title" class="overlay"><h2>Fire Protection Idle</h2><img id="title-img" alt="Mike, holding a coffee"><div class="tag" id="title-tag"></div><div class="ask" id="title-ask"></div><button id="title-howto" type="button">▶ Watch how to play</button><button id="title-go" type="button">Just start</button><div class="ver">v</div></div>
 <div id="tut" class="overlay"><div class="tbox"><img id="tut-img" alt=""><div class="ttext"><div id="tut-title" class="ttitle"></div><div id="tut-line" class="tline"></div><div class="tbtns"><button id="tut-skip" type="button">Skip</button><button id="tut-next" type="button">Next</button></div></div></div></div>
 <div id="bubble"><img id="bubble-img" alt=""><span id="bubble-text"></span></div>
 <div id="sheet" class="overlay"><div class="box"><h3 id="sheet-title"></h3><div id="sheet-body"></div><div id="sheet-btns" class="sheet-btns"></div></div></div>

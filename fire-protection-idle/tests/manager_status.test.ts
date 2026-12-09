@@ -18,15 +18,14 @@ function blockedState(seed: number, managerLv: number, accLv: number, mid = fals
   s.upgrades.accountant = accLv;
   if (mid) {
     G.addRep(s, G.clientRepNeeded('plaza'));
-    s.jobs.extinguisher.techs = 8;
-    s.jobs.emlight_m.techs = 8; // v0.4: the corner store buys emergency-light checks too
-    s.jobs.alarm.techs = 2;
+    s.jobs.ext.techs = 8;
+    s.jobs.fa.techs = 8; // v0.5: one fire alarm crew (emergency-light checks + plaza quarterlies)
   } else {
-    s.jobs.extinguisher.techs = 3;
-    s.jobs.emlight_m.techs = 3;
+    s.jobs.ext.techs = 3;
+    s.jobs.fa.techs = 3;
   }
-  s.jobs.extinguisher.out = 0;
-  if (s.jobs.alarm) s.jobs.alarm.out = 0;
+  s.jobs.ext.out = 0;
+  if (s.jobs.fa) s.jobs.fa.out = 0;
   const costs: number[] = [];
   for (const j of G.JOBS) {
     const c = G.hireCost(s, j.id);
@@ -55,7 +54,7 @@ test('manager stall: cash does not stack with no purchase while something useful
     for (const lv of [1, 2, 3, 4, 5]) {
       for (const acc of [0, 1, 2, 3]) {
         const { s, cash0 } = blockedState(11, lv, acc, mid);
-        assert.ok(G.hireCost(s, 'extinguisher') <= s.cash, 'hire is affordable with cash on hand');
+        assert.ok(G.JOBS.some((j) => G.hireCost(s, j.id) <= s.cash), 'a hire is affordable with cash on hand');
         assert.equal(G.estimatorStep(s), null, 'first tick still respects the budget');
         s.cash = cash0;
         s.managerWait = 0;
@@ -79,20 +78,20 @@ test('manager status text for each state (v0.4: last buy + next target; reserve 
   assert.match(G.managerStatus(s), /^Last: nothing yet · Next: .+\(\$.+\) in 12s$/);
 
   s.estClock = 0;
-  s.jobs.extinguisher.techs = 3;
-  s.jobs.extinguisher.out = 0;
-  s.jobs.emlight_m.techs = 3;
+  s.jobs.ext.techs = 3;
+  s.jobs.ext.out = 0;
+  s.jobs.fa.techs = 3;
   s.cash = 0;
   assert.match(G.managerStatus(s), /Next: .+\(\$.+\) saving/);
 
-  setCrew(s, 'extinguisher', 20);
+  setCrew(s, 'ext', 20);
   s.upgrades.accountant = 1;
   s.cash = 1e6;
   assert.match(G.managerNote(s), /^Keeping \$.+ reserve \(Accountant\)$/);
   G.estimatorStep(s);
   assert.match(G.managerStatus(s), /^Last: .+ · Next: /);
 
-  for (const j of G.JOBS) { s.jobs[j.id].unlocked = true; s.jobs[j.id].techs = G.BALANCE.maxTechsPerJob; s.jobs[j.id].out = 0; }
+  for (const j of G.JOBS) { s.jobs[j.id].techs = G.BALANCE.maxTechsPerJob; s.jobs[j.id].sen = G.BALANCE.maxTechsPerJob; s.jobs[j.id].out = 0; } // v0.5: all senior = nothing to train
   for (const u of G.UPGRADES) s.upgrades[u.id] = u.maxLevel;
   s.cash = 1e12;
   assert.equal(G.managerStatus(s), 'Nothing left to buy');
@@ -102,12 +101,12 @@ test('buy log is capped at 10; old v3 saves still load', () => {
   const s = G.newGame(T0, 2);
   s.upgrades.manager = 5;
   s.cash = 1e7;
-  setCrew(s, 'extinguisher', 4);
+  setCrew(s, 'ext', 4);
   for (let i = 0; i < 16; i++) G.estimatorStep(s);
   assert.ok(s.buyLog.length <= 10, 'log cap ' + s.buyLog.length);
   assert.equal(s.buyLog.length, 10);
   const raw = JSON.parse(serialize(s));
-  assert.equal(raw.v, 4); // v0.4 save version
+  assert.equal(raw.v, 5); // v0.5 save version (trades)
   assert.equal(raw.buyLog.length, 10);
   const l = deserialize(serialize(s), T0);
   assert.equal(l.ok, true);
@@ -214,18 +213,17 @@ test('live tick toasts a manager buy; offline catch-up does not (welcome-back on
       const s = (window as any).__fci.state;
       s.upgrades.manager = 2;
       s.upgrades.accountant = 0;
-      s.jobs.extinguisher.unlocked = true;
-      s.jobs.extinguisher.techs = 3;
-      s.jobs.extinguisher.out = 3;
+      s.jobs.ext.unlocked = true;
+      s.jobs.ext.techs = 3;
+      s.jobs.ext.out = 3;
       s.rep = 0;
       s.cash = 5000;
       s.estClock = 29; // lv 2 interval is 30s
       s.managerWait = 0;
       s.buyLog = [];
       s.lastSeen = Date.now() - 1000;
-      const t = document.getElementById('toast') as HTMLElement;
-      t.textContent = '';
-      t.style.display = 'none';
+      // v0.5: toasts are queued with a minimum read time; clear the queue through the tap-to-dismiss path
+      for (let i = 0; i < 10 && (window as any).__fci.toastInfo().queued; i++) (window as any).__fci.dismissToast();
       (window as any).__toastLog = [];
     });
     await p.waitForTimeout(350);
@@ -252,12 +250,12 @@ test('live tick toasts a manager buy; offline catch-up does not (welcome-back on
       const s = (window as any).__fci.state;
       s.upgrades.manager = 2;
       s.upgrades.accountant = 1;
-      s.jobs.extinguisher.unlocked = true;
-      s.jobs.extinguisher.techs = 8;
-      s.jobs.extinguisher.out = 7;
-      s.jobs.alarm.unlocked = true;
-      s.jobs.alarm.techs = 3;
-      s.jobs.alarm.out = 3;
+      s.jobs.ext.unlocked = true;
+      s.jobs.ext.techs = 8;
+      s.jobs.ext.out = 7;
+      s.jobs.fa.unlocked = true;
+      s.jobs.fa.techs = 3;
+      s.jobs.fa.out = 3;
       s.clients.corner = true;
       s.clients.plaza = true;
       s.rep = 1e12; // already past unlocks so announceUnlocks will not toast
@@ -265,9 +263,8 @@ test('live tick toasts a manager buy; offline catch-up does not (welcome-back on
       s.estClock = 0;
       s.managerWait = 0;
       s.buyLog = [];
-      const t = document.getElementById('toast') as HTMLElement;
-      t.textContent = '';
-      t.style.display = 'none';
+      // v0.5: toasts are queued with a minimum read time; clear the queue through the tap-to-dismiss path
+      for (let i = 0; i < 10 && (window as any).__fci.toastInfo().queued; i++) (window as any).__fci.dismissToast();
       (window as any).__toastLog = [];
       s.lastSeen = Date.now() - 2 * 3600 * 1000;
     });

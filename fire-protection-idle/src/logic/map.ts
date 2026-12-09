@@ -153,7 +153,7 @@ export function vanPose(slot: Slot, t: number, cycleSeconds: number, offset: num
 }
 
 function shopBay(slot: Slot): Rect {
-  // Wait on the sidewalk between the shop and its road, not in a travel lane.
+  // The shop's bay (beside the shop, off the road). Vans waiting here are inside the shop and are not drawn.
   const { road } = curbFor(map.shop);
   const p = slot.path[0];
   const b = map.shop;
@@ -181,39 +181,44 @@ function inIntersection(r: Rect): boolean {
   return intersections().some((p) => overlapArea(r, { x: p.x - 16, y: p.y - 16, w: 32, h: 32 }) > 0);
 }
 
-/** Visible vans: at most one per job type (extra techs are implied), capped, only to open clients. */
+/** Visible vans (v0.5): each trade with techs out sends vans to the open clients that buy its work, one van per
+ *  trade+client, trades interleaved, capped at maxVans. Extra techs are implied. */
 export function fleet(s: G.GameState): FleetVan[] {
   const open = new Set(G.unlockedClients(s));
   const all = parkingSlots().filter((p) => open.has(p.building));
   const used = new Set<string>();
   const taken: Rect[] = [];
-  const pick = (prefer: string, job: string) => {
-    // a free slot that doesn't overlap a used one (two slots can share a short road end); prefer the job's home
-    // client, then any open client that buys this service
-    const buyers = G.CLIENTS.filter((c) => c.services.includes(job)).map((c) => c.id);
+  const pick = (prefer: string) => {
+    // a free slot at that client that doesn't overlap a used one (two slots can share a short road end)
     const free = (p: Slot) => !used.has(p.building + '#' + p.slot) && !taken.some((r) => overlapArea(inflate(r, MIN_GAP), p.rect) > 0);
-    const hit = all.find((p) => p.building === prefer && free(p)) || all.find((p) => buyers.includes(p.building) && free(p)) || all.find(free);
+    const hit = all.find((p) => p.building === prefer && free(p));
     if (hit) { used.add(hit.building + '#' + hit.slot); taken.push(hit.rect); }
     return hit;
   };
+  const crews = G.JOBS.map((j) => {
+    const w = G.workingByRank(s, j.id).reduce((a, b) => a + b, 0);
+    const fed = G.fedWork(s, j.id);
+    const buyers = G.CLIENTS.filter((c) => open.has(c.id) && c.services.some((id) => fed.some((f) => f.id === id))).map((c) => c.id);
+    const secs = fed.length ? Math.max(...fed.map((f) => f.seconds)) : 6;
+    return { id: j.id, n: Math.min(w, buyers.length), buyers, secs };
+  }).filter((c) => c.n > 0);
+  const want: { crew: string; client: string; secs: number }[] = [];
+  for (let k = 0; want.length < map.maxVans && crews.some((c) => c.n > k); k++) for (const c of crews) if (c.n > k && want.length < map.maxVans) want.push({ crew: c.id, client: c.buyers[k], secs: c.secs });
   const speed = G.speedMult(s);
-  const jobs = G.JOBS.filter((j) => s.jobs[j.id].unlocked && s.jobs[j.id].out > 0);
   const docks = shopDocks();
   const vans: FleetVan[] = [];
-  for (const j of jobs) {
-    if (vans.length >= map.maxVans) break;
-    const base = pick(j.client, j.id);
-    if (!base) break;
+  for (const w of want) {
+    const base = pick(w.client);
+    if (!base) continue;
     const i = vans.length;
-    const dock = docks[i];
-    const slot: Slot = { ...base, path: route(dock, base.curb) };
-    vans.push({ job: j.id, slot, cycleSeconds: Math.max(4, j.baseSeconds / speed), offset: jobs.length ? (i + 0.17) / jobs.length : 0 });
+    const slot: Slot = { ...base, path: route(docks[i % docks.length], base.curb) };
+    vans.push({ job: w.crew, slot, cycleSeconds: Math.max(4, w.secs / speed), offset: want.length ? (i + 0.17) / want.length : 0 });
   }
   if (s.mike) {
     const existing = s.mike.pulledJob ? vans.find((v) => v.job === s.mike!.pulledJob) : undefined;
     if (existing) { existing.mike = true; existing.cycleSeconds = s.mike.duration; existing.offset = 0; }
     else {
-      const prefer = s.mike.pulledJob ? (G.jobDef(s.mike.pulledJob)?.client ?? '') : '';
+      const prefer = '';
       const open = new Set(G.unlockedClients(s));
       const all = parkingSlots().filter((p) => open.has(p.building));
       const clear = (p: Slot) => !vans.some((v) => (v.slot.building === p.building && v.slot.slot === p.slot) || overlapArea(inflate(v.slot.rect, MIN_GAP), p.rect) > 0);
@@ -293,5 +298,7 @@ export function fleetAt(s: G.GameState, t: number): { job: string; slot: Slot; p
     }
     if (!moved) break;
   }
-  return items;
+  // v0.5 (Mike: "vans on the sidewalk"): a van waiting for the driveway stays inside the shop, out of sight,
+  // instead of parking on the sidewalk next to it.
+  return items.filter((it) => it.pose.phase === 'work' || overlapArea(it.pose.rect, shopBay(it.slot)) !== it.pose.rect.w * it.pose.rect.h);
 }

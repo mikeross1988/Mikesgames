@@ -14,23 +14,22 @@ const job = (id: string) => (jobs as any[]).find((j) => j.id === id);
 const up = (id: string) => (upgrades as any[]).find((u) => u.id === id);
 
 // ================= A. renames + NFPA 25 split =================
-test('A: renamed jobs and staff', () => {
-  assert.equal(job('extinguisher').name, 'Inspect/Swap Extinguisher');
-  assert.equal(job('sprinkler').name, 'Sprinkler Inspection');
-  assert.equal(job('nfpa25q').name, 'NFPA 25 Quarterly Inspection');
-  assert.equal(job('nfpa25a').name, 'NFPA 25 Annual Inspection');
-  assert.equal(job('pump').name, 'Fire Pump Run');
-  assert.match(job('alarm').name, /Fire Alarm/); assert.match(job('alarm').tag, /CFAA/); // v0.4: S537 verification is a GC project
-  assert.match(job('annual').name, /Annual Fire Alarm Inspection/); assert.match(job('annual').tag, /S536/);
-  assert.match(job('nfpa25q').tag, /NFPA 25/); assert.match(job('nfpa25a').tag, /NFPA 25/);
+test('A: names (v0.5): trade crews; Mike\'s real work names live in work.json', () => {
+  assert.equal(job('ext').name, 'Extinguisher Techs');
+  assert.match(job('fa').name, /Fire Alarm/); assert.match(job('fa').tag, /CFAA/);
+  assert.match(job('spr').tag, /427A/);
+  const w = (id: string) => G.workDef(id)!.name;
+  assert.match(w('spr_insp'), /Sprinkler inspection/i);
+  assert.match(w('spr_q'), /NFPA 25 quarterly/); assert.match(w('spr_a'), /NFPA 25 annual/);
+  assert.match(w('spr_pump'), /Fire pump/); assert.match(w('fa_annual'), /S536/);
   assert.equal(up('manager').name, 'Service Manager');
   assert.equal(up('manager').kind, 'auto');
   const all = JSON.stringify(jobs) + JSON.stringify(upgrades) + JSON.stringify(clients);
-  assert.doesNotMatch(all, /Estimator|Extinguisher Tags|Flow Test|firefight|fire ?station|fire ?truck|ambulance|police/i);
+  assert.doesNotMatch(all, /Estimator|Extinguisher Tags|firefight|fire ?station|fire ?truck|ambulance|police/i);
 });
 
-test('A: save v3; a v2 save keeps progress (names changed, ids kept stable so nothing is lost)', () => {
-  assert.equal(SAVE_VERSION, 4); // v0.4
+test('A: save v5; a v2 save keeps progress (old jobs land in their trade, nothing is lost)', () => {
+  assert.equal(SAVE_VERSION, 5); // v0.5
   const v2 = JSON.stringify({
     v: 2, cash: 5555, totalEarned: 70000, lastSeen: T0 - 1000, rng: 9,
     jobs: { extinguisher: { unlocked: true, techs: 9, out: 8 }, alarm: { unlocked: true, techs: 4, out: 4 }, annual: { unlocked: true, techs: 2, out: 1 },
@@ -42,16 +41,15 @@ test('A: save v3; a v2 save keeps progress (names changed, ids kept stable so no
   assert.equal(l.ok, true);
   const s = l.state;
   assert.equal(s.cash, 5555);
-  assert.deepEqual(s.jobs.extinguisher, { unlocked: true, techs: 9, out: 8 });
-  assert.deepEqual(s.jobs.sprinkler, { unlocked: true, techs: 4, out: 3 }, '"Sprinkler & Flow Test" crew moves to "Sprinkler Inspection"');
+  assert.deepEqual(s.jobs.ext, { unlocked: true, techs: 9, out: 8, cred: 0, sen: 0 });
+  // alarm + annual (CFAA) techs = 6, over the starting cap of 4: fitted (best people kept, promoted, crew bonus), income kept
+  assert.equal(s.jobs.fa.techs, 4); assert.ok(s.jobs.fa.cred + s.jobs.fa.sen >= 2, 'alarm + annual (CFAA) techs'); assert.ok((s.jobs.fa.mult || 1) >= 1);
+  assert.deepEqual(s.jobs.spr, { unlocked: true, techs: 4, out: 3, cred: 0, sen: 0 });
   assert.equal(s.upgrades.manager, 2, 'Estimator level becomes Service Manager level');
   assert.equal(s.upgrades.truck, 4);
   for (const id of ['plaza', 'school']) assert.equal(s.clients[id], true, id + ' stays unlocked');
-  for (const id of ['extinguisher', 'alarm', 'annual', 'sprinkler']) assert.equal(s.jobs[id].unlocked, true, id + ' stays unlocked');
   assert.ok(s.rep >= G.clientRepNeeded('school'), 'reputation credited for what v2 already unlocked');
-  assert.equal(s.jobs.nfpa25a.unlocked, false);
-  assert.equal(s.jobs.pump.unlocked, false);
-  assert.equal(JSON.parse(serialize(s)).v, 4);
+  assert.equal(JSON.parse(serialize(s)).v, 5);
 });
 test('A: v3 round trip keeps reputation and tier upgrades', () => {
   const s = G.newGame(T0, 3);
@@ -64,50 +62,48 @@ test('A: v3 round trip keeps reputation and tier upgrades', () => {
 });
 
 // ================= B. reputation =================
-test('B: data: every job has a home client, bigger clients bring bigger contracts in order; client ladder rises smoothly', () => {
+test('B: data: every work type has a home client, bigger clients bring bigger work in order; client ladder rises smoothly', () => {
   const cIds = (clients as any[]).map((c) => c.id);
-  // v0.4: clients buy several services (see trades.test.ts); each job still has the client that first brings it.
-  for (const j of jobs as any[]) assert.ok(cIds.includes(j.client), j.id + ' client');
-  assert.equal(new Set((jobs as any[]).map((j) => j.client)).size, clients.length, 'every client brings new work');
-  for (let i = 1; i < jobs.length; i++) assert.ok(cIds.indexOf(jobs[i].client) >= cIds.indexOf(jobs[i - 1].client), 'bigger clients unlock bigger contracts, in order');
+  const home = (id: string) => cIds.findIndex((c) => (clients as any[]).find((x) => x.id === c).services.includes(id));
+  for (const w of G.WORK) assert.ok(home(w.id) >= 0, w.id + ' client');
   assert.equal(clients[0].rep, 0);
   for (let i = 2; i < clients.length; i++) {
     const r = clients[i].rep / clients[i - 1].rep;
     assert.ok(r > 1.5 && r <= 16, `rep step ${clients[i - 1].id}->${clients[i].id}: x${r.toFixed(1)}`);
   }
-  for (const j of jobs as any[]) assert.ok(j.rep > 0, j.id + ' gives reputation');
-  for (let i = 1; i < jobs.length; i++) assert.ok(jobs[i].rep > jobs[i - 1].rep);
-  for (const j of jobs as any[]) assert.equal(j.unlockCost, undefined, 'jobs are no longer bought with cash');
+  for (const w of G.WORK) assert.ok(w.rep > 0, w.id + ' gives reputation');
+  for (const j of jobs as any[]) assert.equal(j.unlockCost, undefined, 'trades are not bought with cash');
   for (const c of clients as any[]) assert.equal(c.unlockCost, undefined, 'clients are no longer bought with cash');
 });
 test('B: taps and dispatched techs earn reputation; idle techs do not', () => {
   const s = fresh();
-  G.tap(s, 'extinguisher');
-  assert.equal(s.rep, job('extinguisher').rep);
-  s.jobs.extinguisher.techs = 4; s.jobs.extinguisher.out = 0;
+  G.tap(s, 'ext');
+  const tapRep = G.tapRep(s, 'ext');
+  assert.ok(tapRep > 0); assert.equal(s.rep, tapRep);
+  s.jobs.ext.techs = 4; s.jobs.ext.out = 0;
   G.simulate(s, 60);
-  assert.equal(s.rep, job('extinguisher').rep, 'waiting techs earn nothing');
-  s.jobs.extinguisher.out = 4;
+  assert.equal(s.rep, tapRep, 'waiting techs earn nothing');
+  s.jobs.ext.out = 4;
   const r0 = s.rep;
-  assert.ok(Math.abs(G.repRate(s) - 4 * job('extinguisher').rep / job('extinguisher').baseSeconds) < 1e-9);
+  const m = G.workDef('ext_monthly')!;
+  assert.ok(Math.abs(G.repRate(s) - 4 * m.rep / m.seconds) < 1e-9, 'apprentices: monthly inspections rep');
   G.simulate(s, 30);
   assert.ok(Math.abs(s.rep - r0 - G.repRate(s) * 30) < 1e-6);
 });
-test('B: reaching a threshold unlocks the client and its job automatically; cash is untouched', () => {
+test('B: reaching a threshold opens the client and feeds its work automatically; cash is untouched', () => {
   const s = fresh();
   s.cash = 777;
   const opened = G.addRep(s, G.clientRepNeeded('school'));
   assert.deepEqual(opened, ['plaza', 'school']);
-  assert.equal(s.jobs.alarm.unlocked, true);
-  assert.equal(s.jobs.annual.unlocked, true);
-  assert.equal(s.jobs.sprinkler.unlocked, false);
+  assert.ok(G.fedWork(s, 'fa').some((w) => w.id === 'fa_annual'));
+  assert.equal(G.fedWork(s, 'spr').length, 0);
   assert.equal(s.cash, 777);
   assert.deepEqual(G.addRep(s, 0), []);
   assert.equal(G.nextClient(s)!.id, (clients as any[])[3].id);
 });
 test('B: offline reputation accrues at the rate you left with (no compounding) and unlocks on return', () => {
   const s = fresh();
-  setCrew(s, 'extinguisher', 50);
+  setCrew(s, 'ext', 50);
   s.upgrades.manager = 5; s.cash = 1e9;
   const rate = G.repRate(s);
   const r = G.applyElapsed(s, T0 + 8 * 3600 * 1000);
@@ -121,7 +117,7 @@ test('B: offline reputation accrues at the rate you left with (no compounding) a
   assert.ok(hires <= 5 * balance.estimator.offlineHireCapPerLevel);
 });
 test('B: rush call gives reputation too', () => {
-  const s = fresh(); setCrew(s, 'extinguisher', 5);
+  const s = fresh(); setCrew(s, 'ext', 5);
   G.tickRush(s, balance.rush.firstDelay + 0.1);
   const r0 = s.rep;
   const need = s.rush!.need;
@@ -178,7 +174,7 @@ test('C: costs are guarded: finite, under maxCash for every buyable level; worst
   assert.ok(Number.isFinite(G.repRate(s)));
 });
 test('C: Office Admin boosts reputation', () => {
-  const s = fresh(); setCrew(s, 'extinguisher', 3);
+  const s = fresh(); setCrew(s, 'ext', 3);
   const r0 = G.repRate(s);
   s.upgrades.admin = 1;
   assert.ok(Math.abs(G.repRate(s) - r0 * up('admin').perLevel) < 1e-9);
@@ -204,15 +200,16 @@ test('C+: without an accountant the manager uses a simple rule: best value per d
   assert.ok(a.cost <= 500, 'never more than half of cash');
   assert.match(a.reason, /best value/i);
   const s2 = fresh(); s2.upgrades.manager = 1;
-  s2.cash = Math.min(G.hireCost(s2, 'extinguisher'), G.upgradeCost(s2, 'hands')) * 1.9;
+  s2.cash = Math.min(G.hireCost(s2, 'ext'), G.upgradeCost(s2, 'hands')) * 1.9;
   assert.equal(G.estimatorStep(s2), null, 'nothing costs half of cash or less');
 });
 // Mike's v0.2 bug: the manager only ever hired techs and never bought shop upgrades.
 test('C+: manager (no accountant) buys a shop upgrade when it is clearly the best value', () => {
   const s = fresh();
   s.upgrades.manager = 1;
-  setCrew(s, 'extinguisher', 120); // big crews: one more tech is weak, +25% speed for everyone is strong
-  setCrew(s, 'emlight_m', 120);
+  setCrew(s, 'ext', 120); // big crews: one more tech is weak, +25% speed for everyone is strong
+  setCrew(s, 'fa', 120);
+  s.jobs.elec.techs = 2; // Mike (Dec 9): the manager hires up to 2 electricians for GC projects before upgrades
   s.cash = 1e4;
   const a = G.estimatorStep(s)!;
   assert.ok(a, 'bought something');
@@ -223,8 +220,10 @@ test('C+: manager (no accountant) buys a shop upgrade when it is clearly the bes
 test('C+: offline cap counts ALL manager purchases (hires + upgrades)', () => {
   const s = fresh();
   s.upgrades.manager = 1;
-  setCrew(s, 'extinguisher', 120);
+  setCrew(s, 'ext', 120);
   s.cash = 1e7;
+  // v0.5: hires/training are usually the better pick now, so leave nothing to hire or train: only upgrades remain
+  for (const j of G.JOBS) { s.jobs[j.id].techs = s.jobs[j.id].sen = s.jobs[j.id].out = balance.maxTechsPerJob; }
   const r = G.applyElapsed(s, T0 + 8 * 3600 * 1000);
   assert.ok(r.buys.length <= balance.estimator.offlineHireCapPerLevel, `${r.buys.length} purchases`);
   assert.ok(r.buys.some((b) => b.kind === 'upgrade'), 'upgrades bought while away');
@@ -234,7 +233,7 @@ test('C+: with an accountant the manager keeps a reserve and picks the best valu
   const s = fresh();
   G.addRep(s, G.clientRepNeeded('plaza'));
   s.upgrades.manager = 1; s.upgrades.accountant = 1;
-  setCrew(s, 'extinguisher', 40); setCrew(s, 'alarm', 10);
+  setCrew(s, 'ext', 40); setCrew(s, 'fa', 10);
   s.cash = 2e4;
   const reserve = G.managerReserve(s);
   assert.ok(reserve > 0);
@@ -251,7 +250,8 @@ test('C+: with an accountant the manager keeps a reserve and picks the best valu
 test('C+: accountant prefers a much better upgrade over a weak hire', () => {
   const s = fresh();
   s.upgrades.manager = 1; s.upgrades.accountant = 3;
-  setCrew(s, 'extinguisher', 200); // big crew: a +25% van tier beats one more tech
+  setCrew(s, 'ext', 200); // big crew: a +25% van tier beats one more tech
+  s.jobs.elec.techs = 2; // Mike (Dec 9): the manager hires up to 2 electricians for GC projects before upgrades
   s.cash = 1e5;
   const a = G.estimatorStep(s)!;
   assert.equal(a.kind, 'upgrade', 'picked an upgrade: ' + a.reason);
@@ -259,7 +259,7 @@ test('C+: accountant prefers a much better upgrade over a weak hire', () => {
 });
 test('C+: offline cap still holds with an accountant, and the away log gives a reason for each purchase', () => {
   const s = fresh();
-  setCrew(s, 'extinguisher', 30);
+  setCrew(s, 'ext', 30);
   s.upgrades.manager = 2; s.upgrades.accountant = 2; s.cash = 1e6;
   const r = G.applyElapsed(s, T0 + 8 * 3600 * 1000);
   assert.ok(r.buys.length > 0 && r.buys.length <= 2 * balance.estimator.offlineHireCapPerLevel);

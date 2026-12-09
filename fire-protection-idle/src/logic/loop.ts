@@ -17,10 +17,12 @@ export function frame(s: G.GameState, nowMs: number): Frame {
   if (!away && r.seconds < 5) {
     const extra = r.seconds * (s.speed - 1); // speed toggle: live play only
     if (extra > 0) { const x = G.simulate(s, extra * G.BALANCE.offlineEfficiency); G.tickCalendar(s, extra); f.buys.push(...x.buys); }
-    const dt = r.seconds * s.speed;
+    // calls, GC projects, Kyle and visits never run faster than eventSpeedCap: 10x must not flood the phone
+    const dt = r.seconds * Math.min(s.speed, G.BALANCE.eventSpeedCap);
     G.tickRush(s, dt, nowMs); // rush calls only while you are playing
     f.mike = G.tickMike(s, dt, nowMs);
     f.pj = P.tickProjects(s, dt);
+    P.managerTakesProject(s);
     f.ky = C.tickKyle(s, dt);
     f.iv = E.tickInspector(s, dt);
     f.rv = E.tickReviews(s, dt);

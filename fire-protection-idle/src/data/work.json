@@ -1,0 +1,156 @@
+[
+  {
+    "id": "ext_monthly",
+    "crew": "ext",
+    "name": "Monthly extinguisher inspections",
+    "short": "Monthlies",
+    "emoji": "🧯",
+    "value": 3,
+    "seconds": 3,
+    "rep": 1,
+    "minRank": 0
+  },
+  {
+    "id": "ext_annual",
+    "crew": "ext",
+    "name": "Annual extinguisher maintenance (NFPA 10)",
+    "short": "Annuals",
+    "emoji": "🏷️",
+    "value": 40,
+    "seconds": 6,
+    "rep": 0.9,
+    "minRank": 0
+  },
+  {
+    "id": "ext_recharge",
+    "crew": "ext",
+    "name": "Recharges & hydrostatic tests",
+    "short": "Recharges",
+    "emoji": "🔁",
+    "value": 150,
+    "seconds": 10,
+    "rep": 1.8,
+    "minRank": 0
+  },
+  {
+    "id": "fa_emlight",
+    "crew": "fa",
+    "name": "Emergency lighting inspections (Fire Code 6.7)",
+    "short": "Em. lighting",
+    "emoji": "💡",
+    "value": 6,
+    "seconds": 4,
+    "rep": 1.5,
+    "minRank": 0
+  },
+  {
+    "id": "fa_quarterly",
+    "crew": "fa",
+    "name": "Fire alarm quarterly tests",
+    "short": "Quarterlies",
+    "emoji": "🗓️",
+    "value": 30,
+    "seconds": 6,
+    "rep": 0.9,
+    "minRank": 0
+  },
+  {
+    "id": "fa_trouble",
+    "crew": "fa",
+    "name": "Trouble calls (panel trouble, ground fault)",
+    "short": "Troubles",
+    "emoji": "⚠️",
+    "value": 90,
+    "seconds": 7,
+    "rep": 1.2,
+    "minRank": 0
+  },
+  {
+    "id": "fa_annual",
+    "crew": "fa",
+    "name": "Annual inspection (CAN/ULC-S536)",
+    "short": "Annuals (S536)",
+    "emoji": "📋",
+    "value": 162,
+    "seconds": 9,
+    "rep": 2.4,
+    "minRank": 1
+  },
+  {
+    "id": "fa_emlight_a",
+    "crew": "fa",
+    "name": "Emergency lighting annual full-duration test",
+    "short": "Em. light annual",
+    "emoji": "🚪",
+    "value": 400,
+    "seconds": 10,
+    "rep": 3.6,
+    "minRank": 0
+  },
+  {
+    "id": "fa_repairs",
+    "crew": "fa",
+    "name": "FA repairs (devices, batteries, deficiencies)",
+    "short": "FA repairs",
+    "emoji": "🔧",
+    "value": 300,
+    "seconds": 12,
+    "rep": 3,
+    "minRank": 1
+  },
+  {
+    "id": "spr_insp",
+    "crew": "spr",
+    "name": "Sprinkler inspections (gauges & valves)",
+    "short": "Inspections",
+    "emoji": "💧",
+    "value": 720,
+    "seconds": 12,
+    "rep": 6,
+    "minRank": 0
+  },
+  {
+    "id": "spr_q",
+    "crew": "spr",
+    "name": "NFPA 25 quarterly (alarm devices, main drain, FDC)",
+    "short": "NFPA 25 quarterly",
+    "emoji": "🗓️",
+    "value": 2700,
+    "seconds": 15,
+    "rep": 15,
+    "minRank": 1
+  },
+  {
+    "id": "spr_flow",
+    "crew": "spr",
+    "name": "Flow tests (standpipes & hydrants)",
+    "short": "Flow tests",
+    "emoji": "🌊",
+    "value": 1800,
+    "seconds": 15,
+    "rep": 12,
+    "minRank": 1
+  },
+  {
+    "id": "spr_a",
+    "crew": "spr",
+    "name": "NFPA 25 annual (trip test & flow)",
+    "short": "NFPA 25 annual",
+    "emoji": "📑",
+    "value": 10000,
+    "seconds": 20,
+    "rep": 36,
+    "minRank": 1
+  },
+  {
+    "id": "spr_pump",
+    "crew": "spr",
+    "name": "Fire pump annual flow test",
+    "short": "Fire pumps",
+    "emoji": "⚙️",
+    "value": 33600,
+    "seconds": 24,
+    "rep": 90,
+    "minRank": 2
+  }
+]

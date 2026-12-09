@@ -14,7 +14,7 @@ test('save version matches balance.json and is in the payload', () => {
 });
 test('save -> load round trip', () => {
   const s = G.newGame(T0, 7);
-  s.cash = 1234.5; s.jobs.alarm.unlocked = true; setCrew(s, 'alarm', 3); s.upgrades.truck = 2;
+  s.cash = 1234.5; setCrew(s, 'fa', 3); s.jobs.fa.cred = 1; s.jobs.fa.sen = 1; s.upgrades.truck = 2; // v0.5: crews with ranks
   s.totalEarned = 9999;
   const l = deserialize(serialize(s), T0 + 5);
   assert.equal(l.ok, true);
@@ -29,7 +29,7 @@ test('load: null/empty/corrupt -> fresh game, ok=false', () => {
     const l = deserialize(raw as string | null, T0);
     assert.equal(l.ok, false, String(raw));
     assert.equal(l.state.cash, balance.startCash);
-    assert.equal(l.state.jobs.extinguisher.unlocked, true);
+    assert.equal(l.state.jobs.ext.techs, 0);
   }
 });
 test('load: unknown/future version -> fresh game, not crash', () => {
@@ -43,7 +43,7 @@ test('load sanitizes bad values (NaN, negative, huge, unknown ids)', () => {
   const s = G.newGame(T0, 7);
   const raw = JSON.parse(serialize(s));
   raw.cash = -50; raw.totalEarned = 'abc';
-  raw.jobs.alarm = { unlocked: true, techs: 99999999 };
+  raw.jobs.fa = { unlocked: true, techs: 99999999, cred: -4, sen: 1e12 };
   raw.jobs.ghost = { unlocked: true, techs: 5 };
   raw.upgrades.truck = 1e9; raw.upgrades.tools = -3; raw.upgrades.hands = 1.5;
   raw.lastSeen = 'yesterday';
@@ -52,7 +52,9 @@ test('load sanitizes bad values (NaN, negative, huge, unknown ids)', () => {
   const st = l.state;
   assert.equal(st.cash, 0);
   assert.equal(st.totalEarned, 0);
-  assert.equal(st.jobs.alarm.techs, balance.maxTechsPerJob);
+  assert.equal(st.jobs.fa.techs, G.crewCap(st, 'fa'), 'v0.6.0 final: fitted to the crew cap');
+  assert.equal(st.jobs.fa.sen, G.crewCap(st, 'fa'), 'ranks clamp to the crew size');
+  assert.equal(st.jobs.fa.cred, 0);
   assert.equal((st.jobs as any).ghost, undefined);
   assert.equal(st.upgrades.truck, 30);
   assert.equal(st.upgrades.tools, 0);
@@ -64,11 +66,11 @@ test('load: lastSeen in the future is clamped to now', () => {
   const l = deserialize(serialize(s), T0);
   assert.equal(l.state.lastSeen, T0);
 });
-test('new job added in a later version appears locked in an old save', () => {
+test('a trade missing from a save comes back empty', () => {
   const s = G.newGame(T0, 7);
   const raw = JSON.parse(serialize(s));
-  delete raw.jobs.pump;
+  delete raw.jobs.elec;
   const l = deserialize(JSON.stringify(raw), T0);
-  assert.equal(l.state.jobs.pump.unlocked, false);
-  assert.equal(l.state.jobs.pump.techs, 0);
+  assert.equal(l.state.jobs.elec.techs, 0);
+  assert.equal(l.state.jobs.elec.out, 0);
 });

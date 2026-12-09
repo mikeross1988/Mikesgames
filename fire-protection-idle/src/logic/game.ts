@@ -8,7 +8,10 @@ import callsData from '../data/calls.json' with { type: 'json' };
 import calendarData from '../data/calendar.json' with { type: 'json' };
 import castData from '../data/cast.json' with { type: 'json' };
 import eventsData from '../data/events.json' with { type: 'json' };
-import type { GameState, JobDef, UpgradeDef, ClientDef, ElapsedResult, SimReport, ManagerBuy, MikeCall, MikeTick } from './types.ts';
+import workData from '../data/work.json' with { type: 'json' };
+import crewData from '../data/crew.json' with { type: 'json' };
+import tradesData from '../data/trades.json' with { type: 'json' };
+import type { WorkDef, GameState, JobDef, UpgradeDef, ClientDef, ElapsedResult, SimReport, ManagerBuy, MikeCall, MikeTick } from './types.ts';
 import { fmt, fmtDuration } from './format.ts';
 export type { GameState, JobDef, UpgradeDef, ClientDef, ElapsedResult, SimReport, RushCall, ManagerBuy, BuyLogEntry, MikeCall, MikeTick, GcOffer, GcActive } from './types.ts';
 
@@ -20,22 +23,89 @@ export const MIKE = mikeData;
 export const CALLS = callsData;
 export const CALENDAR = calendarData;
 export const CAST = castData;
+export const WORK = workData as WorkDef[];
 export const jobDef = (id: string): JobDef | undefined => JOBS.find((j) => j.id === id);
+export const workDef = (id: string): WorkDef | undefined => WORK.find((w) => w.id === id);
+export const crewWork = (id: string) => WORK.filter((w) => w.crew === id);
 export const upgradeDef = (id: string): UpgradeDef | undefined => UPGRADES.find((u) => u.id === id);
 export const clientDef = (id: string): ClientDef | undefined => CLIENTS.find((c) => c.id === id);
+const RK = balance.ranks as typeof balance.ranks & { repMult?: number[] };
+export const RANK_MULT = RK.mult as number[];
+export const CREW = crewData as { names: string[]; promo: Record<string, string[]> };
+const TRADE_BY = Object.fromEntries((tradesData as any[]).map((t) => [t.id, t]));
+
+// ---------- v0.6.0 final: a small crew of real people per trade ----------
+/** Crew cap: ladder trades 4 -> 12, extinguisher 25 -> 45, +perTier for each van tier owned (balance.crew). */
+export function crewCap(s: GameState, id: string): number {
+  const C = balance.crew, c = hasLadder(id) ? C.ladder : C.ext;
+  return c.base + c.perTier * C.tiers.filter((t) => (s.upgrades?.[t] || 0) > 0).length;
+}
+/** Rank names for a trade: Apprentice, licensed (CFAA Tech, 427A Fitter, 309A Electrician), Senior. */
+export const rankName = (id: string, r: number) => (TRADE_BY[id]?.ranks?.[r] ?? ['Apprentice', 'Licensed', 'Senior'][r]) as string;
+/** Name of the i-th person hired into a trade (stable, unique within the trade). */
+export function techName(id: string, i: number): string {
+  const N = CREW.names, off = Math.max(0, JOBS.findIndex((j) => j.id === id)) * 11;
+  return N[(off + i) % N.length] + (i >= N.length ? ' ' + (Math.floor(i / N.length) + 1) : '');
+}
+/** Each person's rank in hire order, kept in step with the cred/sen counts (rebuilt if a save has none). */
+function ranksOf(s: GameState, id: string): number[] {
+  const st = s.jobs[id];
+  if (!st || !hasLadder(id)) return [];
+  const n = rankCounts(s, id);
+  const rk = Array.isArray(st.rk) ? st.rk : null;
+  const ok = rk && rk.length === st.techs && rk.every((r) => r === 0 || r === 1 || r === 2) && rk.filter((r) => r === 1).length === n[1] && rk.filter((r) => r === 2).length === n[2];
+  if (!ok) st.rk = [...Array(n[2]).fill(2), ...Array(n[1]).fill(1), ...Array(n[0]).fill(0)]; // longest-serving were promoted first
+  return st.rk!;
+}
+export interface Person { i: number; name: string; rank: number; label: string }
+export function people(s: GameState, id: string): Person[] {
+  return ranksOf(s, id).map((rank, i) => { const name = techName(id, i); return { i, name, rank, label: `${name} · ${rankName(id, rank)}` }; });
+}
+/** Who a Train (toRank) button promotes: the picked person if eligible, else the longest-serving one at the rank below. */
+export function nextInLine(s: GameState, id: string, toRank: number, who?: number): number {
+  const rk = ranksOf(s, id);
+  if (who != null && rk[who] === toRank - 1) return who;
+  return rk.indexOf(toRank - 1);
+}
+/** A short line for a promotion (crew.json promo), naming the person; templates go through the trade filter. */
+export function promoLine(s: GameState, id: string, i: number): string {
+  const r = ranksOf(s, id)[i] ?? 1;
+  const t = pickOk(s, CREW.promo[String(Math.max(1, r))] || CREW.promo['1']);
+  return t.split('{name}').join(techName(id, i)).split('{rank}').join(rankName(id, r));
+}
+/** Old saves over the cap: keep the best people up to the cap, promote until the crew earns what it did, and
+ *  fold anything still missing into a crew bonus (st.mult) so nobody loses income or reputation. */
+export function fitCrew(s: GameState, id: string): void {
+  const st = s.jobs[id];
+  if (!st) return;
+  const cap = crewCap(s, id);
+  if (st.techs <= cap) return;
+  const want$ = jobRate(s, id), wantRep = crewRep(s, id);
+  const n = rankCounts(s, id);
+  st.sen = Math.min(n[2], cap); st.cred = Math.min(n[1], cap - st.sen);
+  st.techs = cap; st.out = cap; delete st.rk; delete st.hireOff;
+  if (!hasLadder(id)) { st.cred = 0; st.sen = 0; }
+  else for (let k = 0; k < 2 * cap && jobRate(s, id) < want$; k++) {
+    if (st.techs - st.sen - st.cred > 0) st.cred++; else if (st.cred > 0) { st.cred--; st.sen++; } else break;
+  }
+  const got$ = jobRate(s, id), gotRep = crewRep(s, id);
+  const f = Math.max(1, got$ > 0 ? want$ / got$ : 1, gotRep > 0 ? wantRep / gotRep : 1);
+  if (Number.isFinite(f) && f > 1) st.mult = Math.min(1e12, (st.mult || 1) * f * (1 + 1e-9));
+  ranksOf(s, id);
+}
+
 
 export function newGame(nowMs: number, seed = 1): GameState {
   const jobs: GameState['jobs'] = {};
-  const firstJobs = new Set(CLIENTS.filter((c) => c.rep <= 0).flatMap((c) => c.services));
-  for (const j of JOBS) jobs[j.id] = { unlocked: firstJobs.has(j.id), techs: 0, out: 0 };
+  for (const j of JOBS) jobs[j.id] = { unlocked: true, techs: 0, out: 0, cred: 0, sen: 0 };
   const upgrades: GameState['upgrades'] = {};
   for (const u of UPGRADES) upgrades[u.id] = 0;
   const clients: GameState['clients'] = {};
   for (const c of CLIENTS) clients[c.id] = c.rep <= 0;
-  return { cash: balance.startCash, rep: 0, totalEarned: 0, lastSeen: nowMs, rng: seed >>> 0, jobs, upgrades, clients, estClock: 0, rushIn: balance.rush.firstDelay, rush: null, daysRuined: 0, fridaysRuined: 0, mikeIn: mikeData.firstDelay, mike: null, managerWait: 0, buyLog: [], gcIn: balance.projects.firstDelay, gcOffer: null, gc: null, gameClock: 0, kyleIn: castData.kyle.firstDelay, kyle: null, kyleFireAttempts: 0, chatLast: -1, speed: 1, inspIn: eventsData.inspector.firstDelay, reviewIn: eventsData.reviews.firstDelay, stars: {}, stats: newStats(), ach: [], tutorial: 0, seen: [] };
+  return { cash: balance.startCash, rep: 0, totalEarned: 0, lastSeen: nowMs, rng: seed >>> 0, jobs, upgrades, clients, estClock: 0, rushIn: balance.rush.firstDelay, rush: null, daysRuined: 0, fridaysRuined: 0, mikeIn: mikeData.firstDelay, mike: null, managerWait: 0, buyLog: [], gcIn: balance.projects.firstDelay, gcOffer: null, gc: null, gameClock: 0, kyleIn: castData.kyle.firstDelay, kyle: null, kyleFireAttempts: 0, chatLast: -1, speed: 1, inspIn: eventsData.inspector.firstDelay, reviewIn: eventsData.reviews.firstDelay, stars: {}, stats: newStats(), ach: [], tutorial: 0, seen: [], mikeCalls: 0, grumbleIn: mikeData.grumble.minGap, madAgo: 1e9 };
 }
 export function newStats(): GameState['stats'] {
-  return { taps: 0, rushDone: 0, gcDone: 0, kyleFound: 0, talkFixed: 0, sigDone: 0, inspPass: 0, inspFail: 0, reviews: 0, speed4: 0 };
+  return { taps: 0, rushDone: 0, gcDone: 0, kyleFound: 0, talkFixed: 0, sigDone: 0, inspPass: 0, inspFail: 0, reviews: 0, speedMax: 0 };
 }
 
 export function nextRand(s: GameState): number {
@@ -69,7 +139,6 @@ export const nextClient = (s: GameState) => CLIENTS.find((c) => !s.clients[c.id]
 export function checkUnlocks(s: GameState): string[] {
   const opened: string[] = [];
   for (const c of CLIENTS) if (!s.clients[c.id] && s.rep >= c.rep) { s.clients[c.id] = true; opened.push(c.id); }
-  for (const c of CLIENTS) if (s.clients[c.id]) for (const id of c.services) if (s.jobs[id]) s.jobs[id].unlocked = true;
   return opened;
 }
 export function addRep(s: GameState, amount: number): string[] {
@@ -79,21 +148,60 @@ export function addRep(s: GameState, amount: number): string[] {
 const mikeBusyOn = (s: GameState, id: string) => (s.mike && s.mike.pulledJob === id ? 1 : 0);
 const gcBusyOn = (s: GameState, id: string) => (s.gc ? s.gc.pulled[id] || 0 : 0);
 const kyleBusyOn = (s: GameState, id: string) => (s.kyle && s.kyle.job === id ? 1 : 0);
-const workingOut = (s: GameState, id: string) => Math.max(0, (s.jobs[id]?.out || 0) - mikeBusyOn(s, id) - gcBusyOn(s, id) - kyleBusyOn(s, id));
-/** How many open clients buy this service. */
+/** Extinguisher techs are just techs: no apprentice > licensed > senior ladder. The other three trades have one. */
+export const hasLadder = (id: string) => jobDef(id)?.ladder !== false;
+/** [apprentices, credentialed, seniors] hired in a trade. */
+export function rankCounts(s: GameState, id: string): [number, number, number] {
+  const st = s.jobs[id];
+  if (!st) return [0, 0, 0];
+  if (!hasLadder(id)) return [st.techs, 0, 0];
+  const sen = Math.max(0, Math.min(st.sen || 0, st.techs)), cred = Math.max(0, Math.min(st.cred || 0, st.techs - sen));
+  return [st.techs - cred - sen, cred, sen];
+}
+/** Techs out working, by rank: the best go out first; techs pulled to Mike's call, a GC project or lost (Kyle) come off the bottom. */
+export function workingByRank(s: GameState, id: string): [number, number, number] {
+  const st = s.jobs[id];
+  if (!st) return [0, 0, 0];
+  const n = rankCounts(s, id);
+  let out = Math.max(0, Math.min(st.out || 0, st.techs));
+  const w: [number, number, number] = [0, 0, 0];
+  for (const r of [2, 1, 0]) { w[r] = Math.min(out, n[r]); out -= w[r]; }
+  let busy = mikeBusyOn(s, id) + gcBusyOn(s, id) + kyleBusyOn(s, id);
+  for (const r of [0, 1, 2]) { const k = Math.min(busy, w[r]); w[r] -= k; busy -= k; }
+  return w;
+}
+const workingOut = (s: GameState, id: string) => workingByRank(s, id).reduce((a, b) => a + b, 0);
+/** How many open clients buy this kind of work. */
 export const jobClients = (s: GameState, id: string) => CLIENTS.reduce((n, c) => (s.clients[c.id] && c.services.includes(id) ? n + 1 : n), 0);
-/** More clients buying the same service = denser routes: +clientServiceBonus per extra client. */
+/** More clients buying the same work = denser routes: +clientServiceBonus per extra client. */
 export const serviceMult = (s: GameState, id: string) => 1 + balance.clientServiceBonus * Math.max(0, jobClients(s, id) - 1);
+/** Work your clients send to this trade (at least one open client buys it). */
+export const fedWork = (s: GameState, id: string) => crewWork(id).filter((w) => jobClients(s, w.id) > 0);
+/** $/s of work one tech of this rank can do in this trade (before the rank's own multiplier). */
+export function workRate(s: GameState, id: string, rank: number): number {
+  let v = 0;
+  for (const w of fedWork(s, id)) if (w.minRank <= rank) v += (w.value / w.seconds) * serviceMult(s, w.id);
+  return v * speedMult(s) * valueMult(s);
+}
+/** $/s one tech of this rank bills while out. */
+export const rankRate = (s: GameState, id: string, rank: number) => workRate(s, id, rank) * (RANK_MULT[rank] ?? 1) * (s.jobs[id]?.mult || 1);
+function workRepRate(s: GameState, id: string, rank: number): number {
+  let v = 0;
+  for (const w of fedWork(s, id)) if (w.minRank <= rank) v += w.rep / w.seconds;
+  return v * (RK.repMult?.[rank] ?? 1); // ranks bill more; reputation comes mostly from the work they can do
+}
+/** Reputation per second from one trade's working crew (before speed and the admin bonus). */
+function crewRep(s: GameState, id: string): number {
+  const w = workingByRank(s, id);
+  return (w[0] * workRepRate(s, id, 0) + w[1] * workRepRate(s, id, 1) + w[2] * workRepRate(s, id, 2)) * (s.jobs[id]?.mult || 1);
+}
 
 /** Reputation per second from dispatched techs. */
 export function repRate(s: GameState): number {
   const sp = speedMult(s), rm = repMult(s);
   const lv = s.upgrades.coordinator || 0;
-  const coord = lv > 0 ? (jobDef(bestTapJob(s))?.rep ?? 0) * rm * lv * balance.coordinator.tapsPerSecond : 0;
-  return coord + JOBS.reduce((sum, j) => {
-    const st = s.jobs[j.id];
-    return st.unlocked ? sum + (workingOut(s, j.id) * j.rep * sp * rm) / j.baseSeconds : sum;
-  }, 0);
+  const coord = lv > 0 ? tapRep(s, bestTapJob(s)) * rm * lv * balance.coordinator.tapsPerSecond : 0;
+  return coord + JOBS.reduce((sum, j) => sum + crewRep(s, j.id) * sp * rm, 0);
 }
 
 export function addCash(s: GameState, amount: number) {
@@ -105,22 +213,20 @@ export function addCash(s: GameState, amount: number) {
   return got;
 }
 
-/** $ per second one dispatched tech produces on this job. */
+/** $ per second one NEW hire (an apprentice) bills while out in this trade. */
 export function jobRatePerTech(s: GameState, id: string): number {
-  const j = jobDef(id);
-  if (!j) return 0;
-  return (j.baseValue / j.baseSeconds) * speedMult(s) * valueMult(s) * serviceMult(s, id);
+  return jobDef(id) ? rankRate(s, id, 0) : 0;
 }
 export function jobRate(s: GameState, id: string): number {
-  const st = s.jobs[id];
-  if (!st || !st.unlocked) return 0;
-  return jobRatePerTech(s, id) * workingOut(s, id);
+  if (!s.jobs[id]) return 0;
+  const w = workingByRank(s, id);
+  return w[0] * rankRate(s, id, 0) + w[1] * rankRate(s, id, 1) + w[2] * rankRate(s, id, 2);
 }
 /** Service Coordinator: auto-taps the best job (no emergencies). Books at the base tap value: the Dispatcher's
  *  bonus is for YOUR taps, otherwise the two multiply and the shop runs away (v0.4 bot-player find). $/s before costs. */
 export function coordinatorTapValue(s: GameState): number {
-  const id = bestTapJob(s), j = jobDef(id);
-  return j && s.jobs[id]?.unlocked ? j.baseValue * valueMult(s) : 0;
+  const w = topWork(s, bestTapJob(s));
+  return w ? w.value * valueMult(s) : 0;
 }
 export function coordinatorRate(s: GameState): number {
   const lv = s.upgrades.coordinator || 0;
@@ -132,7 +238,7 @@ export const grossRate = (s: GameState) => JOBS.reduce((sum, j) => sum + jobRate
 export function books(s: GameState) {
   const gross = grossRate(s), C = balance.costs;
   let payroll = 0;
-  for (const j of JOBS) if (s.jobs[j.id].unlocked) payroll += s.jobs[j.id].techs * jobRatePerTech(s, j.id) * C.payrollShare;
+  for (const j of JOBS) { const n = rankCounts(s, j.id); for (let r = 0; r < 3; r++) payroll += n[r] * rankRate(s, j.id, r) * C.payrollShare; }
   let wear = gross * C.wearShare;
   const cap = gross * C.maxCostShare;
   if (payroll + wear > cap) { const k = cap / (payroll + wear); payroll *= k; wear *= k; }
@@ -144,21 +250,26 @@ export function incomeRate(s: GameState): number {
   return books(s).net;
 }
 export const SPEEDS = balance.speeds as number[];
-export function setSpeed(s: GameState, v: number) { s.speed = SPEEDS.includes(v) ? v : 1; if (s.speed === 4) s.stats.speed4++; }
-export const unlockedCount = (s: GameState) => JOBS.filter((j) => s.jobs[j.id].unlocked).length;
+export function setSpeed(s: GameState, v: number) { s.speed = SPEEDS.includes(v) ? v : 1; if (s.speed === Math.max(...SPEEDS)) s.stats.speedMax++; }
+export const unlockedCount = (s: GameState) => JOBS.filter((j) => fedWork(s, j.id).length > 0).length;
 export const unlockedClients = (s: GameState) => CLIENTS.filter((c) => s.clients[c.id]).map((c) => c.id);
 
-/** The unlocked job whose tap pays most. */
-export function bestTapJob(s: GameState): string {
-  let best = JOBS[0].id, v = -1;
-  for (const j of JOBS) if (s.jobs[j.id].unlocked && j.baseValue > v) { v = j.baseValue; best = j.id; }
+/** The best-paying job this trade's clients send (you can do any of it by hand). */
+function topWork(s: GameState, id: string): WorkDef | null {
+  let best: WorkDef | null = null;
+  for (const w of fedWork(s, id)) if (!best || w.value > best.value) best = w;
   return best;
 }
-
+export const tapRep = (s: GameState, id: string) => topWork(s, id)?.rep ?? 0;
+/** The trade whose hand job pays most. */
+export function bestTapJob(s: GameState): string {
+  let best = JOBS[0].id, v = -1;
+  for (const j of JOBS) { const w = topWork(s, j.id); if (w && w.value > v) { v = w.value; best = j.id; } }
+  return best;
+}
 export function tapValue(s: GameState, id: string): number {
-  const j = jobDef(id);
-  if (!j || !s.jobs[id]?.unlocked) return 0;
-  return j.baseValue * valueMult(s) * upgradeMult(s, 'tap');
+  const w = topWork(s, id);
+  return w ? w.value * valueMult(s) * upgradeMult(s, 'tap') : 0;
 }
 export function tap(s: GameState, id: string): { earned: number; emergency: boolean } {
   const v = tapValue(s, id);
@@ -166,27 +277,51 @@ export function tap(s: GameState, id: string): { earned: number; emergency: bool
   const emergency = nextRand(s) < balance.emergencyChance;
   const earned = addCash(s, v * (emergency ? balance.emergencyMultiplier : 1));
   s.stats.taps++;
-  addRep(s, jobDef(id)!.rep * repMult(s));
+  addRep(s, tapRep(s, id) * repMult(s));
   return { earned, emergency };
 }
 
 // ---------- hiring + dispatch ----------
 export function hireCost(s: GameState, id: string): number {
   const j = jobDef(id), st = s.jobs[id];
-  if (!j || !st || !st.unlocked || st.techs >= balance.maxTechsPerJob) return Infinity;
-  return Math.ceil(j.hireBase * Math.pow(balance.hireGrowth, st.techs));
+  if (!j || !st || st.techs >= Math.min(balance.maxTechsPerJob, crewCap(s, id))) return Infinity;
+  return Math.ceil(j.hireBase * Math.pow(balance.hireGrowth, Math.max(0, st.techs - (st.hireOff || 0))));
+}
+/** Training: apprentice -> credentialed (toRank 1), credentialed -> senior (toRank 2). */
+export function trainCost(s: GameState, id: string, toRank: number): number {
+  const j = jobDef(id), st = s.jobs[id];
+  if (!j || !st || !hasLadder(id) || (toRank !== 1 && toRank !== 2)) return Infinity;
+  const n = rankCounts(s, id);
+  if (n[toRank - 1] <= 0) return Infinity;
+  // each course costs more than the last (its own ladder, like hiring)
+  const done = toRank === 1 ? n[1] + n[2] : n[2];
+  return Math.ceil(j.hireBase * RK.trainCost[toRank] * Math.pow(RK.trainGrowth, done));
+}
+export function train(s: GameState, id: string, toRank: number, who?: number): boolean {
+  const c = trainCost(s, id, toRank);
+  if (!(c <= s.cash)) return false;
+  const i = nextInLine(s, id, toRank, who);
+  if (i < 0) return false;
+  s.cash -= c;
+  const st = s.jobs[id];
+  st.rk![i] = toRank;
+  if (toRank === 1) st.cred = (st.cred || 0) + 1;
+  else { st.cred = Math.max(0, (st.cred || 0) - 1); st.sen = (st.sen || 0) + 1; }
+  return true;
 }
 /** Hiring puts a tech in the shop. They earn only after they are dispatched. */
 export function hire(s: GameState, id: string): boolean {
   const c = hireCost(s, id);
   if (!(c <= s.cash)) return false;
+  if (hasLadder(id)) ranksOf(s, id);
   s.cash -= c; s.jobs[id].techs++;
+  if (hasLadder(id)) s.jobs[id].rk!.push(0); // a new hire is always an apprentice
   return true;
 }
 export const idleTechs = (s: GameState, id: string) => (s.jobs[id] ? s.jobs[id].techs - s.jobs[id].out : 0);
 export function dispatch(s: GameState, id: string, n = 1): number {
   const st = s.jobs[id];
-  if (!st || !st.unlocked) return 0;
+  if (!st) return 0;
   const k = Math.max(0, Math.min(Math.floor(n), st.techs - st.out));
   st.out += k;
   return k;
@@ -239,7 +374,7 @@ export function managerReserve(s: GameState): number {
   const r = accountantRule(s);
   return r ? incomeRate(s) * r.reserveSeconds : 0;
 }
-type Opt = { kind: 'hire' | 'upgrade'; id: string; cost: number; score: number; label: string };
+type Opt = { kind: 'hire' | 'upgrade' | 'train'; id: string; cost: number; score: number; label: string };
 /** Net share of a working tech's billing (after payroll, wear and tax). */
 const workShare = () => (1 - balance.costs.payrollShare - balance.costs.wearShare) * (1 - balance.costs.taxRate);
 /** Estimated $/s gain of one more level of an upgrade (shop AND office items). */
@@ -260,9 +395,14 @@ export function managerOptions(cash: number, s: GameState): Opt[] {
   const rate = incomeRate(s);
   const out: Opt[] = [];
   for (const j of JOBS) {
-    if (!s.jobs[j.id].unlocked) continue;
-    const c = hireCost(s, j.id);
-    if (c <= cash) out.push({ kind: 'hire', id: j.id, cost: c, score: (jobRatePerTech(s, j.id) * workShare()) / c, label: `Hire ${j.short}` });
+    const c = hireCost(s, j.id), g = jobRatePerTech(s, j.id) * workShare();
+    if (c <= cash && g > 0) out.push({ kind: 'hire', id: j.id, cost: c, score: g / c, label: `Hire ${j.short}` });
+    for (const r of [1, 2]) {
+      // only worth it if the trained tech goes out: the best go out first, so there must be room above the higher ranks
+      const n = rankCounts(s, j.id), above = n[r] + (r === 1 ? n[2] : 0);
+      const tc = trainCost(s, j.id, r), tg = (s.jobs[j.id].out > above ? 1 : 0) * (rankRate(s, j.id, r) - rankRate(s, j.id, r - 1)) * workShare();
+      if (tc <= cash && tg > 0) out.push({ kind: 'train', id: j.id + ':' + r, cost: tc, score: tg / tc, label: `Train ${j.short} ${r === 1 ? 'tech' : 'senior'}` });
+    }
   }
   for (const u of UPGRADES) {
     if (!upgradeAvailable(s, u.id)) continue;
@@ -294,11 +434,21 @@ export function managerPlan(s: GameState): { target: Opt | null; saving: boolean
 }
 function doManagerBuy(s: GameState, o: Opt, rule: ReturnType<typeof accountantRule>): ManagerBuy {
   if (o.kind === 'hire') { hire(s, o.id); dispatch(s, o.id); }
+  else if (o.kind === 'train') { const [id, r] = o.id.split(':'); train(s, id, Number(r)); }
   else buyUpgrade(s, o.id);
   const short = o.label.replace(/^(Hire|Buy) /, '') + ', $' + fmt(o.cost);
   s.buyLog = [{ text: short, cost: o.cost }, ...(s.buyLog || [])].slice(0, 10);
   s.managerWait = 0;
   return { kind: o.kind, id: o.id, job: o.kind === 'hire' ? o.id : undefined, cost: o.cost, reason: `${o.label}: ${rule ? 'best return' : 'best value'}` };
+}
+/** With lots of cash, don't open with a $12 hire: of the picks that are at least half as good as the best value,
+ *  take the biggest one (v0.5, Kelly's flag). With little cash this is the best-value pick as before. */
+export function pickBig(opts: Opt[]): Opt | undefined {
+  if (!opts.length) return undefined;
+  // Kelly: with lots of cash the manager wasted its turns on $50 hires. Among the decent-value picks
+  // (>= bigBuyFloor of the best score) take the one that adds the most income.
+  const floor = opts[0].score * balance.estimator.bigBuyFloor;
+  return opts.filter((o) => o.score >= floor).reduce((a, b) => (b.score * b.cost > a.score * a.cost ? b : a));
 }
 /** One Service Manager action.
  *  - A shop/office item it was going for and can now pay for: buy it (keeps the Accountant's reserve).
@@ -306,16 +456,34 @@ function doManagerBuy(s: GameState, o: Opt, rule: ReturnType<typeof accountantRu
  *  - Saving up: keep the cash, but never longer than saveUpSeconds.
  *  - Over budget for waitSeconds: buy the best spendable pick anyway (still keeps the reserve). */
 export function estimatorStep(s: GameState): ManagerBuy | null {
-  const rule = accountantRule(s);
+  const pick = managerPick(s);
+  if (pick && pick.kind === 'hire' && pick.id !== 'elec') return doManagerBuy(s, pick.opt!, accountantRule(s)); // other trades' hires come first
+  const e = electricianPick(s);
+  if (e) return doManagerBuy(s, e, accountantRule(s));
+  if (!pick) return null;
+  return doManagerBuy(s, pick.opt!, accountantRule(s));
+}
+const ELEC_MANAGER_MAX = 2;
+/** Electricians earn nothing per second (no recurring work) but staff GC projects. Hire up to 2, after the other
+ *  hires and before training/upgrades, only if the hire fits the manager's usual per-purchase budget. */
+function electricianPick(s: GameState): Opt | null {
+  const st = s.jobs.elec;
+  if (!st || st.techs >= ELEC_MANAGER_MAX) return null;
+  const c = hireCost(s, 'elec');
+  if (!Number.isFinite(c) || c > managerBudget(s)) return null;
+  return { kind: 'hire', id: 'elec', cost: c, score: 0, label: 'Hire Electrician' };
+}
+/** What the manager would do this turn, without doing it. */
+function managerPick(s: GameState): { kind: string; id?: string; opt?: Opt } | null {
   const plan = managerPlan(s);
   const wait = s.managerWait || 0;
   const spend = spendableCash(s);
-  if (plan.target && !plan.saving && plan.target.kind === 'upgrade' && plan.target.cost <= spend) return doManagerBuy(s, plan.target, rule);
+  if (plan.target && !plan.saving && plan.target.kind === 'upgrade' && plan.target.cost <= spend) return { kind: 'upgrade', id: plan.target.id, opt: plan.target };
   if (plan.saving && wait < balance.estimator.saveUpSeconds) return null;
-  const bestBudget = managerOptions(managerBudget(s), s)[0];
-  if (bestBudget) return doManagerBuy(s, bestBudget, rule);
+  const bestBudget = pickBig(managerOptions(managerBudget(s), s));
+  if (bestBudget) return { kind: bestBudget.kind, id: bestBudget.id, opt: bestBudget };
   const bestSpendable = managerOptions(spend, s)[0];
-  if (bestSpendable && wait >= balance.estimator.waitSeconds) return doManagerBuy(s, bestSpendable, rule);
+  if (bestSpendable && wait >= balance.estimator.waitSeconds) return { kind: bestSpendable.kind, id: bestSpendable.id, opt: bestSpendable };
   return null;
 }
 /** One line: last buy and next target. The Accountant's reserve is a separate sub-note (managerNote). */
@@ -432,8 +600,9 @@ export function awayLines(r: ElapsedResult): string[] {
   const counts = new Map<string, number>();
   for (const b of buys) counts.set(b.reason, (counts.get(b.reason) || 0) + 1);
   const hiredTotal = Object.values(r.hires).reduce((a, b) => a + b, 0);
-  if (hiredTotal > 0) lines.push(`🧑‍💼 Manager hired ${hiredTotal} tech${hiredTotal > 1 ? 's' : ''} ($${fmt(r.spent)})`);
-  for (const [reason, n] of [...counts].slice(0, 3)) lines.push(`• ${reason}${n > 1 ? ' x' + n : ''}`);
+  const trained = buys.filter((b: any) => b.kind === 'train').length;
+  if (hiredTotal > 0) lines.push(`🧑‍💼 Manager hired ${hiredTotal} tech${hiredTotal > 1 ? 's' : ''}${trained ? `, trained ${trained}` : ''} ($${fmt(r.spent)})`);
+  for (const [reason, n] of [...counts].slice(0, Math.max(0, Math.min(3, 7 - lines.length)))) lines.push(`• ${reason}${n > 1 ? ' x' + n : ''}`);
   return lines.map((l) => (l.length > 46 ? l.slice(0, 45) + '…' : l));
 }
 
@@ -454,10 +623,19 @@ export function tickRush(s: GameState, dt: number, nowMs?: number) {
   }
   s.rushIn -= dt;
   if (s.rushIn <= 0) {
-    const open = JOBS.filter((j) => s.jobs[j.id].unlocked);
-    const job = open[Math.min(open.length - 1, Math.floor(nextRand(s) * open.length))].id;
+    // real emergencies only, for a trade your clients use (prefer trades with techs hired)
+    const em = CALLS.emergencies as Record<string, string[]>;
+    const fed = JOBS.filter((j) => em[j.id] && fedWork(s, j.id).length > 0);
+    const staffed = fed.filter((j) => s.jobs[j.id].techs > 0);
+    const pool = staffed; // only trades the player has techs in
+    if (!pool.length) { s.rushIn = gap(s, nowMs); return; }
+    let job = pool[Math.min(pool.length - 1, Math.floor(nextRand(s) * pool.length))].id;
+    let title = rushTitle(s, job);
     const season = nowMs != null && Number.isFinite(nowMs) ? seasonOf(nowMs) : null;
-    const title = season && nextRand(s) < calendarData.seasonTitleChance ? pickLine(s, season.titles) : rushTitle(s, job);
+    if (season && nextRand(s) < calendarData.seasonTitleChance) {
+      const st = season.titles.filter((t) => pool.some((j) => j.id === t.crew));
+      if (st.length) { const t = st[Math.min(st.length - 1, Math.floor(nextRand(s) * st.length))]; job = t.crew; title = t.title; }
+    }
     s.rush = { job, left: balance.rush.timeLimit, need: balance.rush.taps, taps: 0, title };
   }
 }
@@ -466,7 +644,7 @@ export function rushRespond(s: GameState): { done: boolean; bonus: number } {
   s.rush.taps++;
   if (s.rush.taps < s.rush.need) return { done: false, bonus: 0 };
   const bonus = addCash(s, rushBonus(s, s.rush.job));
-  addRep(s, jobDef(s.rush.job)!.rep * balance.rush.bonusRepJobs * repMult(s));
+  addRep(s, Math.max(1, tapRep(s, s.rush.job)) * balance.rush.bonusRepJobs * repMult(s));
   s.rush = null; s.rushIn = gap(s);
   s.stats.rushDone++;
   return { done: true, bonus };
@@ -492,54 +670,86 @@ export function mikeRuleFor(s: GameState, nowMs: number) {
   const f = MIKE.friday, k = calendarData.stacked;
   return { minGap: f.minGap * k.gapMult, maxGap: f.maxGap * k.gapMult, callChance: Math.min(1, f.callChance + k.callChanceAdd), rantChance: Math.min(1, f.rantChance + k.rantChanceAdd) };
 }
-type Season = { id: string; label: string; rushGapMult: number; titles: string[]; months: number[] };
+type Season = { id: string; label: string; rushGapMult: number; titles: { crew: string; title: string }[]; months: number[] };
 export function seasonOf(nowMs: number): Season {
   const m = new Date(nowMs).getMonth() + 1;
   const all = calendarData.seasons as Record<string, Omit<Season, 'id'>>;
   for (const [id, v] of Object.entries(all)) if (v.months.includes(m)) return { id, ...v };
   return { id: 'winter', ...all.winter };
 }
+const MIKE_MAX_GAP = 210; // seconds from one call starting to the next (about 3.5 min at 1x)
 const mikeGap = (s: GameState, nowMs: number) => {
   const r = mikeRuleFor(s, nowMs);
-  return r.minGap + nextRand(s) * (r.maxGap - r.minGap);
+  const g = r.minGap + nextRand(s) * (r.maxGap - r.minGap);
+  if (!(s.mikeCalls > 0)) return g; // the first call keeps its own early schedule
+  // cap: the gap timer starts when the previous call ENDED, so the call's own length counts toward the 210 s
+  return Math.max(0, Math.min(g, MIKE_MAX_GAP - (s.mikeSince || 0)));
 };
 export function pickLine(s: GameState, lines: string[]): string {
   return lines[Math.min(lines.length - 1, Math.floor(nextRand(s) * lines.length))];
 }
+// v0.6 (Mike): a line never mentions a trade the player doesn't have yet. A trade is open when it has techs AND
+// unlocked work (electricians: techs). Extinguisher is the starting trade and is always open.
+const TRADE_WORDS = Object.entries(CALLS.tradeWords as Record<string, string>).map(([id, re]) => [id, new RegExp(re, 'i')] as const);
+export function tradeOpen(s: GameState, id: string): boolean {
+  if (id === 'ext') return true;
+  const st = s.jobs[id];
+  return !!st && st.techs > 0 && (id === 'elec' || fedWork(s, id).length > 0);
+}
+export const lineOk = (s: GameState, text: string) => TRADE_WORDS.every(([id, re]) => !re.test(text) || tradeOpen(s, id));
+/** pickLine over only the lines this player may hear. Pools always hold plain lines, so this is never empty. */
+export function pickOk(s: GameState, lines: string[]): string {
+  const ok = lines.filter((l) => lineOk(s, l));
+  return pickLine(s, ok.length ? ok : lines.filter((l) => !TRADE_WORDS.some(([, re]) => re.test(l))));
+}
+/** Every pool of flavour lines (for the audit test). */
+export function linePools(): Record<string, string[]> {
+  return { titles: MIKE.titles, quips: MIKE.quips, weekdayQuips: MIKE.weekdayQuips, rants: MIKE.rants, callbacks: MIKE.callbacks, fixed: MIKE.talk.fixed, notFixed: MIKE.talk.notFixed,
+    grumble: MIKE.grumble.lines, nuisance: MIKE.nuisance.map((n) => n.title), issue: CALLS.gen.issue, apprentice: CALLS.gen.apprentice, chatter: CAST.chatter.map((c) => c.line), wheres: CAST.kyle.wheres, found: CAST.kyle.found };
+}
 export function genTitle(s: GameState): string {
   const g = CALLS.gen;
-  return pickLine(s, g.who) + ' ' + pickLine(s, g.sure) + ' ' + pickLine(s, g.issue) + '. ' + pickLine(s, g.tail);
+  return pickLine(s, g.who) + ' ' + pickLine(s, g.sure) + ' ' + pickOk(s, g.issue) + '. ' + pickLine(s, g.tail);
 }
 export function rushTitle(s: GameState, job: string): string {
-  const map = CALLS.rushTitles as Record<string, string[]>;
-  return pickLine(s, map[job] || map.default);
+  const map = CALLS.emergencies as Record<string, string[]>;
+  return pickLine(s, map[job] || map.spr);
 }
 function mikeCallTitle(s: GameState): string {
   const w = CALLS.titleWeights;
   const roll = nextRand(s);
   if (roll < w.generated) return genTitle(s);
-  if (roll < w.generated + w.apprentice) return pickLine(s, CALLS.gen.apprentice);
+  if (roll < w.generated + w.apprentice) return pickOk(s, CALLS.gen.apprentice);
   if (roll < w.generated + w.apprentice + w.office) return pickLine(s, CALLS.gen.office);
-  return pickLine(s, MIKE.titles);
+  return pickOk(s, MIKE.titles);
 }
-function startMike(s: GameState, nowMs: number): MikeCall {
+export function startMike(s: GameState, nowMs: number): MikeCall {
   const rule = mikeRuleFor(s, nowMs);
-  if (nextRand(s) < MIKE.signature.chance) {
+  if (nextRand(s) < MIKE.signature.chance && tradeOpen(s, 'fa')) {
     // Mike's signature: a ground fault hunt. Long, no talking out of it, pays big.
     let pulledJob: string | null = null;
     for (const j of JOBS) if (s.jobs[j.id].out > 0) { pulledJob = j.id; break; }
     const d = MIKE.signature.seconds;
     return { tech: 'Mike', title: pickLine(s, MIKE.signature.titles), quip: pickLine(s, MIKE.signature.quips), callback: MIKE.signature.done, rant: null, left: d, duration: d, pulledJob, stormed: false, rantAt: d, payout: Math.max(MIKE.payout, incomeRate(s) * MIKE.signature.incomeSeconds), signature: true, choice: 'send', choiceLeft: 0 };
   }
-  const title = mikeCallTitle(s);
-  const quip = pickLine(s, fridayLevel(s, nowMs) > 0 ? MIKE.quips : MIKE.weekdayQuips);
-  const callback = pickLine(s, MIKE.callbacks);
-  const rants = !!((nextRand(s) < rule.rantChance));
-  const rant = rants ? pickLine(s, MIKE.rants) : null;
-  const stormed = !!(rants && nextRand(s) < MIKE.stormBackChance);
   let pulledJob: string | null = null;
   for (const j of JOBS) if (s.jobs[j.id].out > 0) { pulledJob = j.id; break; }
   const duration = MIKE.durationSeconds;
+  const first = !(s.mikeCalls > 0);
+  // Nuisance calls (a missing pin, a dated tag...): not emergencies. Mike goes anyway, and ALWAYS loses it.
+  // The very first call of a new game is one, so new players meet Mike (and his temper) in the first minutes.
+  if (first || nextRand(s) < MIKE.nuisanceChance) {
+    const nz = MIKE.nuisance.filter((x) => lineOk(s, x.title + ' ' + x.rant));
+    const n = nz[Math.min(nz.length - 1, Math.floor(nextRand(s) * nz.length))];
+    return { tech: 'Mike', title: n.title, quip: pickOk(s, fridayLevel(s, nowMs) > 0 ? MIKE.quips : MIKE.weekdayQuips), callback: pickOk(s, MIKE.callbacks), rant: n.rant, left: duration, duration, pulledJob, stormed: false,
+      rantAt: duration * (first ? MIKE.firstCallRantAt : MIKE.rantAtFraction), payout: MIKE.payout, choice: 'send', choiceLeft: 0, nuisance: true };
+  }
+  const title = mikeCallTitle(s);
+  const quip = pickOk(s, fridayLevel(s, nowMs) > 0 ? MIKE.quips : MIKE.weekdayQuips);
+  const callback = pickOk(s, MIKE.callbacks);
+  const rants = !!((nextRand(s) < rule.rantChance));
+  const rant = rants ? pickOk(s, MIKE.rants) : null;
+  const stormed = !!(rants && nextRand(s) < MIKE.stormBackChance);
   return { tech: 'Mike', title, quip, callback, rant, left: duration, duration, pulledJob, stormed, rantAt: duration * MIKE.rantAtFraction, payout: MIKE.payout, choice: null, choiceLeft: MIKE.choiceSeconds };
 }
 /** The call's choice: talk the super through it (might fix it, ends the call) or send Mike. One pick per call. */
@@ -549,21 +759,40 @@ export function mikeChoose(s: GameState, pick: 'send' | 'talk', nowMs = 0): { li
   if (pick === 'send') { m.choice = 'send'; return { line: m.quip, fixed: false }; }
   m.choice = 'talk';
   if (nextRand(s) < MIKE.talk.fixChance) {
-    const line = pickLine(s, MIKE.talk.fixed);
-    addRep(s, (jobDef(bestTapJob(s))?.rep ?? 1) * MIKE.talk.repJobs * repMult(s));
+    const line = pickOk(s, MIKE.talk.fixed);
+    addRep(s, Math.max(1, tapRep(s, bestTapJob(s))) * MIKE.talk.repJobs * repMult(s));
     s.mike = null;
     s.mikeIn = mikeGap(s, nowMs);
     s.stats.talkFixed++;
     return { line, fixed: true };
   }
   m.choice = 'send';
-  return { line: pickLine(s, MIKE.talk.notFixed), fixed: false };
+  return { line: pickOk(s, MIKE.talk.notFixed), fixed: false };
 }
 
 /** Live-play only (never called for offline time). Clock is passed in so tests can inject a Friday. */
 export function tickMike(s: GameState, dt: number, nowMs: number): MikeTick {
-  const out = (): MikeTick => ({ spawned: false, rantStarted: false, ended: null, call: s.mike });
-  if (!(dt > 0) || !Number.isFinite(dt) || !Number.isFinite(nowMs)) return out();
+  if (!(dt > 0) || !Number.isFinite(dt) || !Number.isFinite(nowMs)) return { spawned: false, rantStarted: false, ended: null, call: s.mike, grumble: null };
+  const t = tickMikeCall(s, dt, nowMs);
+  if (t.rantStarted) s.madAgo = 0;
+  t.grumble = tickGrumble(s, dt);
+  return t;
+}
+/** Small mid-job grumbles between calls, with a cooldown after any blow-up so it never spams. */
+function tickGrumble(s: GameState, dt: number): string | null {
+  const g = MIKE.grumble;
+  s.madAgo = Math.min(1e9, (s.madAgo || 0) + dt);
+  s.grumbleIn = (Number.isFinite(s.grumbleIn) ? s.grumbleIn : g.minGap) - dt;
+  if (s.grumbleIn > 0) return null;
+  if (s.mike) { s.grumbleIn = g.cooldown; return null; } // no grumble on top of a call; try again after it
+  if (s.madAgo < g.cooldown) { s.grumbleIn = g.cooldown - s.madAgo; return null; }
+  s.grumbleIn = g.minGap + nextRand(s) * (g.maxGap - g.minGap);
+  s.madAgo = 0;
+  return pickOk(s, g.lines);
+}
+function tickMikeCall(s: GameState, dt: number, nowMs: number): MikeTick {
+  const out = (): MikeTick => ({ spawned: false, rantStarted: false, ended: null, call: s.mike, grumble: null });
+  s.mikeSince = Math.min(1e9, (s.mikeSince || 0) + dt);
   if (s.mike) {
     if (s.mike.choice == null) { s.mike.choiceLeft -= dt; if (s.mike.choiceLeft <= 0) s.mike.choice = 'send'; }
     const prevLeft = s.mike.left;
@@ -588,16 +817,20 @@ export function tickMike(s: GameState, dt: number, nowMs: number): MikeTick {
       if (ended.stormed && ended.pulledJob) recall(s, ended.pulledJob, 1);
       s.mike = null;
       s.mikeIn = mikeGap(s, nowMs);
-      return { spawned: false, rantStarted, ended, call: null };
+      return { spawned: false, rantStarted, ended, call: null, grumble: null };
     }
-    return { spawned: false, rantStarted, ended: null, call: s.mike };
+    return { spawned: false, rantStarted, ended: null, call: s.mike, grumble: null };
   }
   s.mikeIn -= dt;
   if (s.mikeIn > 0) return out();
+  const due = s.mikeCalls > 0 && (s.mikeSince || 0) >= MIKE_MAX_GAP; // the cap is reached: nothing may hold the call back
+  if (!due && (s.madAgo ?? 1e9) < MIKE.grumble.cooldown) return out(); // he just lost it: give the phone a breather first
   s.mikeIn = mikeGap(s, nowMs);
-  if (nextRand(s) >= mikeRuleFor(s, nowMs).callChance) return out();
+  if (!due && s.mikeCalls > 0 && nextRand(s) >= mikeRuleFor(s, nowMs).callChance) return out(); // the first call always comes
   s.mike = startMike(s, nowMs);
+  s.mikeCalls = (s.mikeCalls || 0) + 1;
+  s.mikeSince = 0;
   s.daysRuined++;
   if (fridayLevel(s, nowMs) > 0) s.fridaysRuined++;
-  return { spawned: true, rantStarted: false, ended: null, call: s.mike };
+  return { spawned: true, rantStarted: false, ended: null, call: s.mike, grumble: null };
 }

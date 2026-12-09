@@ -40,7 +40,7 @@ function check(s: G.GameState, where: string) {
   for (const t of texts(s)) assert.doesNotMatch(t, ENOTE, where + ' bad text: ' + t);
 }
 
-type Bot = { s: G.GameState; t: number; rnd: () => number; idleSince: number; lastBuys: number; liveSec: number };
+type Bot = { s: G.GameState; t: number; rnd: () => number; idleSince: number; lastBuys: number; liveSec: number; at1x?: boolean };
 function newBot(seed: number, from?: string): Bot {
   const s = from ? deserialize(from, T0).state : G.newGame(T0, seed);
   return { s, t: T0, rnd: mulberry(seed), idleSince: -1, lastBuys: 0, liveSec: 0 };
@@ -54,7 +54,8 @@ function liveSecond(b: Bot, presses: number) {
     const u = r();
     const open = G.JOBS.filter((j) => s.jobs[j.id].unlocked).map((j) => j.id);
     if (u < 0.35) G.tap(s, G.bestTapJob(s));
-    else if (u < 0.45) G.hire(s, pick(r, open));
+    else if (u < 0.43) G.hire(s, pick(r, open));
+    else if (u < 0.45) G.train(s, pick(r, open), r() < 0.7 ? 1 : 2); // v0.5: ranks
     else if (u < 0.5) G.dispatch(s, pick(r, open), 1);
     else if (u < 0.52) G.recall(s, pick(r, open), 1);
     else if (u < 0.58) G.sendAll(s);
@@ -65,12 +66,12 @@ function liveSecond(b: Bot, presses: number) {
     else if (u < 0.79) P.declineProject(s);
     else if (u < 0.81) C.findKyle(s);
     else if (u < 0.815) C.fireKyle(s);
-    else if (u < 0.82) G.setSpeed(s, pick(r, G.SPEEDS));
+    else if (u < 0.82) { if (!b.at1x) G.setSpeed(s, pick(r, G.SPEEDS)); }
     else if (u < 0.83) C.nextChatter(s);
     else if (u < 0.84) { const c = deserialize(serialize(s), b.t).state; b.s = c; return liveSecond(b, 0); }
     else { // best affordable thing, like a player who reads the cards
       const o = G.managerOptions(s.cash, s)[0];
-      if (o) o.kind === 'hire' ? (G.hire(s, o.id), G.dispatch(s, o.id)) : G.buyUpgrade(s, o.id);
+      if (o) o.kind === 'hire' ? (G.hire(s, o.id), G.dispatch(s, o.id)) : o.kind === 'train' ? G.train(s, o.id.split(':')[0], Number(o.id.split(':')[1])) : G.buyUpgrade(s, o.id);
     }
   }
   b.t += 1000;
@@ -120,17 +121,17 @@ test('bot players: a week of real days (sessions + overnight gaps), every button
   }
 });
 
-test('bot player at max speed (4x) and in 4.9s frames (~20x): the loop keeps up, nothing breaks, progress is faster than 1x', () => {
+test('bot player at max speed (10x, v0.5) and in 4.9s frames (~49x): the loop keeps up, nothing breaks, progress is faster than 1x', () => {
   const slow = newBot(9), fast = newBot(9);
-  G.setSpeed(fast.s, 4);
+  G.setSpeed(fast.s, 10);
   for (let i = 0; i < 3600; i++) {
     liveSecond(slow, 1);
     liveSecond(fast, 1);
-    G.setSpeed(fast.s, 4); // the bot may have pressed Speed; keep this one at 4x
+    G.setSpeed(fast.s, 10); // the bot may have pressed Speed; keep this one at 10x
     if (i % 10 === 0) { check(fast.s, 'fast ' + i); watchManager(fast, 'fast'); }
   }
   assert.ok(fast.s.totalEarned > slow.s.totalEarned * 1.5, 'speed toggle speeds things up');
-  const chunky = newBot(10); G.setSpeed(chunky.s, 4);
+  const chunky = newBot(10); G.setSpeed(chunky.s, 10);
   for (let i = 0; i < 2000; i++) { chunky.t += 4900; L.frame(chunky.s, chunky.t); if (i % 20 === 0) G.sendAll(chunky.s); if (i % 10 === 0) check(chunky.s, 'chunky ' + i); }
 });
 
@@ -150,12 +151,12 @@ test('break attempts: tap fuzz with junk ids, double taps, no-cash buys, huge of
   assert.equal(P.acceptProject(s), false);
   check(s, 'no cash');
   // double taps: the same buy twice in one millisecond only buys what cash allows
-  s.cash = G.hireCost(s, 'extinguisher');
-  assert.equal(G.hire(s, 'extinguisher'), true);
-  assert.equal(G.hire(s, 'extinguisher'), false);
+  s.cash = G.hireCost(s, 'ext');
+  assert.equal(G.hire(s, 'ext'), true);
+  assert.equal(G.hire(s, 'ext'), false);
   check(s, 'double hire');
   // 3000 taps in one frame
-  for (let i = 0; i < 3000; i++) G.tap(s, 'extinguisher');
+  for (let i = 0; i < 3000; i++) G.tap(s, 'ext');
   check(s, 'tap flood');
   // huge offline gaps: a year, then a decade, then the clock going backwards, then NaN time
   away(b, 365 * 86400, 'year');
@@ -213,7 +214,9 @@ test('break attempts: stacked Fridays (real Friday + in-game Friday + signature 
 });
 
 test('full start-to-finish playthrough: a fresh game, played like a person (sessions, breaks, overnight), reaches every client and the last trade, with the manager and Coordinator bought', () => {
-  const b = newBot(77);
+  // v0.5: 10x speed compresses the whole game (that is what it is for), so the pacing playthrough plays at 1x;
+  // the speed button gets its own runs above.
+  const b = newBot(77); b.at1x = true;
   let sessions = 0;
   while (G.unlockedClients(b.s).length < G.CLIENTS.length && sessions < 200) {
     session(b, 900, 2, 'playthrough s' + sessions);

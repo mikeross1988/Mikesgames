@@ -6,7 +6,8 @@ import * as L from './logic/loop.ts';
 import { serialize, deserialize, SAVE_KEY } from './logic/save.ts';
 import { fmt } from './logic/format.ts';
 import * as UI from './render/ui.ts';
-import { initMap, drawMap, spritesReady, mapRenderInfo, resizeMap } from './render/map.ts';
+import { initMap, drawMap, spritesReady, mapRenderInfo, resizeMap, mapResume, mapDebug } from './render/map.ts';
+import { readMs } from './logic/toastq.ts';
 
 // Storage that never crashes: phones can block localStorage (content:// files, private mode). Falls back to memory.
 const mem: Record<string, string> = {};
@@ -32,19 +33,22 @@ UI.build();
 let knownClients = new Set(G.unlockedClients(state));
 function announceUnlocks() {
   for (const id of G.unlockedClients(state)) if (!knownClients.has(id)) {
-    const c = G.clientDef(id)!; const j = G.JOBS.filter((x) => x.client === id);
+    const c = G.clientDef(id)!;
+    const had = new Set([...knownClients].flatMap((k) => G.clientDef(k)?.services ?? []));
+    const j = c.services.filter((w) => !had.has(w)).map((w) => G.workDef(w)!).filter(Boolean);
     UI.toast(`⭐ New client: ${c.name}!` + (j.length ? ` New work: ${j.map((x) => x.short).join(', ')}` : ''));
   }
   knownClients = new Set(G.unlockedClients(state));
 }
 initMap(document.getElementById('map') as HTMLCanvasElement);
 
-let chatterAt = 0;
+let chatterAt = 0, chatterMs = 12000;
 function tick() {
   const t = now();
   const f = L.frame(state, t);
   if (f.away) UI.showWelcome(G.awayLines(f.elapsed));
   if (f.mike?.rantStarted) UI.shake();
+  if (f.mike?.grumble) { UI.toast(f.mike.grumble, 'grumble'); UI.shake(); }
   if (f.mike?.ended) UI.toast(`📻 Mike: ${f.mike.ended.callback}` + (f.mike.ended.signature ? ` +$${fmt(f.mike.ended.payout)}` : ''));
   if (f.pj?.offered) UI.toast(`🏗️ ${f.pj.offered.gc} has a project for you`);
   if (f.pj?.done) UI.toast(`🏗️ ${f.pj.done.name} done! +$${fmt(f.pj.done.pay)}`);
@@ -52,8 +56,9 @@ function tick() {
   if (f.ky?.back) UI.toast('🧑‍🔧 ' + f.ky.back);
   if (f.iv?.visit) UI.toast(`📝 ${G.clientDef(f.iv.visit.client)?.name}: ${f.iv.visit.passed ? 'passed!' : 'failed, fine $' + fmt(f.iv.visit.fine)} ${f.iv.visit.line}`);
   if (f.rv?.review) UI.toast(`${'★'.repeat(f.rv.review.stars)} ${G.clientDef(f.rv.review.client)?.name}: "${f.rv.review.quote}"`);
-  if (!f.away && f.elapsed.seconds < 5 && t - chatterAt > 12000) { chatterAt = t; const c = C.nextChatter(state); UI.setChatter(`${c.emoji} ${c.name}: ${c.line}`); }
-  if (!f.away && f.buys.length) UI.toast('Service manager bought: ' + (state.buyLog[0]?.text || f.buys[f.buys.length - 1].reason));
+  // radio chatter: a new line only after the last one had its full read time
+  if (!f.away && f.elapsed.seconds < 5 && t - chatterAt > chatterMs) { chatterAt = t; const c = C.nextChatter(state); const line = `${c.emoji} ${c.name}: ${c.line}`; chatterMs = Math.max(12000, readMs(line)); UI.setChatter(line); }
+  if (!f.away && f.buys.length) UI.toast('Service manager bought: ' + (state.buyLog[0]?.text || f.buys[f.buys.length - 1].reason), 'mgr');
   for (const a of f.ach) UI.toast(`🏆 ${a.name}: ${a.desc}`);
   announceUnlocks();
   UI.render(state, t);
@@ -82,6 +87,18 @@ document.addEventListener('click', (ev) => {
     try { navigator.vibrate?.(r.emergency ? 40 : 8); } catch {}
   } else if (act === 'hire') {
     if (G.hire(state, id)) { UI.floatText('👷 +1 tech', x, y, false, 'hire:' + id); firstBuy('hire:' + id, rc); }
+  } else if (act === 'train') {
+    const [crew, r] = id.split(':');
+    const who = G.nextInLine(state, crew, Number(r), UI.picked[crew]);
+    if (who >= 0 && G.train(state, crew, Number(r), who)) {
+      UI.floatText(`${Number(r) === 1 ? '🎓' : '⭐'} ${G.techName(crew, who)}`, x, y, false, 'train:' + id);
+      UI.toast(G.promoLine(state, crew, who), 'promo');
+      UI.picked[crew] = undefined;
+      try { navigator.vibrate?.(20); } catch {}
+    }
+  } else if (act === 'pick') {
+    const [crew, i] = id.split(':');
+    UI.pick(crew, Number(i));
   } else if (act === 'send') {
     if (G.dispatch(state, id, 1) > 0) UI.floatText('🚐 Sent out', x, y, false, 'send:' + id);
   } else if (act === 'sendall') {
@@ -142,18 +159,25 @@ function openMenu() {
     { label: '🏆 Achievements', on: () => UI.sheet(`Achievements (${state.ach.length}/${E.ACHIEVEMENTS.length})`, UI.achievementsNode(state)) },
     { label: '📊 Stats', on: () => UI.sheet('Stats', UI.statsText(state)) },
     { label: '❓ How to play', on: startTutorial },
-    { label: '🎨 Credits', on: () => UI.sheet('Credits', 'Pixel art: made for this game with PixelLab (buildings, vans, job icons, Mike). A few icons hand-pixelled in code.\nGround, roads and trees: drawn in code.\nGame by Mike\'s shop. Not inspection advice.') },
+    { label: '🎨 Credits', on: () => UI.sheet('Credits', 'Pixel art: made for this game with PixelLab (buildings, vans, trade icons, Mike). A few icons hand-pixelled in code.\nGround, roads and trees: drawn in code.\nGame by Mike\'s shop. Not inspection advice.') },
     { label: '🗑️ Reset save', id: 'menu-reset', on: (ev?: any) => resetSave(document.getElementById('menu-reset') as HTMLButtonElement, '🗑️ Reset save') },
   ]);
 }
 document.getElementById('menu-btn')!.addEventListener('click', openMenu);
+// v0.5: first launch asks "Watch how to play" or "Just start"; How to play stays in the menu.
 document.getElementById('title-go')!.addEventListener('click', () => {
   UI.hideTitle();
+  if (!loaded.ok && state.tutorial === 0) { state.tutorial = -1; saveSoon(); return; } // just start
   if (state.tutorial >= 0) UI.showTutorialStep(state.tutorial);
 });
+document.getElementById('title-howto')!.addEventListener('click', () => { UI.hideTitle(); startTutorial(); });
 
-document.addEventListener('visibilitychange', () => { if (document.hidden) saveNow(); else tick(); });
+// v0.5 map fix: Android Chrome can drop the map's offscreen canvases (and report odd sizes) while the app is in
+// the background. Coming back, rebuild the map caches and re-measure.
+document.addEventListener('visibilitychange', () => { if (document.hidden) saveNow(); else { mapResume(); tick(); } });
 window.addEventListener('pagehide', saveNow);
+window.addEventListener('pageshow', () => mapResume());
+window.addEventListener('focus', () => mapResume());
 
 // Test / device-check hooks (harmless in play).
 (window as any).__fci = {
@@ -163,29 +187,35 @@ window.addEventListener('pagehide', saveNow);
   mapRenderInfo,
   resizeMap,
   floatCount: UI.floatCount,
+  toastInfo: UI.toastInfo,
+  dismissToast: UI.dismissToast,
+  toast(t: string) { UI.toast(t); },
+  mapDebug,
+  mapResume,
+  debugGrumble() { const line = G.MIKE.grumble.lines[0]; UI.toast(line, 'grumble'); UI.shake(); },
   showTitle() { UI.showTitle(loaded.ok); },
   startTutorial() { UI.hideTitle(); startTutorial(); },
   tutorialNext,
   openMenu,
   info(k: string) { UI.info(k, state); },
-  debugBubble(key = 'pickup') { const b = document.querySelector(`[data-act="upgrade"][data-id="${key}"]`) || document.querySelector('[data-act="hire"]'); UI.bubble(UI.firstBuyLine(key) || UI.firstBuyLine('hire:extinguisher'), (b as HTMLElement).getBoundingClientRect()); },
-  debugShowWelcome() { UI.showWelcome(G.awayLines({ seconds: 8 * 3600, capped: true, earned: 123456789, spent: 9999999, byJob: { extinguisher: 1e6, alarm: 5e6, annual: 2e7, sprinkler: 9e7 }, hires: { alarm: 4, annual: 3 }, repGained: 4.5e6, unlocked: ['office', 'factory', 'hospital'], costs: { payroll: 3.1e7, wear: 4e6, tax: 9e6 },
-    buys: [{ kind: 'hire', id: 'nfpa25a', cost: 1, reason: 'Hire NFPA 25 Annual: best return' }, { kind: 'upgrade', id: 'sprinter', cost: 1, reason: 'Buy Sprinter Van: best return' }, { kind: 'upgrade', id: 'gauges', cost: 1, reason: 'Buy Calibrated Test Gauges: best return' }] })); },
-  debugShowRush(title?: string) { state.rush = { job: 'sprinkler', left: 8, need: 6, taps: 2, title: title || G.rushTitle(state, 'sprinkler') }; UI.render(state, now()); },
+  debugBubble(key = 'pickup') { const b = document.querySelector(`[data-act="upgrade"][data-id="${key}"]`) || document.querySelector('[data-act="hire"]'); UI.bubble(UI.firstBuyLine(key) || UI.firstBuyLine('hire:ext'), (b as HTMLElement).getBoundingClientRect()); },
+  debugShowWelcome() { UI.showWelcome(G.awayLines({ seconds: 8 * 3600, capped: true, earned: 123456789, spent: 9999999, byJob: { ext: 1e6, fa: 2.5e7, spr: 9e7 }, hires: { fa: 4, spr: 3 }, repGained: 4.5e6, unlocked: ['office', 'factory', 'hospital'], costs: { payroll: 3.1e7, wear: 4e6, tax: 9e6 },
+    buys: [{ kind: 'hire', id: 'spr', cost: 1, reason: 'Hire Sprinkler: best value' }, { kind: 'upgrade', id: 'sprinter', cost: 1, reason: 'Buy Sprinter Van: best return' }, { kind: 'upgrade', id: 'gauges', cost: 1, reason: 'Buy Calibrated Test Gauges: best return' }] })); },
+  debugShowRush(title?: string) { state.rush = { job: 'spr', left: 8, need: 6, taps: 2, title: title || G.rushTitle(state, 'spr') }; UI.render(state, now()); },
   debugShowMike(choosing = false) {
-    if (state.jobs.extinguisher.out < 1) { state.jobs.extinguisher.techs = Math.max(1, state.jobs.extinguisher.techs); state.jobs.extinguisher.out = 1; }
+    if (state.jobs.ext.out < 1) { state.jobs.ext.techs = Math.max(1, state.jobs.ext.techs); state.jobs.ext.out = 1; }
     state.daysRuined = Math.max(1, state.daysRuined);
     state.fridaysRuined = Math.max(1, state.fridaysRuined);
     const dur = G.MIKE.durationSeconds;
     state.mike = {
       tech: 'Mike', title: G.MIKE.titles[0], quip: G.MIKE.quips[0], callback: G.MIKE.callbacks[0],
-      rant: G.MIKE.rants[0], left: dur * 0.6, duration: dur, pulledJob: 'extinguisher',
+      rant: G.MIKE.rants[0], left: dur * 0.6, duration: dur, pulledJob: 'ext',
       stormed: false, rantAt: dur * G.MIKE.rantAtFraction, payout: G.MIKE.payout, choice: choosing ? null : 'send', choiceLeft: choosing ? 6 : 0,
     };
     UI.render(state, now());
   },
-  debugShowGC() { G.addRep(state, G.clientRepNeeded('plaza')); state.jobs.alarm.techs = Math.max(3, state.jobs.alarm.techs); state.jobs.alarm.out = state.jobs.alarm.techs; state.gcOffer = P.makeOffer(state, 's537_plaza'); UI.render(state, now()); },
-  debugShowKyle() { if (state.jobs.extinguisher.out < 1) { state.jobs.extinguisher.techs = Math.max(2, state.jobs.extinguisher.techs); state.jobs.extinguisher.out = state.jobs.extinguisher.techs; } state.kyleIn = 0; C.tickKyle(state, 1); UI.render(state, now()); },
+  debugShowGC() { G.addRep(state, G.clientRepNeeded('plaza')); state.jobs.fa.techs = Math.max(3, state.jobs.fa.techs); state.jobs.fa.out = state.jobs.fa.techs; state.gcOffer = P.makeOffer(state, 's537_plaza'); UI.render(state, now()); },
+  debugShowKyle() { if (state.jobs.ext.out < 1) { state.jobs.ext.techs = Math.max(2, state.jobs.ext.techs); state.jobs.ext.out = state.jobs.ext.techs; } state.kyleIn = 0; C.tickKyle(state, 1); UI.render(state, now()); },
   debugGiveCash(n: number) { state.cash = Math.min(G.BALANCE.maxCash, state.cash + n); UI.render(state, now()); },
   debugManagerBuy() {
     state.upgrades.manager = Math.max(1, state.upgrades.manager || 0);
@@ -196,16 +226,17 @@ window.addEventListener('pagehide', saveNow);
   },
   debugShowBuyLog() {
     state.upgrades.manager = Math.max(1, state.upgrades.manager || 0);
-    const samples = ['Used Pickup, $1.5K', 'Extinguishers, $31', 'Van Maintenance, $3.1K', 'Tools & Test Gear, $2.5K', 'Alarm Tests, $150', 'Cargo Van, $125K', 'Pro Tool Kit, $5.0K', 'Annual Alarm, $1.5K', 'Calibrated Test Gauges, $400K', 'Sprinklers, $15K', 'extra that should be dropped, $1'];
+    const samples = ['Used Pickup, $1.5K', 'Extinguisher, $31', 'Van Maintenance, $3.1K', 'Tools & Test Gear, $2.5K', 'Fire Alarm, $150', 'Cargo Van, $125K', 'Pro Tool Kit, $5.0K', 'Train Fire Alarm tech, $1.5K', 'Calibrated Test Gauges, $400K', 'Sprinkler, $15K', 'extra that should be dropped, $1'];
     state.buyLog = samples.slice(0, 10).map((text, i) => ({ text, cost: 1000 + i }));
     document.getElementById('buy-log')!.classList.add('open');
     UI.render(state, now());
   },
   debugLateGame() {
-    for (const j of G.JOBS) { state.jobs[j.id].unlocked = true; state.jobs[j.id].techs = G.BALANCE.maxTechsPerJob - 1; state.jobs[j.id].out = G.BALANCE.maxTechsPerJob - 2; }
     for (const c of G.CLIENTS) state.clients[c.id] = true;
     state.rep = 9.99e15; knownClients = new Set(G.unlockedClients(state));
     for (const u of G.UPGRADES) state.upgrades[u.id] = u.maxLevel - 1;
+    for (const t of G.BALANCE.crew.tiers) state.upgrades[t] = 1;
+    for (const j of G.JOBS) { const cap = G.crewCap(state, j.id); const st = state.jobs[j.id]; st.techs = cap; st.out = cap - 1; st.cred = G.hasLadder(j.id) ? Math.floor(cap / 3) : 0; st.sen = G.hasLadder(j.id) ? cap - st.cred - 1 : 0; st.mult = 1e6; delete st.rk; } // v0.6.0 final: full crews (huge numbers via the crew bonus)
     state.cash = 999_999_999_999_999_999; UI.render(state, now());
   },
 };
@@ -216,5 +247,5 @@ if (loaded.ok) tick(); else { saveNow(); UI.render(state, now()); }
 if (!navigator.webdriver) UI.showTitle(loaded.ok);
 setInterval(tick, 100);
 let lastDraw = 0;
-function frame(ts: number) { if (ts - lastDraw > 33) { lastDraw = ts; drawMap(state, now()); UI.drawFloats(); } requestAnimationFrame(frame); }
+function frame(ts: number) { try { if (ts - lastDraw > 33) { lastDraw = ts; drawMap(state, now()); UI.drawFloats(); } } catch {} requestAnimationFrame(frame); } // a draw error must never stop the loop
 requestAnimationFrame(frame);

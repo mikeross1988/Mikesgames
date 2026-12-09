@@ -3,6 +3,8 @@ import * as G from '../logic/game.ts';
 import * as P from '../logic/projects.ts';
 import * as E from '../logic/events.ts';
 import * as FX from '../logic/fx.ts';
+import * as TQ from '../logic/toastq.ts';
+import versionData from '../data/version.json' with { type: 'json' };
 import { fmt, fmtDuration } from '../logic/format.ts';
 import { ICONS } from './isoart.ts';
 import tradesData from '../data/trades.json' with { type: 'json' };
@@ -24,34 +26,52 @@ function infoBtn(key: string, label: string) {
   b.type = 'button'; b.dataset.info = key; b.setAttribute('aria-label', 'About ' + label);
   return b;
 }
+const BLANK = 'data:image/gif;base64,R0lGODlhAQABAAAAACw='; // 1px transparent: never a broken-image icon
 function pix(name: string, cls = 'picon') {
   const i = el('img', cls) as HTMLImageElement;
-  i.src = ICONS[name] || ''; i.alt = ''; i.width = 40; i.height = 40;
+  i.src = ICONS[name] || BLANK; i.alt = ''; i.width = 40; i.height = 40;
   return i;
 }
 
 export function build() {
   const jobs = $('jobs'), ups = $('upgrades'), cl = $('clients');
   jobs.textContent = ''; ups.textContent = ''; cl.textContent = '';
+  // v0.5 (Mike): the board is the four trades. Hire by trade, train up the ranks; clients feed each trade its work.
   for (const j of G.JOBS) {
-    const c = el('div', 'card'); c.dataset.id = j.id;
+    const tr = TRADES[j.id];
+    const c = el('div', 'card trade-card'); c.dataset.id = j.id;
     const top = el('div', 'card-top');
     const tx = el('div', 'card-text');
-    const tr = TRADES[j.trade];
-    tx.append(el('div', 'card-name', j.name), el('div', 'card-tag', j.tag), el('span', 'trade', tr ? tr.short : j.trade));
+    tx.append(el('div', 'card-name', j.name), el('div', 'card-tag', j.tag), el('div', 'ranks', ''));
     top.append(pix(j.icon), tx, infoBtn('job:' + j.id, j.name));
     const info = el('div', 'card-info techs', '');
+    const chips = el('div', 'chips');
+    for (const w of G.crewWork(j.id)) {
+      const ch = el('span', 'chip'); ch.dataset.w = w.id;
+      ch.append(el('span', 'chip-main', `${w.emoji} ${w.short}`), el('span', 'chip-why', ''));
+      chips.append(ch);
+    }
+    if (!G.crewWork(j.id).length) chips.append(el('span', 'chip on elec-note', '🏗️ GC projects only: FA panel installs and relocations, emergency lighting installs'));
     const bar = el('div', 'bar'); bar.append(el('i'));
+    if (!G.crewWork(j.id).length) bar.style.display = 'none';
     const row = el('div', 'btns');
-    row.append(btn('tap', j.id, 'Inspect'), btn('hire', j.id, 'Hire tech'), btn('send', j.id, 'Send out'));
-    c.append(top, info, bar, row);
+    if (j.tapLabel) row.append(btn('tap', j.id, j.tapLabel));
+    row.append(btn('hire', j.id, G.hasLadder(j.id) ? 'Hire apprentice' : 'Hire tech'));
+    if (G.crewWork(j.id).length) row.append(btn('send', j.id, 'Send out'));
+    const crewList = G.hasLadder(j.id) ? el('div', 'crew-list') : null; // v0.6.0 final: the crew as named people
+    c.append(top, info, ...(crewList ? [crewList] : []), chips, bar, row);
+    if (G.hasLadder(j.id)) { // Extinguisher is just techs: no training row
+      const row2 = el('div', 'btns train-row');
+      row2.append(btn('train', j.id + ':1', 'Train → ' + (tr?.ranks?.[1] ?? 'credentialed')), btn('train', j.id + ':2', 'Make senior'));
+      c.append(row2);
+    }
     jobs.append(c);
   }
   for (const cdef of G.CLIENTS) {
     const c = el('div', 'card'); c.dataset.id = cdef.id;
     const top = el('div', 'card-top');
     const tx = el('div', 'card-text');
-    tx.append(el('div', 'card-name', cdef.name), el('div', 'card-tag', cdef.bonusText), el('div', 'svc', cdef.services.map((id) => G.jobDef(id)?.emoji ?? '').join(' ')));
+    tx.append(el('div', 'card-name', cdef.name), el('div', 'card-tag', cdef.bonusText), el('div', 'svc', cdef.services.map((id) => G.workDef(id)?.emoji ?? '').join(' ')));
     top.append(el('div', 'icon', cdef.icon), tx);
     c.append(top, el('div', 'card-info cstatus', ''));
     cl.append(c);
@@ -78,8 +98,35 @@ export function build() {
   ($('tut-img') as HTMLImageElement).src = ICONS.mike_neutral || '';
   ($('bubble-img') as HTMLImageElement).src = ICONS.mike_smug || ICONS.mike_neutral || '';
   setText($('title-tag'), linesData.title.tag);
+  setText($('title-ask'), (linesData.title as any).ask || '');
+  setText($('title-howto'), (linesData.title as any).howto || 'Watch how to play');
+  // Kelly: the footer showed a hard-coded old version. Both labels now come from version.json.
+  setText($('version'), `Fire Protection Idle v${versionData.version} · saves on this phone`);
+  document.querySelectorAll('.ver').forEach((e) => setText(e, 'v' + versionData.version));
+  $('toast').addEventListener('click', dismissToast);
+  $('bubble').addEventListener('click', () => { clearTimeout(bubbleTimer); $('bubble').classList.remove('show'); });
 }
 
+/** Which person a ladder card's Train buttons act on (tap a name to pick; default: next in line). UI-only. */
+export const picked: Record<string, number | undefined> = {};
+export function pick(id: string, i: number) { picked[id] = picked[id] === i ? undefined : i; }
+const crewKey: Record<string, string> = {};
+function renderCrew(c: Element, s: G.GameState, id: string) {
+  const list = c.querySelector('.crew-list'); if (!list) return;
+  const ppl = G.people(s, id);
+  if (picked[id] != null && !(picked[id]! < ppl.length && ppl[picked[id]!].rank < 2)) picked[id] = undefined;
+  const key = ppl.map((p) => p.rank).join('') + '|' + (picked[id] ?? '');
+  if (crewKey[id] === key) return;
+  crewKey[id] = key;
+  list.textContent = '';
+  if (!ppl.length) { list.append(el('span', 'crew-empty', 'No one yet. Hire an apprentice, then train him up.')); return; }
+  for (const p of ppl) {
+    const b = el('button', `person r${p.rank}${picked[id] === p.i ? ' pick' : ''}`, (p.rank === 2 ? '⭐ ' : p.rank === 1 ? '🎓 ' : '') + p.label) as HTMLButtonElement;
+    b.type = 'button'; b.dataset.act = 'pick'; b.dataset.id = id + ':' + p.i;
+    b.setAttribute('aria-pressed', String(picked[id] === p.i));
+    list.append(b);
+  }
+}
 function setSub(b: Element | null, text: string, disabled: boolean) {
   if (!b) return;
   (b as HTMLButtonElement).disabled = disabled;
@@ -87,10 +134,11 @@ function setSub(b: Element | null, text: string, disabled: boolean) {
   if (sub.textContent !== text) sub.textContent = text;
 }
 function setText(e: Element | null, t: string) { if (e && e.textContent !== t) e.textContent = t; }
-function setImg(id: string, name: string) { const i = $(id) as HTMLImageElement; const src = ICONS[name] || ''; if (i.dataset.n !== name) { i.src = src; i.dataset.n = name; } }
+function setImg(id: string, name: string) { const i = $(id) as HTMLImageElement; const src = ICONS[name] || BLANK; if (i.dataset.n !== name) { i.src = src; i.dataset.n = name; } }
 const starStr = (v: number) => '★' + v.toFixed(1);
 
 export function render(s: G.GameState, nowMs: number) {
+  placeSoon();
   const bk = G.books(s);
   setText($('cash'), '$' + fmt(s.cash));
   setText($('rate'), '$' + fmt(bk.net) + '/s');
@@ -106,26 +154,55 @@ export function render(s: G.GameState, nowMs: number) {
   let waiting = 0;
   for (const j of G.JOBS) {
     const c = document.querySelector(`#jobs .card[data-id="${j.id}"]`)!;
-    const st = s.jobs[j.id];
-    c.classList.toggle('locked', !st.unlocked);
-    const q = (a: string) => c.querySelector(`[data-act="${a}"]`) as HTMLElement;
-    (c.querySelector('.btns') as HTMLElement).style.display = st.unlocked ? '' : 'none';
-    (c.querySelector('.bar') as HTMLElement).style.display = st.unlocked ? '' : 'none';
-    if (st.unlocked) {
-      const idle = G.idleTechs(s, j.id);
-      waiting += idle;
-      const n = G.jobClients(s, j.id);
-      setText(c.querySelector('.techs'), `Techs: ${st.techs} · out ${st.out} · $${fmt(G.jobRate(s, j.id))}/s` + (n > 1 ? ` · ${n} clients` : ''));
-      setSub(q('tap'), '+$' + fmt(G.tapValue(s, j.id)), false);
-      const hc = G.hireCost(s, j.id);
-      setSub(q('hire'), hc === Infinity ? 'Max crew' : '$' + fmt(hc), !(hc <= s.cash));
-      setSub(q('send'), idle > 0 ? idle + ' waiting' : 'none waiting', idle <= 0);
-      const cycle = Math.max(3, j.baseSeconds / speed);
-      const frac = st.out > 0 ? ((nowMs / 1000) % cycle) / cycle : 0;
-      ((c.querySelector('.bar i')) as HTMLElement).style.width = (frac * 100).toFixed(0) + '%';
+    const st = s.jobs[j.id], tr = TRADES[j.id];
+    const q = (a: string, id = j.id) => c.querySelector(`[data-act="${a}"][data-id="${id}"]`) as HTMLElement;
+    const n = G.rankCounts(s, j.id);
+    const ladder = G.hasLadder(j.id);
+    const names = (tr?.ranks ?? ['Apprentice', 'Credentialed', 'Senior']) as string[];
+    const cap = G.crewCap(s, j.id);
+    setText(c.querySelector('.ranks'), ladder ? `Crew ${st.techs}/${cap} · ${n[0]} ${names[0]} · ${n[1]} ${names[1]} · ${n[2]} ${names[2]}` : `${n[0]}/${cap} ${n[0] === 1 ? 'tech' : 'techs'}`);
+    if (ladder) renderCrew(c, s, j.id);
+    const fed = G.fedWork(s, j.id);
+    const isElec = !G.crewWork(j.id).length;
+    const idle = isElec ? 0 : G.idleTechs(s, j.id);
+    waiting += idle;
+    c.classList.toggle('locked', !isElec && !fed.length);
+    if (isElec) {
+      const busy = s.gc ? (s.gc.pulled?.[j.id] || 0) : 0;
+      setText(c.querySelector('.techs'), `Crew: ${st.techs}` + (busy ? ` · ${busy} on a GC project` : ' · ready for GC projects'));
+    } else if (!fed.length) {
+      const first = G.CLIENTS.find((cl) => cl.services.some((id) => G.workDef(id)?.crew === j.id));
+      setText(c.querySelector('.techs'), `Crew: ${st.techs} · 🔒 no work yet: win ${first?.name ?? 'a client'} (⭐ ${fmt(first ? G.clientRepNeeded(first.id) : 0)} rep)`);
     } else {
-      setText(c.querySelector('.techs'), `🔒 Win ${G.clientDef(j.client)!.name} (⭐ ${fmt(G.clientRepNeeded(j.client))} rep)`);
+      setText(c.querySelector('.techs'), `Crew: ${st.techs} · out ${st.out} · $${fmt(G.jobRate(s, j.id))}/s`);
     }
+    const work = G.workingByRank(s, j.id);
+    for (const w of G.crewWork(j.id)) {
+      const ch = c.querySelector(`.chip[data-w="${w.id}"]`)!;
+      const isFed = fed.some((f) => f.id === w.id);
+      const hasRank = n.slice(w.minRank).reduce((a, b) => a + b, 0) > 0;
+      const working = work.slice(w.minRank).reduce((a, b) => a + b, 0) > 0;
+      const buyer = G.CLIENTS.find((cl) => cl.services.includes(w.id));
+      const rn = names[w.minRank];
+      const why = !isFed ? `needs ${buyer?.name ?? 'a client'}` : !hasRank ? (w.minRank === 0 ? 'hire an apprentice' : `needs ${/^[AEIOU]/i.test(rn) ? 'an' : 'a'} ${rn}`) : '';
+      ch.className = 'chip ' + (!isFed ? 'off' : !hasRank ? 'rank' : working ? 'on' : 'idle');
+      setText(ch.querySelector('.chip-why'), why ? ' · ' + why : '');
+    }
+    if (j.tapLabel) { const tv = G.tapValue(s, j.id); setSub(q('tap'), tv > 0 ? '+$' + fmt(tv) : 'no clients yet', !(tv > 0)); }
+    const hc = G.hireCost(s, j.id);
+    setSub(q('hire'), hc === Infinity ? (st.techs >= cap ? `Crew full ${st.techs}/${cap}` : 'Max crew') : '$' + fmt(hc), !(hc <= s.cash));
+    if (!isElec) setSub(q('send'), idle > 0 ? idle + ' waiting' : 'none waiting', idle <= 0);
+    if (ladder) for (const r of [1, 2]) {
+      const tc = G.trainCost(s, j.id, r);
+      setSub(q('train', j.id + ':' + r), tc === Infinity ? (r === 1 ? 'no apprentice' : `no ${names[1]}`) : '$' + fmt(tc), !(tc <= s.cash));
+      const who = G.nextInLine(s, j.id, r, picked[j.id]);
+      const nm = who >= 0 ? G.techName(j.id, who) : '';
+      setText(q('train', j.id + ':' + r)?.querySelector('.btn-main') ?? null, r === 1 ? (nm ? `Train ${nm} → ${names[1]}` : `Train → ${names[1]}`) : (nm ? `Make ${nm} senior` : 'Make senior'));
+    }
+    const top = fed[fed.length - 1];
+    const cycle = Math.max(3, (top?.seconds ?? 6) / speed);
+    const frac = st.out > 0 && !isElec ? ((nowMs / 1000) % cycle) / cycle : 0;
+    ((c.querySelector('.bar i')) as HTMLElement).style.width = (frac * 100).toFixed(0) + '%';
   }
   const sa = $('sendall') as HTMLButtonElement;
   sa.disabled = waiting <= 0;
@@ -183,13 +260,16 @@ export function render(s: G.GameState, nowMs: number) {
   const gc = $('gc'), gb = $('gc-btns');
   gc.classList.remove('idle');
   if (s.gcOffer) {
-    const o = s.gcOffer, tr = TRADES[o.trade];
+    const o = s.gcOffer;
+    const crew = Object.entries(o.crew && Object.keys(o.crew).length ? o.crew : { [o.trade]: o.techs });
+    const need = crew.map(([t, k]) => `${k} ${TRADES[t]?.short ?? t}`).join(' + ');
     gc.classList.add('offer');
     setText($('gc-head'), `🏗️ ${o.gc}: ${o.name}`);
-    setText($('gc-line'), `"${o.pitch}" Needs ${o.techs} ${tr?.short ?? o.trade} tech${o.techs > 1 ? 's' : ''} for ${fmtDuration(o.seconds)} · pays $${fmt(o.pay)}`);
+    setText($('gc-line'), `"${o.pitch}" Needs ${need} for ${fmtDuration(o.seconds)} · pays $${fmt(o.pay)}`);
     gb.style.display = '';
     const ok = P.canAccept(s);
-    setSub(gb.querySelector('[data-act="gc-accept"]'), ok ? `${P.tradeTechs(s, o.trade)} ${tr?.short ?? ''} techs` : `need ${o.techs} ${tr?.short ?? ''} techs`, !ok);
+    const short = crew.filter(([t, k]) => P.tradeTechs(s, t) < k).map(([t, k]) => `${k} ${TRADES[t]?.short ?? t}`).join(' + ');
+    setSub(gb.querySelector('[data-act="gc-accept"]'), ok ? 'crew ready' : `need ${short}`, !ok);
     setSub(gb.querySelector('[data-act="gc-decline"]'), `${Math.ceil(o.left)}s left`, false);
     ($('gc-bar') as HTMLElement).style.width = Math.max(0, (o.left / G.BALANCE.projects.offerSeconds) * 100).toFixed(0) + '%';
   } else if (s.gc) {
@@ -251,22 +331,50 @@ export function drawFloats() {
 }
 export const floatCount = () => $('floats').childElementCount;
 
-// ---------- toasts: queued, duplicates merged ----------
-const queue: string[] = [];
-let toastTimer: any = 0, showing = '';
-export function toast(text: string) {
-  if (text === showing || queue.includes(text)) return;
-  queue.push(text);
-  if (queue.length > 4) queue.splice(0, queue.length - 4);
-  if (!showing) nextToast();
+// ---------- toasts (v0.5): queued, each up for its full read time (2.5 s + 60 ms/char), tap to dismiss ----------
+let tq = TQ.empty();
+let toastTimer: any = 0;
+export function toast(text: string, key?: string) { tq = TQ.push(tq, text, performance.now(), key); paintToast(); }
+function paintToast() {
+  const now = performance.now();
+  tq = TQ.tick(tq, now);
+  const t = $('toast'), c = tq.items[0];
+  clearTimeout(toastTimer);
+  if (!c) { t.style.display = 'none'; t.textContent = ''; return; }
+  if (t.textContent !== c.text) t.textContent = c.text;
+  t.style.display = 'block';
+  placeToast();
+  toastTimer = setTimeout(paintToast, Math.max(16, c.until - now + 5));
 }
-function nextToast() {
+/** v0.5.0.1: a toast never sits over a button. It keeps its usual spot (just under the header) while that is clear,
+ *  otherwise it moves to the nearest strip of the screen with no visible button under it. Runs on paint, scroll and each render. */
+const TOAST_TOP = 84;
+export function placeToast() {
   const t = $('toast');
-  const n = queue.shift();
-  if (!n) { showing = ''; t.style.display = 'none'; return; }
-  showing = n; t.textContent = n; t.style.display = 'block';
-  clearTimeout(toastTimer); toastTimer = setTimeout(nextToast, queue.length ? 1800 : 2600);
+  if (t.style.display !== 'block') return;
+  const th = t.offsetHeight, tw = t.offsetWidth, left = (innerWidth - tw) / 2, right = left + tw;
+  const rects: DOMRect[] = [];
+  for (const e of document.querySelectorAll('button, [data-act]')) {
+    if (t.contains(e)) continue;
+    const r = e.getBoundingClientRect();
+    if (r.width > 0 && r.height > 0 && r.bottom > 0 && r.top < innerHeight && r.right > left && r.left < right) rects.push(r);
+  }
+  const over = (top: number) => rects.reduce((a, r) => a + Math.max(0, Math.min(r.bottom, top + th) - Math.max(r.top, top)) * Math.max(0, Math.min(r.right, right) - Math.max(r.left, left)), 0);
+  const cur = parseFloat(t.style.top) || TOAST_TOP;
+  if (over(cur) === 0 && t.style.top) return; // already clear: stay put, no hopping
+  let best = TOAST_TOP, bo = over(TOAST_TOP);
+  for (let top = 4; bo > 0 && top + th <= innerHeight - 4; top += 4) {
+    const o = over(top);
+    if (o < bo || (o === bo && Math.abs(top - TOAST_TOP) < Math.abs(best - TOAST_TOP))) { best = top; bo = o; }
+  }
+  t.style.top = best + 'px';
 }
+let placeQueued = false;
+const placeSoon = () => { if (placeQueued) return; placeQueued = true; requestAnimationFrame(() => { placeQueued = false; placeToast(); }); };
+addEventListener('scroll', placeSoon, { passive: true });
+addEventListener('resize', placeSoon);
+export function dismissToast() { tq = TQ.dismiss(tq, performance.now()); paintToast(); }
+export const toastInfo = () => { const c = TQ.current(tq, performance.now()); return { text: c?.text ?? '', leftMs: c ? c.until - performance.now() : 0, queued: tq.items.length }; };
 
 export function showWelcome(lines: string[]) {
   setText($('modal-title'), 'Welcome back to the shop');
@@ -299,7 +407,7 @@ export function bubble(text: string, anchor: DOMRect) {
   b.classList.add(above ? 'above' : 'below');
   b.style.left = x + 'px'; b.style.top = Math.max(8, Math.min(innerHeight - bh - 8, y)) + 'px';
   b.style.setProperty('--tail', Math.max(14, Math.min(bw - 14, cx - x)) + 'px');
-  clearTimeout(bubbleTimer); bubbleTimer = setTimeout(() => b.classList.remove('show'), 3800);
+  clearTimeout(bubbleTimer); bubbleTimer = setTimeout(() => b.classList.remove('show'), TQ.readMs(text) + 800); // a bit longer: it points at a button
 }
 export const firstBuyLine = (key: string) => (linesData.firstBuy as Record<string, string>)[key] || '';
 
@@ -317,9 +425,9 @@ export function hideSheet() { $('sheet').classList.remove('show'); }
 export function info(key: string, s: G.GameState) {
   if (key.startsWith('job:')) {
     const j = G.jobDef(key.slice(4))!;
-    const tr = TRADES[j.trade];
-    const buyers = G.CLIENTS.filter((c) => c.services.includes(j.id)).map((c) => (s.clients[c.id] ? '✅ ' : '🔒 ') + c.name).join(', ');
-    sheet(`${j.emoji} ${j.name}`, `${j.tag}\n\nTrade: ${tr?.name ?? j.trade}. ${tr?.cred ?? ''}\n\nBought by: ${buyers}\n\nEach tech bills $${fmt(G.jobRatePerTech(s, j.id))}/s while out. More clients buying it = a bonus.`);
+    const tr = TRADES[j.id];
+    const work = G.crewWork(j.id).map((w) => `${w.emoji} ${w.name}${w.minRank && G.hasLadder(j.id) ? ` (${tr?.ranks?.[w.minRank] ?? 'credentialed'}+)` : ''}: ${G.CLIENTS.filter((c) => c.services.includes(w.id)).map((c) => (s.clients[c.id] ? '✅ ' : '🔒 ') + c.name).join(', ')}`).join('\n');
+    sheet(`${j.emoji} ${j.name}`, `${tr?.does ?? ''}\n\n${G.hasLadder(j.id) ? `${tr?.explain ?? ''}\nRanks: ${(tr?.ranks ?? []).join(' → ')}.\nCrew: ${s.jobs[j.id].techs}/${G.crewCap(s, j.id)} (room for 2 more per van tier, 12 max). Tap a name, then Train him.` : `${tr?.cred ?? ''}. No ranks: every tech does every job. Crew: ${s.jobs[j.id].techs}/${G.crewCap(s, j.id)} (+5 per van tier).`}\n\n${work || 'No recurring work: electricians go out on GC projects.'}\n\n${G.hasLadder(j.id) ? `A new apprentice bills $${fmt(G.jobRatePerTech(s, j.id))}/s while out. Licensed techs bill ${G.RANK_MULT[1]}x and seniors ${G.RANK_MULT[2]}x, and they do the bigger jobs.` : `Each tech bills $${fmt(G.jobRatePerTech(s, j.id))}/s while out.`}`);
     return;
   }
   const d = (infoData as Record<string, { title: string; body: string }>)[key];
@@ -349,7 +457,14 @@ export function statsText(s: G.GameState) {
 }
 
 // ---------- title screen + tutorial ----------
-export function showTitle(returning: boolean) { setText($('title-go'), returning ? linesData.title.continue : linesData.title.start); $('title').classList.add('show'); }
+/** v0.6 (Mike): the choice is on the title EVERY time: 'How to play' or 'Play' (first launch: 'Just start'; with a save: 'Continue'). */
+export function showTitle(returning: boolean) {
+  setText($('title-go'), returning ? linesData.title.continue : linesData.title.start);
+  setText($('title-howto'), returning ? linesData.title.howtoAgain : linesData.title.howto);
+  $('title-howto').style.display = '';
+  $('title').classList.toggle('first', !returning);
+  $('title').classList.add('show');
+}
 export function hideTitle() { $('title').classList.remove('show'); }
 export const TUTORIAL = linesData.tutorial;
 let hl: Element | null = null;

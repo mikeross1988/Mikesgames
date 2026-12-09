@@ -28,7 +28,10 @@
       "the emergency lights are all flashing",
       "the fire pump is running by itself",
       "the panel is beeping again",
-      "there's water coming through the ceiling"
+      "there's water coming through the ceiling",
+      "somebody emptied an extinguisher in the lobby",
+      "the super lost the keys to the utility room",
+      "the stairwell door won't latch and everyone's upset"
     ],
     "tail": [
       "This time it's real.",
@@ -41,7 +44,10 @@
     "apprentice": [
       "The apprentice called every alarm a fire. Again.",
       "Apprentice says it's a fire. It's a trouble light. It's always a trouble light.",
-      "Apprentice texted: 'FIRE?? (it's a smoke detector with a spider)'."
+      "Apprentice texted: 'FIRE?? (it's a smoke detector with a spider)'.",
+      "The apprentice put every tag on upside down. Again.",
+      "The apprentice locked the keys in the van. Again.",
+      "The apprentice 'organised' the van. Nobody can find anything."
     ],
     "office": [
       "Office double-booked Mike. Again. He's in two places and neither is lunch.",
@@ -53,30 +59,27 @@
       "Nobody has seen the apprentice since the Christmas party."
     ]
   },
-  "rushTitles": {
-    "extinguisher": [
-      "Extinguisher missing a pin",
-      "Expired extinguisher at the back door"
+  "emergencies": {
+    "ext": [
+      "Kitchen fire put out: every extinguisher discharged, restaurant can't reopen without replacements",
+      "Fire watch needs extinguishers on site within the hour"
     ],
-    "alarm": [
-      "Fire alarm trouble on the panel",
-      "Smoke detector chirping since 2am"
+    "fa": [
+      "Panel in ALARM at the school, building evacuated, fire department wants a tech now",
+      "Panel on supervisory: sprinkler valve tamper, building can't stay occupied",
+      "Panel dead after a power bump, no backup batteries, fire watch until it's fixed"
     ],
-    "annual": [
-      "Inspector arrives tomorrow, panel not tested",
-      "Alarm annual overdue, tenant is nervous"
-    ],
-    "sprinkler": [
-      "Dry sprinkler system tripped",
-      "Sprinkler head leaking in the stockroom"
-    ],
-    "pump": [
-      "Fire pump won't start on test",
-      "Jockey pump cycling all night"
-    ],
-    "default": [
-      "Burst pipe in the riser room",
-      "Emergency lights out in the stairwell"
+    "spr": [
+      "Burst pipe in the riser room, water everywhere",
+      "Frozen pipe burst over the stockroom",
+      "Forklift knocked a head off, warehouse is flooding",
+      "Fire pump won't start, building has no fire protection",
+      "Dry system tripped in the parkade, valve needs resetting"
     ]
+  },
+  "tradeWords": {
+    "fa": "alarm|panel|detector|smoke|horn|strobe|pull station|CFAA|S53\\d|trouble|ground fault|exit sign|emergency light|simplex|\\bbells?\\b",
+    "spr": "sprinkler|riser|valve|FDC|pump|standpipe|NFPA ?25|427A|fire department connection",
+    "elec": "electrician|conduit|309A|breaker"
   }
 }

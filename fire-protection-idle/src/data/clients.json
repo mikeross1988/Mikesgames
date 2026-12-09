@@ -7,8 +7,8 @@
     "effect": null,
     "bonusText": "Your first client",
     "services": [
-      "extinguisher",
-      "emlight_m"
+      "ext_monthly",
+      "fa_emlight"
     ]
   },
   {
@@ -22,10 +22,11 @@
     },
     "bonusText": "All jobs pay +5%",
     "services": [
-      "extinguisher",
-      "emlight_m",
-      "alarm",
-      "repairs"
+      "ext_monthly",
+      "ext_annual",
+      "fa_emlight",
+      "fa_quarterly",
+      "fa_trouble"
     ]
   },
   {
@@ -39,12 +40,13 @@
     },
     "bonusText": "All jobs +5% faster",
     "services": [
-      "extinguisher",
-      "emlight_m",
-      "alarm",
-      "repairs",
-      "annual",
-      "emlight_a"
+      "ext_monthly",
+      "ext_annual",
+      "fa_emlight",
+      "fa_quarterly",
+      "fa_trouble",
+      "fa_annual",
+      "fa_emlight_a"
     ]
   },
   {
@@ -58,13 +60,16 @@
     },
     "bonusText": "All jobs pay +5%",
     "services": [
-      "extinguisher",
-      "emlight_m",
-      "emlight_a",
-      "alarm",
-      "annual",
-      "repairs",
-      "sprinkler"
+      "ext_monthly",
+      "ext_annual",
+      "ext_recharge",
+      "fa_emlight",
+      "fa_quarterly",
+      "fa_trouble",
+      "fa_annual",
+      "fa_emlight_a",
+      "fa_repairs",
+      "spr_insp"
     ]
   },
   {
@@ -78,13 +83,16 @@
     },
     "bonusText": "All jobs pay +10%",
     "services": [
-      "extinguisher",
-      "emlight_m",
-      "alarm",
-      "annual",
-      "repairs",
-      "sprinkler",
-      "nfpa25q"
+      "ext_monthly",
+      "ext_annual",
+      "ext_recharge",
+      "fa_emlight",
+      "fa_trouble",
+      "fa_annual",
+      "fa_repairs",
+      "spr_insp",
+      "spr_q",
+      "spr_flow"
     ]
   },
   {
@@ -98,15 +106,18 @@
     },
     "bonusText": "Rush call bonus x2",
     "services": [
-      "extinguisher",
-      "emlight_m",
-      "emlight_a",
-      "alarm",
-      "annual",
-      "repairs",
-      "sprinkler",
-      "nfpa25q",
-      "nfpa25a"
+      "ext_monthly",
+      "ext_annual",
+      "ext_recharge",
+      "fa_emlight",
+      "fa_quarterly",
+      "fa_trouble",
+      "fa_annual",
+      "fa_emlight_a",
+      "fa_repairs",
+      "spr_insp",
+      "spr_q",
+      "spr_a"
     ]
   },
   {
@@ -120,13 +131,18 @@
     },
     "bonusText": "All jobs +10% faster",
     "services": [
-      "extinguisher",
-      "alarm",
-      "repairs",
-      "sprinkler",
-      "nfpa25q",
-      "nfpa25a",
-      "pump"
+      "ext_monthly",
+      "ext_annual",
+      "ext_recharge",
+      "fa_emlight",
+      "fa_trouble",
+      "fa_annual",
+      "fa_repairs",
+      "spr_insp",
+      "spr_q",
+      "spr_flow",
+      "spr_a",
+      "spr_pump"
     ]
   }
 ]

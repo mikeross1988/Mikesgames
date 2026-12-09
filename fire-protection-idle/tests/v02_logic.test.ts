@@ -11,65 +11,69 @@ const T0 = 1_700_000_000_000;
 const fresh = () => { const s = G.newGame(T0, 11); s.cash = 0; return s; };
 
 // ---------- 3. annual inspection job (S536) separate from verification (S537) ----------
-test('data: Annual Fire Alarm Inspection (S536) is a job; S537 verification is a one-off GC project (v0.4)', () => {
-  const annual = jobs.find((j: any) => j.id === 'annual');
-  const alarm = jobs.find((j: any) => j.id === 'alarm');
-  assert.ok(annual && alarm);
-  assert.match(annual.name, /Annual Fire Alarm Inspection/);
-  assert.match(annual.tag, /S536/);
-  assert.doesNotMatch(JSON.stringify(jobs), /S537/, 'verification is not recurring work');
+test('data: Annual Fire Alarm Inspection (S536) is fire alarm work for a CFAA tech; S537 verification is a one-off GC project', () => {
+  const annual = G.workDef('fa_annual')!;
+  assert.equal(annual.crew, 'fa');
+  assert.match(annual.name, /Annual/); assert.match(annual.name + annual.short, /S536/);
+  assert.equal(annual.minRank, 1);
+  assert.doesNotMatch(JSON.stringify(G.WORK) + JSON.stringify(jobs), /S537/, 'verification is not recurring work');
   assert.ok(projectsData.some((p: any) => /S537/.test(p.name)));
-  assert.deepEqual(jobs.map((j: any) => j.id), ['extinguisher', 'emlight_m', 'alarm', 'repairs', 'annual', 'emlight_a', 'sprinkler', 'nfpa25q', 'nfpa25a', 'pump']);
+  assert.deepEqual(jobs.map((j: any) => j.id), ['ext', 'fa', 'spr', 'elec']);
 });
-test('data: job ladder is smooth (no cost wall): each step is bounded and increasing', () => {
-  for (let i = 1; i < jobs.length; i++) {
-    const a = jobs[i - 1], b = jobs[i];
-    assert.ok(b.hireBase / a.hireBase <= 14 && b.hireBase > a.hireBase, `hire wall ${a.id}->${b.id}`);
-    const ra = a.baseValue / a.baseSeconds, rb = b.baseValue / b.baseSeconds;
-    assert.ok(rb > ra && rb / ra <= 8, `rate step ${a.id}->${b.id}: x${rb / ra}`);
+test('data: work ladder is smooth (no wall): each client\'s best new work pays more, by at most 10x', () => {
+  const seen = new Set<string>(); let prev = 0;
+  for (const c of clients as any[]) {
+    const fresh = c.services.filter((id: string) => !seen.has(id)); fresh.forEach((id: string) => seen.add(id));
+    const best = Math.max(...fresh.map((id: string) => { const w = G.workDef(id)!; return w.value / w.seconds; }));
+    if (prev) assert.ok(best > prev && best / prev <= 10, `${c.id}: x${best / prev}`);
+    prev = best;
   }
 });
-test('annual job can be unlocked, staffed and earns', () => {
+test('annual work: winning the school feeds it; a CFAA tech earns from it', () => {
   const s = fresh();
-  G.addRep(s, G.clientRepNeeded('school')); assert.equal(s.jobs.annual.unlocked, true);
-  s.cash = 1e6; assert.equal(G.hire(s, 'annual'), true);
-  G.dispatch(s, 'annual');
-  assert.ok(G.jobRate(s, 'annual') > 0);
+  G.addRep(s, G.clientRepNeeded('school'));
+  assert.ok(G.fedWork(s, 'fa').some((w) => w.id === 'fa_annual'));
+  s.cash = 1e6; assert.equal(G.hire(s, 'fa'), true);
+  G.dispatch(s, 'fa');
+  const app = G.jobRate(s, 'fa');
+  assert.ok(app > 0);
+  G.train(s, 'fa', 1);
+  assert.ok(G.workRate(s, 'fa', 1) > G.workRate(s, 'fa', 0), 'credentialed rate includes the annuals');
 });
 
 // ---------- 1. dispatch board ----------
 test('dispatch: only techs sent out earn; recall stops income; counts are bounded', () => {
   const s = fresh();
   s.cash = 1e5;
-  G.hire(s, 'extinguisher'); G.hire(s, 'extinguisher'); G.hire(s, 'extinguisher');
-  assert.equal(G.idleTechs(s, 'extinguisher'), 3);
+  G.hire(s, 'ext'); G.hire(s, 'ext'); G.hire(s, 'ext');
+  assert.equal(G.idleTechs(s, 'ext'), 3);
   assert.equal(G.incomeRate(s), 0);
-  assert.equal(G.dispatch(s, 'extinguisher', 2), 2);
-  assert.equal(s.jobs.extinguisher.out, 2);
+  assert.equal(G.dispatch(s, 'ext', 2), 2);
+  assert.equal(s.jobs.ext.out, 2);
   assert.ok(Math.abs(G.books(s).gross - 2) < 1e-9); // v0.4: gross billing; the bank gets it less costs
   assert.ok(G.incomeRate(s) > 0 && G.incomeRate(s) < 2);
-  assert.equal(G.dispatch(s, 'extinguisher', 5), 1, 'cannot send more than are waiting');
-  assert.equal(G.dispatch(s, 'extinguisher'), 0);
-  assert.equal(G.recall(s, 'extinguisher', 2), 2);
-  assert.equal(s.jobs.extinguisher.out, 1);
-  assert.equal(G.recall(s, 'extinguisher', 9), 1);
-  assert.equal(G.recall(s, 'extinguisher'), 0);
+  assert.equal(G.dispatch(s, 'ext', 5), 1, 'cannot send more than are waiting');
+  assert.equal(G.dispatch(s, 'ext'), 0);
+  assert.equal(G.recall(s, 'ext', 2), 2);
+  assert.equal(s.jobs.ext.out, 1);
+  assert.equal(G.recall(s, 'ext', 9), 1);
+  assert.equal(G.recall(s, 'ext'), 0);
   assert.equal(G.incomeRate(s), 0);
 });
 test('dispatch: locked jobs take no techs; sendAll sends everyone waiting', () => {
   const s = fresh();
-  assert.equal(G.dispatch(s, 'alarm'), 0);
+  assert.equal(G.dispatch(s, 'fa'), 0);
   s.cash = 1e6;
-  G.hire(s, 'extinguisher'); G.hire(s, 'extinguisher');
-  G.addRep(s, G.clientRepNeeded('plaza')); G.hire(s, 'alarm');
+  G.hire(s, 'ext'); G.hire(s, 'ext');
+  G.addRep(s, G.clientRepNeeded('plaza')); G.hire(s, 'fa');
   assert.equal(G.sendAll(s), 3);
-  assert.equal(G.idleTechs(s, 'alarm') + G.idleTechs(s, 'extinguisher'), 0);
+  assert.equal(G.idleTechs(s, 'fa') + G.idleTechs(s, 'ext'), 0);
   assert.equal(G.sendAll(s), 0);
 });
 
 // ---------- 4a. rush service calls ----------
 test('rush: first call spawns after the delay, not before; one at a time', () => {
-  const s = fresh();
+  const s = fresh(); s.jobs.ext.techs = 1; // v0.6: emergencies need a staffed trade
   assert.equal(s.rush, null);
   G.tickRush(s, balance.rush.firstDelay - 1);
   assert.equal(s.rush, null);
@@ -83,7 +87,7 @@ test('rush: first call spawns after the delay, not before; one at a time', () =>
   assert.equal(s.rush!.job, first.job, 'still the same single call');
 });
 test('rush: expires after the time limit with no bonus, next call comes after a gap', () => {
-  const s = fresh();
+  const s = fresh(); s.jobs.ext.techs = 1;
   G.tickRush(s, balance.rush.firstDelay + 0.1);
   assert.ok(s.rush);
   const cash = s.cash;
@@ -97,7 +101,7 @@ test('rush: expires after the time limit with no bonus, next call comes after a 
 });
 test('rush: needs N taps in time; bonus is paid exactly once and scales with income', () => {
   const s = fresh();
-  setCrew(s, 'extinguisher', 20); // 20/s
+  setCrew(s, 'ext', 20); // 20/s
   G.tickRush(s, balance.rush.firstDelay + 0.1);
   const rush = s.rush!;
   const before = s.cash;
@@ -117,7 +121,7 @@ test('rush: timing is deterministic with the same seed, and never spawns offline
   for (const s of [a, b]) { G.tickRush(s, 100); }
   assert.deepEqual(a.rush, b.rush);
   const s = G.newGame(T0, 5);
-  setCrew(s, 'extinguisher', 5);
+  setCrew(s, 'ext', 5);
   G.applyElapsed(s, T0 + 3 * 3600 * 1000);
   assert.equal(s.rush, null, 'offline time does not create a rush call');
 });
@@ -127,30 +131,30 @@ test('estimator: level 0 does nothing; level>0 hires+sends on its interval', () 
   const s = fresh();
   s.cash = 1e4;
   G.simulate(s, 600);
-  assert.equal(s.jobs.extinguisher.techs, 0);
+  assert.equal(s.jobs.ext.techs, 0);
   s.upgrades.manager = 1;
   const r = G.simulate(s, 600);
-  assert.ok(s.jobs.extinguisher.techs > 0, 'hired something');
-  assert.equal(s.jobs.extinguisher.out, s.jobs.extinguisher.techs, 'and sent them out');
-  assert.ok(r.hires.extinguisher > 0);
+  assert.ok(s.jobs.ext.techs > 0, 'hired something');
+  assert.equal(s.jobs.ext.out, s.jobs.ext.techs, 'and sent them out');
+  assert.ok(r.hires.ext > 0);
 });
 test('estimator: keeps a cash reserve (spends at most half of cash on one hire)', () => {
   const s = fresh();
   s.upgrades.manager = 5;
-  s.cash = G.hireCost(s, 'extinguisher') * 1.5;
+  s.cash = G.hireCost(s, 'ext') * 1.5;
   assert.equal(G.estimatorStep(s), null, 'cost is more than half of cash');
-  s.cash = G.hireCost(s, 'extinguisher') * 2;
+  s.cash = G.hireCost(s, 'ext') * 2;
   assert.ok(G.estimatorStep(s));
 });
 test('estimator: auto-hires while away (offline), capped, and new hires earn only after you return', () => {
   const withE = fresh(), without = fresh();
-  for (const s of [withE, without]) { s.cash = 5000; setCrew(s, 'extinguisher', 3); }
+  for (const s of [withE, without]) { s.cash = 5000; setCrew(s, 'ext', 3); }
   withE.upgrades.manager = 3;
   const a = G.applyElapsed(withE, T0 + 2 * 3600 * 1000);
   const b = G.applyElapsed(without, T0 + 2 * 3600 * 1000);
   const n = Object.values(a.hires).reduce((x: number, y: any) => x + y, 0);
   const cap = 3 * balance.estimator.offlineHireCapPerLevel;
-  assert.ok(withE.jobs.extinguisher.techs > 3, 'techs added offline');
+  assert.ok(withE.jobs.ext.techs > 3, 'techs added offline');
   assert.ok(n > 0 && n <= cap, `hires ${n} vs cap ${cap}`);
   assert.ok(Math.abs(a.earned - b.earned) < 1e-6, 'offline hires must not compound income');
   assert.ok(a.spent > 0);
@@ -178,7 +182,7 @@ test('clients: data has a free starter plus bigger clients with small bonuses (v
 test('clients: new game has only the starter; reputation unlocks; bonuses apply', () => {
   const s = fresh();
   assert.deepEqual(G.unlockedClients(s), ['corner']);
-  setCrew(s, 'extinguisher', 10);
+  setCrew(s, 'ext', 10);
   const base = G.incomeRate(s);
   G.addRep(s, G.clientRepNeeded('plaza'));
   assert.equal(s.clients.plaza, true);
@@ -186,40 +190,40 @@ test('clients: new game has only the starter; reputation unlocks; bonuses apply'
   const plaza = clients.find((c: any) => c.id === 'plaza')!;
   assert.equal(plaza.effect!.kind, 'value');
   const svc = 1 + G.BALANCE.clientServiceBonus; // plaza buys extinguisher work too (v0.4)
-  assert.ok(Math.abs(G.incomeRate(s) - base * plaza.effect!.mult * svc) < 1e-9);
+  assert.ok(G.incomeRate(s) >= base * plaza.effect!.mult * svc - 1e-9, 'v0.6: plaza also sends extinguisher annuals, which any ext tech can do, so income is at least the value bonus');
   G.addRep(s, G.clientRepNeeded('school'));
   const school = clients.find((c: any) => c.id === 'school')!;
   assert.equal(school.effect!.kind, 'speed');
   const svc2 = 1 + 2 * G.BALANCE.clientServiceBonus;
-  assert.ok(Math.abs(G.incomeRate(s) - base * plaza.effect!.mult * school.effect!.mult * svc2) < 1e-9);
+  assert.ok(G.incomeRate(s) >= base * plaza.effect!.mult * school.effect!.mult * svc2 - 1e-9, 'bonuses stack (school also adds work, so at least)');
 });
 test('clients: hospital boosts rush bonus', () => {
-  const s = fresh(); setCrew(s, 'extinguisher', 20);
+  const s = fresh(); setCrew(s, 'ext', 20);
   s.clients.hospital = true;
   const hosp = clients.find((c: any) => c.id === 'hospital')!;
   assert.equal(hosp.effect!.kind, 'rush');
   const R = G.BALANCE.rush;
-  const plain = Math.max(G.tapValue(s, 'extinguisher') * R.bonusTaps, G.incomeRate(s) * R.bonusIncomeSeconds);
-  assert.ok(Math.abs(G.rushBonus(s, 'extinguisher') - plain * hosp.effect!.mult) < 1e-6);
+  const plain = Math.max(G.tapValue(s, 'ext') * R.bonusTaps, G.incomeRate(s) * R.bonusIncomeSeconds);
+  assert.ok(Math.abs(G.rushBonus(s, 'ext') - plain * hosp.effect!.mult) < 1e-6);
 });
 
 // ---------- 4d. while-you-were-away log ----------
 test('away log: lines summarise time, earnings per job and estimator hires', () => {
   const s = fresh();
-  s.cash = 3000; setCrew(s, 'extinguisher', 5);
+  s.cash = 3000; setCrew(s, 'ext', 5);
   s.upgrades.manager = 2;
   const r = G.applyElapsed(s, T0 + 3600 * 1000);
   const lines = G.awayLines(r);
   assert.ok(lines.length >= 2 && lines.length <= 7, lines.join(' / '));
   assert.match(lines[0], /1h 0m/);
-  assert.ok(lines.some((l) => /Inspect\/Swap Extinguisher/.test(l) && /\+\$/.test(l)));
+  assert.ok(lines.some((l) => /Extinguisher/.test(l) && /\+\$/.test(l)));
   assert.ok(lines.some((l) => /hired/i.test(l)));
   assert.ok(lines.every((l) => l.length <= 46), 'short enough for a phone: ' + lines.join('|'));
   const perJob = Object.values(r.byJob).reduce((a: number, b: any) => a + b, 0);
   assert.ok(Math.abs(perJob - r.earned) < 1e-6 * Math.max(1, r.earned));
 });
 test('away log: capped trips are labelled; no income gives a one-line log', () => {
-  const s = fresh(); setCrew(s, 'extinguisher', 1);
+  const s = fresh(); setCrew(s, 'ext', 1);
   assert.ok(G.awayLines(G.applyElapsed(s, T0 + 20 * 3600 * 1000)).some((l) => /8h|max/i.test(l)));
   const s2 = fresh();
   const l2 = G.awayLines(G.applyElapsed(s2, T0 + 3600 * 1000));

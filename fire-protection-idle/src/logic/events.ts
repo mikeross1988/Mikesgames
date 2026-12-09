@@ -13,17 +13,17 @@ const setStars = (s: GameState, id: string, v: number) => { s.stars[id] = Math.r
 export function coverage(s: GameState, client: string): number {
   const c = G.clientDef(client);
   if (!c) return 0;
-  const svc = c.services.filter((id) => s.jobs[id]?.unlocked);
+  // a service is covered when its trade has a tech out who is ranked high enough for that work
+  const svc = c.services.map((id) => G.workDef(id)).filter((w) => !!w);
   if (!svc.length) return 0;
-  return svc.filter((id) => G.jobRate(s, id) > 0).length / svc.length;
+  return svc.filter((w) => G.workingByRank(s, w!.crew).some((n, r) => n > 0 && r >= w!.minRank) && G.rankRate(s, w!.crew, 2) > 0).length / svc.length;
 }
 const pickClient = (s: GameState) => { const open = G.unlockedClients(s); return open[Math.min(open.length - 1, Math.floor(G.nextRand(s) * open.length))]; };
 
 export interface Visit { client: string; passed: boolean; fine: number; rep: number; line: string }
 export function visit(s: GameState, client: string, passed: boolean): Visit {
   if (passed) {
-    const best = G.jobDef(G.bestTapJob(s))!;
-    const rep = best.rep * IN.passRepJobs * G.repMult(s);
+    const rep = Math.max(1, G.tapRep(s, G.bestTapJob(s))) * IN.passRepJobs * G.repMult(s);
     G.addRep(s, rep);
     setStars(s, client, stars(s, client) + IN.passStar);
     s.stats.inspPass++;

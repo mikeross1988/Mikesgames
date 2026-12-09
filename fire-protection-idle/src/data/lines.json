@@ -14,33 +14,48 @@
     "admin": "Filing system. Not 'the dashboard of the van'. Huh.",
     "manager": "Finally someone to blame.",
     "accountant": "Great. Now someone's counting my coffees.",
-    "hire:extinguisher": "First hire. Kid's mounting extinguishers like he's hanging a picture. Close enough.",
-    "hire:alarm": "Somebody else gets to explain why the alarm's going off. Nice.",
-    "hire:annual": "S536 guy. Speaks fluent trouble signal.",
-    "hire:sprinkler": "He'll find the closed valve. Everybody always finds a closed valve.",
-    "hire:nfpa25q": "Checks the FDC. Finds a pop can in it. Every time.",
-    "hire:nfpa25a": "Trip test day. Somebody tell the hospital it's just us.",
-    "hire:pump": "Pump guy. He'll sit in a hot pump room for an hour and love it.",
     "coordinator": "A coordinator. Books the little jobs so I don't have to pretend to.",
-    "hire:emlight_m": "Light checker. Push the test button, wait, write 'OK'. Living the dream.",
-    "hire:repairs": "Repair guy. Fixes what the inspection found. Mostly.",
-    "hire:emlight_a": "Ninety-minute battery test. Bring a chair. And a book."
+    "hire:ext": "First hire. Kid's mounting extinguishers like he's hanging a picture. Close enough.",
+    "hire:fa": "Somebody else gets to explain why the alarm's going off. Nice.",
+    "hire:spr": "He'll find the closed valve. Everybody always finds a closed valve.",
+    "hire:elec": "Electrician. Panels, conduit, emergency lights. He'll want the GC's schedule in writing.",
+    "train:fa:1": "CFAA tech. Speaks fluent trouble signal now.",
+    "train:spr:1": "427A ticket. Checks the FDC. Finds a pop can in it. Every time.",
+    "train:elec:1": "309A. He can sign his own work now. Don't let it go to his head.",
+    "train:fa:2": "Senior CFAA tech. Hasn't been surprised by a panel since 2009.",
+    "train:spr:2": "Senior fitter. He'll sit in a hot pump room for an hour and love it.",
+    "train:elec:2": "Senior electrician. Brings his own lunch and his own ladder."
   },
   "tutorial": [
     {
       "sel": "#jobs [data-act=\"tap\"]",
-      "title": "Inspect",
-      "line": "Tap it. Job gets done. Wow. Riveting stuff."
+      "title": "Do a job",
+      "line": "Four trades: extinguishers, fire alarm, sprinklers, electricians. Tap a trade's red button and do one of its jobs yourself. Riveting."
     },
     {
       "sel": "#jobs [data-act=\"hire\"]",
-      "title": "Hire tech",
-      "line": "Hire a tech. More bodies, more coffee runs. Your money."
+      "title": "Hire by trade",
+      "line": "Hire an apprentice into a trade. Small crews: 4 per trade to start, room for 2 more with each van tier (12 max). Extinguisher techs: up to 25, more with vans."
     },
     {
       "sel": "#jobs [data-act=\"send\"]",
       "title": "Send out",
       "line": "Send a tech out. They'll take their sweet time, same as I would."
+    },
+    {
+      "sel": "#jobs .crew-list",
+      "title": "Your crew",
+      "line": "These are your people, by name. Room for 4 per trade to start, 2 more per van tier (12 max). Tap a name to pick who trains next."
+    },
+    {
+      "sel": "#jobs .train-row",
+      "title": "Ranks",
+      "line": "Tap a name, then Train him: apprentice → licensed (CFAA, 427A, 309A) → senior. A senior bills 5x an apprentice. That's how a trade grows. He'll whine more, too."
+    },
+    {
+      "sel": "#jobs .chips",
+      "title": "Work",
+      "line": "The chips are the work a trade gets. Grey means you need that client. Orange means you need a licensed tech. Simple. Ha."
     },
     {
       "sel": "#sendall",
@@ -55,7 +70,7 @@
     {
       "sel": "#rush",
       "title": "Rush calls",
-      "line": "Rush call. Someone pulled a station for fun again. Grab it if you want the cash."
+      "line": "Rush call. A real one: burst pipe, panel in alarm, dead fire pump. Grab it fast, it pays."
     },
     {
       "sel": "#mike-stat, #mike-call",
@@ -95,7 +110,7 @@
     {
       "sel": "#speed",
       "title": "Speed",
-      "line": "Speed button. 4x. Like me on a Friday, heading home."
+      "line": "Speed button. 10x. Like me on a Friday, heading home."
     },
     {
       "sel": "#calendar",
@@ -124,8 +139,12 @@
     }
   ],
   "title": {
-    "tag": "Extinguishers, alarms, sprinklers. Tags and paperwork. No sirens.",
-    "start": "Tap to start",
-    "continue": "Tap to continue"
+    "tag": "Extinguishers, alarms, sprinklers, electricians. Tags and paperwork. No sirens.",
+    "start": "Just start",
+    "continue": "Continue",
+    "play": "Play",
+    "howto": "▶ Watch how to play",
+    "howtoAgain": "▶ How to play",
+    "ask": "First time? Mike can show you how it works (about a minute). Or just start: it's always in the ☰ menu."
   }
 }

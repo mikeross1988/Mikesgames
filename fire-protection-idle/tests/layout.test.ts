@@ -68,7 +68,7 @@ test('layout at Samsung phone sizes (portrait + landscape), normal and huge numb
         if (n < 8) problems.push(`[${name} ${mode}] only ${n} buttons`);
         const header = await p.evaluate(() => { const e = document.querySelector('#cash'); const q = e!.getBoundingClientRect(); return [q.top, q.bottom]; });
         if (header[0] < 0 || header[1] > h) problems.push(`[${name} ${mode}] cash readout not on screen`);
-        const tapBtn = await p.evaluate(() => { const e = document.querySelector('[data-act="tap"][data-id="extinguisher"]') as HTMLElement; e.scrollIntoView({ block: 'center' }); const q = e.getBoundingClientRect(); return [q.top, q.bottom, q.left, q.right]; });
+        const tapBtn = await p.evaluate(() => { const e = document.querySelector('[data-act="tap"][data-id="ext"]') as HTMLElement; e.scrollIntoView({ block: 'center' }); const q = e.getBoundingClientRect(); return [q.top, q.bottom, q.left, q.right]; });
         if (tapBtn[0] < 0 || tapBtn[1] > h || tapBtn[2] < 0 || tapBtn[3] > w) problems.push(`[${name} ${mode}] tap button not fully on screen after scroll`);
         for (const e of errs) problems.push(`[${name} ${mode}] page error: ${e}`);
         await ctx.close();
@@ -90,8 +90,8 @@ test('phone safety: opens and plays when localStorage throws (content:// / priva
     const errs: string[] = [];
     p.on('pageerror', (e) => errs.push(String(e)));
     await p.goto('file://' + HTML);
-    await p.tap('[data-act="tap"][data-id="extinguisher"]');
-    await p.tap('[data-act="tap"][data-id="extinguisher"]');
+    await p.tap('[data-act="tap"][data-id="ext"]');
+    await p.tap('[data-act="tap"][data-id="ext"]');
     const cash = await p.textContent('#cash');
     assert.ok(/[1-9]/.test(cash || ''), 'cash did not change: ' + cash);
     assert.deepEqual(errs, []);
@@ -107,15 +107,15 @@ test('real taps: tap, hire, upgrade through the UI; save survives reload', async
     const errs: string[] = [];
     p.on('pageerror', (e) => errs.push(String(e)));
     await p.goto('file://' + HTML);
-    for (let i = 0; i < 6; i++) await p.tap('[data-act="tap"][data-id="extinguisher"]');
+    for (let i = 0; i < 6; i++) await p.tap('[data-act="tap"][data-id="ext"]');
     await p.evaluate(() => (window as any).__fci.debugGiveCash(1000));
-    await p.tap('[data-act="hire"][data-id="extinguisher"]');
-    const techs = await p.textContent('[data-id="extinguisher"] .techs');
+    await p.tap('[data-act="hire"][data-id="ext"]');
+    const techs = await p.textContent('[data-id="ext"] .techs');
     assert.match(techs || '', /1/);
     await p.tap('[data-act="upgrade"][data-id="hands"]');
     await p.evaluate(() => (window as any).__fci.saveNow());
     await p.reload();
-    const techs2 = await p.textContent('[data-id="extinguisher"] .techs');
+    const techs2 = await p.textContent('[data-id="ext"] .techs');
     assert.match(techs2 || '', /1/);
     assert.deepEqual(errs, []);
   } finally { await b.close(); }
@@ -181,14 +181,15 @@ test('v0.2 board: Dispatch, Send, Clients, Rush and Estimator controls exist and
       await p.goto('file://' + HTML);
       await p.evaluate(() => { (window as any).__fci.debugLateGame(); (window as any).__fci.debugShowRush(); });
       await p.waitForTimeout(200);
-      for (const sel of ['[data-act="send"][data-id="annual"]', '[data-act="sendall"]', '#clients .card[data-id="plaza"]', '[data-act="rush"]', '[data-act="upgrade"][data-id="manager"]', '[data-act="tap"][data-id="annual"]']) {
+      for (const sel of ['[data-act="send"][data-id="fa"]', '[data-act="sendall"]', '#clients .card[data-id="plaza"]', '[data-act="rush"]', '[data-act="upgrade"][data-id="manager"]', '[data-act="tap"][data-id="fa"]']) {
         const ok = await p.evaluate((s) => !!document.querySelector(s), sel);
         if (!ok) problems.push(`[${name}] missing ${sel}`);
       }
       const r: string[] = await p.evaluate(MEASURE);
       for (const x of r) problems.push(`[${name} v0.2 late+rush] ${x}`);
       const txt = await p.textContent('body');
-      if (!/Annual Fire Alarm Inspection/.test(txt || '')) problems.push(`[${name}] annual job label missing`);
+      if (!/Annuals \(S536\)|S536/.test(txt || '')) problems.push(`[${name}] annual (S536) work label missing`);
+      for (const sel of ['[data-act="train"][data-id="fa:1"]', '[data-act="train"][data-id="spr:2"]', '[data-act="hire"][data-id="elec"]']) if (!(await p.evaluate((q) => !!document.querySelector(q), sel))) problems.push(`[${name}] missing ${sel}`);
       await ctx.close();
     }
   } finally { await b.close(); }
@@ -238,7 +239,7 @@ test('v0.2: a v0.1 save in localStorage loads in the page', async () => {
       jobs: { extinguisher: { unlocked: true, techs: 6 }, alarm: { unlocked: false, techs: 0 }, sprinkler: { unlocked: false, techs: 0 }, pump: { unlocked: false, techs: 0 } },
       upgrades: { truck: 1, tools: 0, hands: 0 } })));
     await p.goto('file://' + HTML);
-    const t = await p.textContent('[data-id="extinguisher"] .techs');
+    const t = await p.textContent('[data-id="ext"] .techs');
     assert.match(t || '', /6/);
     assert.deepEqual(errs, []);
   } finally { await b.close(); }

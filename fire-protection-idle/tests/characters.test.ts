@@ -31,7 +31,7 @@ test('chatter: seeded, varied, no repeats back to back', () => {
 
 test('ghost apprentice: Kyle vanishes with a tech, Find him brings him back, Fire him always gets talked down', () => {
   const s = G.newGame(MON, 8);
-  setCrew(s, 'extinguisher', 4);
+  setCrew(s, 'ext', 4);
   const r0 = G.incomeRate(s);
   s.kyleIn = 0.1;
   const ev = C.tickKyle(s, 1);
@@ -56,12 +56,12 @@ test('ghost apprentice: wanders back by himself; never with nobody hired; save d
   const s = G.newGame(MON, 9);
   s.kyleIn = 0.1; C.tickKyle(s, 1);
   assert.equal(s.kyle, null, 'no techs: no Kyle event');
-  setCrew(s, 'extinguisher', 2);
+  setCrew(s, 'ext', 2);
   s.kyleIn = 0.1; C.tickKyle(s, 1);
   assert.ok(s.kyle);
   const l = deserialize(serialize(s), MON).state;
   assert.equal(l.kyle, null);
-  assert.equal(l.jobs.extinguisher.techs, 2);
+  assert.equal(l.jobs.ext.techs, 2);
   const ev = C.tickKyle(s, 10000);
   assert.ok(ev.back && s.kyle === null);
 });
@@ -70,7 +70,7 @@ test('Mike signature event: a rare ground fault hunt that pays big', () => {
   let seen = 0, total = 0;
   for (let seed = 1; seed <= 300; seed++) {
     const s = G.newGame(MON, seed);
-    setCrew(s, 'extinguisher', 10);
+    setCrew(s, 'ext', 10); s.jobs.fa.techs = 1; // fire alarm open: Mike's ground fault hunts
     s.mikeIn = 0; let g = 0;
     while (!s.mike && g++ < 50) G.tickMike(s, Math.max(0.01, s.mikeIn) + 0.01, MON);
     if (!s.mike) continue;
@@ -86,7 +86,7 @@ test('Mike signature event: a rare ground fault hunt that pays big', () => {
 });
 
 test('choices on calls: talk the super through it (may fix it, ends early) or send Mike; auto-sends if you ignore it', () => {
-  const mk = (seed: number) => { const s = G.newGame(MON, seed); setCrew(s, 'extinguisher', 3); s.mikeIn = 0; let g = 0; while ((!s.mike || s.mike.signature) && g++ < 200) { if (s.mike) s.mike = null; G.tickMike(s, Math.max(0.01, s.mikeIn) + 0.01, MON); } return s; };
+  const mk = (seed: number) => { const s = G.newGame(MON, seed); s.mikeCalls = 1; setCrew(s, 'ext', 3); s.mikeIn = 0; let g = 0; while ((!s.mike || s.mike.signature || s.mike.nuisance) && g++ < 200) { if (s.mike) s.mike = null; G.tickMike(s, Math.max(0.01, s.mikeIn) + 0.01, MON); } return s; };
   const s = mk(3);
   assert.equal(s.mike!.choice, null);
   G.tickMike(s, G.MIKE.choiceSeconds + 0.1, MON);
@@ -124,7 +124,7 @@ test('calendar: a game day lasts N real minutes; game Friday counts as Friday; b
 
 test('stacked Fridays: a ruined game Friday counts in Fridays ruined', () => {
   const s = G.newGame(MON, 2);
-  setCrew(s, 'extinguisher', 2);
+  setCrew(s, 'ext', 2);
   G.tickCalendar(s, calendar.dayMinutes * 60 * ((5 - calendar.startDow + 7) % 7) + 1);
   s.mikeIn = 0; let g = 0;
   while (!s.mike && g++ < 50) G.tickMike(s, Math.max(0.01, s.mikeIn) + 0.01, MON);
@@ -136,8 +136,8 @@ test('seasons: real month picks the season; it changes rush pacing and adds seas
   assert.equal(G.seasonOf(MON).id, 'winter');
   assert.equal(G.seasonOf(JUL).id, 'summer');
   const titles = new Set<string>();
-  for (let seed = 1; seed < 80; seed++) { const s = G.newGame(MON, seed); s.rushIn = 0; G.tickRush(s, 0.1, MON); if (s.rush) titles.add(s.rush.title!); }
-  const winter = (calendar.seasons as any).winter.titles as string[];
+  for (let seed = 1; seed < 80; seed++) { const s = G.newGame(MON, seed); G.addRep(s, G.clientRepNeeded('office')); setCrew(s, 'spr', 2); s.rushIn = 0; G.tickRush(s, 0.1, MON); if (s.rush) titles.add(s.rush.title!); }
+  const winter = ((calendar.seasons as any).winter.titles as { title: string }[]).map((t) => t.title);
   assert.ok([...titles].some((t) => winter.includes(t)), 'winter titles show up in December');
   const a = G.newGame(MON, 5), b = G.newGame(JUL, 5);
   G.tickRush(a, 0.01, MON); G.tickRush(b, 0.01, JUL); // no-op ticks

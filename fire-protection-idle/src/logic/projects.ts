@@ -9,45 +9,56 @@ export type ProjectDef = (typeof projectsData)[number];
 export const PROJECTS = projectsData as ProjectDef[];
 const PB = G.BALANCE.projects;
 const gap = (s: GameState) => PB.minGap + G.nextRand(s) * (PB.maxGap - PB.minGap);
-const tradeJobs = (s: GameState, trade: string) => G.JOBS.filter((j) => j.trade === trade && s.jobs[j.id].unlocked);
-/** Techs of a trade free for a project (not on Mike's call). */
+/** Techs of a trade free for a project (not on Mike's call). Trade ids are crew ids. */
 export function tradeTechs(s: GameState, trade: string): number {
-  return tradeJobs(s, trade).reduce((n, j) => n + s.jobs[j.id].techs - (s.mike && s.mike.pulledJob === j.id ? 1 : 0), 0);
+  const st = s.jobs[trade];
+  return st ? Math.max(0, st.techs - (s.mike && s.mike.pulledJob === trade ? 1 : 0)) : 0;
 }
+const crewOf = (p: { trade: string; techs: number; crew?: Record<string, number> }) => (p.crew && Object.keys(p.crew).length ? p.crew : { [p.trade]: p.techs });
+/** Projects at clients you have. Electrician installs are offered even before you hire one (that's how you learn you need them). */
 export function available(s: GameState): ProjectDef[] {
-  return PROJECTS.filter((p) => s.clients[p.client] && tradeJobs(s, p.trade).length > 0);
+  return PROJECTS.filter((p) => s.clients[p.client] && Object.keys(crewOf(p)).every((t) => t === 'elec' || G.fedWork(s, t).length > 0));
 }
 export function makeOffer(s: GameState, id: string): GcOffer | null {
   const p = PROJECTS.find((x) => x.id === id);
   if (!p) return null;
-  const jobs = tradeJobs(s, p.trade);
-  const best = jobs.length ? jobs.reduce((a, b) => (b.baseValue > a.baseValue ? b : a)) : G.JOBS[0];
-  const pay = Math.max(G.incomeRate(s) * p.payIncomeSeconds, G.tapValue(s, best.id) * p.payTaps, 1);
-  const rep = best.rep * p.repJobs * G.repMult(s);
-  return { id: p.id, name: p.name, trade: p.trade, client: p.client, techs: p.techs, seconds: p.seconds, pay, rep, gc: p.gc, pitch: p.pitch, left: PB.offerSeconds };
+  const crew = crewOf(p);
+  const tapBest = Math.max(1, ...Object.keys(crew).map((t) => G.tapValue(s, t)), G.tapValue(s, G.bestTapJob(s)));
+  const pay = Math.max(G.incomeRate(s) * p.payIncomeSeconds, tapBest * p.payTaps, 1);
+  const rep = Math.max(1, G.tapRep(s, G.bestTapJob(s))) * p.repJobs * G.repMult(s);
+  const techs = Object.values(crew).reduce((a, b) => a + b, 0);
+  return { id: p.id, name: p.name, trade: p.trade, crew: { ...crew }, client: p.client, techs, seconds: p.seconds, pay, rep, gc: p.gc, pitch: p.pitch, left: PB.offerSeconds };
 }
 export function canAccept(s: GameState): boolean {
   const o = s.gcOffer;
-  return !!o && !s.gc && tradeTechs(s, o.trade) >= o.techs;
+  return !!o && !s.gc && Object.entries(o.crew || { [o.trade]: o.techs }).every(([t, n]) => tradeTechs(s, t) >= n);
 }
-/** Pull techs: idle ones first (they get sent out), then working ones. */
+/** Pull techs from each trade the project needs: idle ones first (they get sent out), then working ones. */
 export function acceptProject(s: GameState): boolean {
   if (!canAccept(s)) return false;
   const o = s.gcOffer!;
-  let need = o.techs;
   const pulled: Record<string, number> = {};
-  const jobs = tradeJobs(s, o.trade);
-  for (const j of jobs) { if (need <= 0) break; const k = Math.min(need, G.idleTechs(s, j.id)); if (k > 0) { G.dispatch(s, j.id, k); pulled[j.id] = (pulled[j.id] || 0) + k; need -= k; } }
-  for (const j of jobs) {
-    if (need <= 0) break;
-    const free = s.jobs[j.id].out - (pulled[j.id] || 0) - (s.mike && s.mike.pulledJob === j.id ? 1 : 0);
-    const k = Math.min(need, Math.max(0, free));
-    if (k > 0) { pulled[j.id] = (pulled[j.id] || 0) + k; need -= k; }
+  for (const [t, n] of Object.entries(o.crew || { [o.trade]: o.techs })) {
+    let need = n;
+    const k = Math.min(need, G.idleTechs(s, t));
+    if (k > 0) { G.dispatch(s, t, k); pulled[t] = k; need -= k; }
+    if (need > 0) {
+      const free = s.jobs[t].out - (pulled[t] || 0) - (s.mike && s.mike.pulledJob === t ? 1 : 0);
+      const k2 = Math.min(need, Math.max(0, free));
+      pulled[t] = (pulled[t] || 0) + k2; need -= k2;
+    }
+    if (need > 0) return false; // cannot happen after canAccept, but never half-accept
   }
-  if (need > 0) return false; // cannot happen after canAccept, but never half-accept
   s.gc = { offer: o, left: o.seconds, pulled };
   s.gcOffer = null;
   return true;
+}
+/** Service Manager: takes a waiting GC project that needs electricians when the crew can staff it, so it doesn't expire unused.
+ *  Projects without electricians stay the player's call. */
+export function managerTakesProject(s: GameState): boolean {
+  if (!((s.upgrades.manager || 0) > 0) || !s.gcOffer || s.gc) return false;
+  if (!(Object.keys(s.gcOffer.crew || { [s.gcOffer.trade]: 1 }).includes('elec'))) return false;
+  return acceptProject(s);
 }
 export function declineProject(s: GameState) {
   s.gcOffer = null;

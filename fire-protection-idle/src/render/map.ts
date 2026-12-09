@@ -5,6 +5,7 @@ import * as G from '../logic/game.ts';
 import * as M from '../logic/map.ts';
 import * as I from '../logic/iso.ts';
 import { fmt } from '../logic/format.ts';
+import balance from '../data/balance.json' with { type: 'json' };
 import { ISO_ATLAS, ISO_RECTS } from './isoart.ts';
 
 const W = I.ISO.w, H = I.ISO.h, T = M.MAP.tile;
@@ -20,26 +21,148 @@ const lastCycle: Record<string, number> = {};
 let pops: { x: number; y: number; t0: number; text: string }[] = [];
 const VAN_COLORS = ['#d63a2f', '#345fa8', '#2f9d55', '#e08a1e', '#8a4fc0', '#1f9aa8'];
 
+const MAPCFG = balance.map;
+let fbOn = false, fbSince = 0, fbTried = 0, lastResume = -1e9, errRun = 0, svgEl: SVGSVGElement | null = null, fbBuilt = false;
+let lost = false, pending = false, checkN = 0, resumeCount = 0;
+
 export function initMap(c: HTMLCanvasElement) {
-  canvas = c; ctx = c.getContext('2d');
+  canvas = c; ctx = c.getContext('2d', { willReadFrequently: true });
   atlas = new Image();
   atlas.onload = () => { try { buildDerived(); } catch {} ready = true; ground = null; };
+  atlas.onerror = () => { enterFallback(); }; // sprites would not decode: code-drawn map instead of a blank box
   atlas.src = ISO_ATLAS;
+  svgEl = document.getElementById('map-fallback') as unknown as SVGSVGElement | null;
   resizeMap();
   addEventListener('resize', resizeMap);
   addEventListener('orientationchange', resizeMap);
+  c.addEventListener('contextrestored', () => mapResume());
+  c.addEventListener('contextlost', (e) => { e.preventDefault(); lost = true; });
+  try { watchDpr(); } catch {}
 }
-export const spritesReady = () => ready;
+function watchDpr() {
+  const mq = matchMedia(`(resolution: ${window.devicePixelRatio || 1}dppx)`);
+  mq.addEventListener('change', () => { mapResume(); watchDpr(); }, { once: true } as any);
+}
+/** v0.5 (map broke after switching apps): Android Chrome drops the backing stores of offscreen canvases (our ground +
+ *  tinted vans/locked buildings, built once). Rebuild the caches and re-measure on the way back. Event callers always
+ *  rebuild; the per-frame self-check (auto) is rate-limited so a flaky device cannot make us churn canvases. */
+export function mapResume(_force = true) {
+  resumeCount++;
+  if (!canvas) return;
+  if (document.hidden) { pending = true; return; }
+  lastResume = performance.now();
+  pending = false; lost = false;
+  resizeMap();
+  ground = null;
+  for (const k of Object.keys(derived)) delete derived[k];
+  if (atlas && atlas.complete && atlas.naturalWidth) { try { buildDerived(); } catch {} }
+}
+/** Test hooks: what Android does to us in the background, and a frozen-clock draw for pixel compares. */
+export const mapDebug = {
+  failCanvas: false, // pretend the browser cannot allocate the map canvas (Chrome shows a white box + broken icon for that)
+  discard() { // offscreen canvases come back blank
+    checkN = 0;
+    const all = [ground, ...Object.values(derived)].filter(Boolean) as HTMLCanvasElement[];
+    for (const c of all) { const w = c.width; c.width = 0; c.width = w; }
+  },
+  hash(s: G.GameState, t: number) { drawMap(s, t); return canvas!.toDataURL(); },
+  pending: () => pending,
+  resumes: () => resumeCount,
+  fallback: () => fbOn,
+};
+export const spritesReady = () => ready || fbOn;
 
+/** Largest integer scale that fits the box AND stays inside the canvas memory cap. A canvas over the browser's limit is
+ *  drawn by Chrome as a white box with a broken-image icon (Mike's phone), so the cap is hard. */
+export function pickScale(parentW: number, maxH: number): number {
+  let sc = Math.floor(Math.min(parentW / W, maxH / H));
+  if (!Number.isFinite(sc)) sc = 1;
+  const cap = Math.floor(Math.min(MAPCFG.maxCanvasSide / W, MAPCFG.maxCanvasSide / H, Math.sqrt(MAPCFG.maxCanvasPixels / (W * H))));
+  return Math.max(1, Math.min(sc, cap));
+}
+/** Does the canvas really exist? Size stuck, no 2d context, lost context, or a pixel that will not stay written. */
+function canvasWorks(): boolean {
+  if (mapDebug.failCanvas || !canvas) return false;
+  if (!ctx) ctx = canvas.getContext('2d', { willReadFrequently: true });
+  if (!ctx || (ctx as any).isContextLost?.()) return false;
+  try {
+    ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = '#4a5a3f'; ctx.fillRect(0, 0, 1, 1);
+    return ctx.getImageData(0, 0, 1, 1).data[3] === 255;
+  } catch { return false; }
+}
 export function resizeMap() {
   if (!canvas) return;
+  // never measure while hidden or before layout: Chrome can report 0 or a stale size there (tiny-map bug)
+  if (document.hidden || !(canvas.parentElement?.clientWidth! > 50) || !(innerHeight > 50)) { pending = true; return; }
+  pending = false;
   dpr = window.devicePixelRatio || 1;
-  const parentW = (canvas.parentElement?.clientWidth || innerWidth) * dpr;
-  const maxH = innerHeight * 0.62 * dpr;
-  scale = Math.max(1, Math.floor(Math.min(parentW / W, maxH / H)));
+  if (!(dpr > 0) || !Number.isFinite(dpr)) dpr = 1;
+  const parentCss = canvas.parentElement?.clientWidth || innerWidth;
+  scale = pickScale(parentCss * dpr, innerHeight * 0.62 * dpr);
   canvas.width = W * scale; canvas.height = H * scale;
-  canvas.style.width = canvas.width / dpr + 'px';
-  canvas.style.height = canvas.height / dpr + 'px';
+  let cssW = canvas.width / dpr;
+  const wanted = Math.floor(Math.min((parentCss * dpr) / W, (innerHeight * 0.62 * dpr) / H));
+  if (scale < wanted) cssW = Math.min(parentCss, (innerHeight * 0.62 * W) / H); // capped scale: fit the box instead
+  canvas.style.width = cssW + 'px';
+  canvas.style.height = (cssW * H) / W + 'px';
+  if (canvasWorks()) { if (fbOn) leaveFallback(); } else enterFallback();
+}
+
+// ---- code-drawn fallback map (inline SVG: no canvas, no images, nothing to fail to decode) ----
+const SVGNS = 'http://www.w3.org/2000/svg';
+const se = (tag: string, attrs: Record<string, string | number>) => { const e = document.createElementNS(SVGNS, tag); for (const k in attrs) e.setAttribute(k, String(attrs[k])); return e; };
+let fbVans: SVGElement[] = [], fbBld: Record<string, SVGElement> = {};
+function buildFallback() {
+  if (!svgEl || fbBuilt) return;
+  svgEl.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  svgEl.textContent = '';
+  svgEl.append(se('rect', { x: 0, y: 0, width: W, height: H, fill: '#3f5a36' }));
+  const paths: Record<string, string> = {};
+  for (let y = 0; y < M.MAP.h; y += T) for (let x = 0; x < M.MAP.w; x += T) {
+    const p = I.isoPt(x, y);
+    const col = isRoadTile(x, y) ? '#4a4d55' : ((x / T + y / T) % 2 ? '#5d8f4a' : '#578845');
+    paths[col] = (paths[col] || '') + `M${p.x - 10} ${p.y + 5}L${p.x} ${p.y}L${p.x + 10} ${p.y + 5}L${p.x} ${p.y + 10}Z`;
+  }
+  for (const col in paths) svgEl.append(se('path', { d: paths[col], fill: col }));
+  const list = [M.MAP.shop, ...M.MAP.buildings].slice().sort((a, b) => a.x + a.y - (b.x + b.y));
+  for (const b of list) {
+    const g = se('g', {}); const hgt = b.id === 'shop' ? 16 : 22;
+    const P = (x: number, y: number, up = 0) => { const q = I.isoPt(x, y); return `${q.x},${q.y - up}`; };
+    g.append(se('polygon', { points: [P(b.x, b.y + b.h), P(b.x + b.w, b.y + b.h), P(b.x + b.w, b.y + b.h, hgt), P(b.x, b.y + b.h, hgt)].join(' '), fill: b.id === 'shop' ? '#a83a30' : '#8a8f9c' }));
+    g.append(se('polygon', { points: [P(b.x + b.w, b.y), P(b.x + b.w, b.y + b.h), P(b.x + b.w, b.y + b.h, hgt), P(b.x + b.w, b.y, hgt)].join(' '), fill: b.id === 'shop' ? '#8a2f27' : '#6f7482' }));
+    g.append(se('polygon', { points: [P(b.x, b.y, hgt), P(b.x + b.w, b.y, hgt), P(b.x + b.w, b.y + b.h, hgt), P(b.x, b.y + b.h, hgt)].join(' '), fill: b.id === 'shop' ? '#d65a4a' : '#b4b9c6' }));
+    fbBld[b.id] = g; svgEl.append(g);
+  }
+  const vg = se('g', {}); svgEl.append(vg);
+  for (let i = 0; i < 12; i++) { const r = se('rect', { width: 9, height: 6, rx: 1, fill: '#f2f2ee', stroke: '#1a1c24', 'stroke-width': 1 }); r.setAttribute('display', 'none'); vg.append(r); fbVans.push(r); }
+  fbBuilt = true;
+}
+function enterFallback() {
+  if (!svgEl) return;
+  if (!fbOn) { fbOn = true; fbSince = performance.now(); }
+  buildFallback();
+  svgEl.style.display = 'block';
+  canvas!.style.display = 'none';
+  const cs = canvas!.style; svgEl.style.width = cs.width || '100%'; svgEl.style.height = cs.height || 'auto';
+}
+function leaveFallback() {
+  fbOn = false;
+  if (svgEl) svgEl.style.display = 'none';
+  canvas!.style.display = 'block';
+  ground = null;
+}
+function drawFallback(s: G.GameState, nowMs: number) {
+  buildFallback();
+  const open = new Set(G.unlockedClients(s));
+  for (const id in fbBld) fbBld[id].setAttribute('opacity', id === 'shop' || open.has(id) ? '1' : '0.45');
+  const vans = M.fleetAt(s, nowMs / 1000);
+  fbVans.forEach((r, i) => {
+    const v = vans[i];
+    if (!v) { r.setAttribute('display', 'none'); return; }
+    const c = I.isoPt(v.pose.rect.x + v.pose.rect.w / 2, v.pose.rect.y + v.pose.rect.h / 2);
+    r.setAttribute('display', 'inline'); r.setAttribute('x', String(Math.round(c.x - 4))); r.setAttribute('y', String(Math.round(c.y - 4)));
+    r.setAttribute('fill', VAN_COLORS[Math.max(0, G.JOBS.findIndex((j) => j.id === v.job)) % VAN_COLORS.length]);
+  });
 }
 
 function sub(name: string): HTMLCanvasElement {
@@ -92,7 +215,7 @@ function diamond(g: CanvasRenderingContext2D, x: number, y: number, col: string)
 function buildGround() {
   ground = ground || document.createElement('canvas');
   ground.width = W; ground.height = H;
-  const g = ground.getContext('2d')!;
+  const g = ground.getContext('2d', { willReadFrequently: true })!;
   g.imageSmoothingEnabled = false;
   g.fillStyle = '#3f5a36'; g.fillRect(0, 0, W, H);
   for (let y = 0; y < M.MAP.h; y += T) for (let x = 0; x < M.MAP.w; x += T) {
@@ -129,8 +252,23 @@ function buildGround() {
   }
 }
 
+/** Never throws: a draw error must not stop the frame loop or leave a blank box. */
 export function drawMap(s: G.GameState, nowMs: number) {
+  try { drawMapInner(s, nowMs); errRun = 0; } catch { if (++errRun >= 3) enterFallback(); }
+}
+function drawMapInner(s: G.GameState, nowMs: number) {
+  if (document.hidden) return;
+  const t0 = performance.now();
+  if (fbOn) {
+    drawFallback(s, nowMs);
+    if (t0 - fbTried > MAPCFG.retrySeconds * 1000 && t0 - fbSince > 1000) { fbTried = t0; resizeMap(); if (!fbOn) mapResume(); } // retry the canvas
+    return;
+  }
   const g = ctx; if (!g || !canvas || !ready || !atlas) return;
+  if ((g as any).isContextLost?.()) { lost = true; if (t0 - lastResume > 2000) mapResume(); return; }
+  if ((lost || pending || (window.devicePixelRatio || 1) !== dpr) && t0 - lastResume > 1000) mapResume();
+  // belt and braces: about once a second, check the cached ground still has pixels (the ground is opaque)
+  if (ground && ++checkN % 30 === 0) { try { if (ground.getContext('2d')!.getImageData(W >> 1, H >> 1, 1, 1).data[3] === 0) mapResume(); } catch {} }
   if (!ground) buildGround();
   allInteger = true;
   g.setTransform(1, 0, 0, 1, 0, 0);
@@ -153,7 +291,7 @@ export function drawMap(s: G.GameState, nowMs: number) {
     }
     const v = it.v, p = v.pose;
     const key = v.job + ':' + v.slot.building;
-    if (lastCycle[key] != null && p.cycle > lastCycle[key]) pops.push({ x: shopP.x, y: shopP.y - 14, t0: t, text: '+$' + fmt((G.jobDef(v.job)?.baseValue ?? 0) * val) });
+    if (lastCycle[key] != null && p.cycle > lastCycle[key]) pops.push({ x: shopP.x, y: shopP.y - 14, t0: t, text: '+$' + fmt(G.tapValue(s, v.job)) });
     lastCycle[key] = p.cycle;
     const vs = I.vanSprite(p.facing);
     const r = ISO_RECTS[vs.name];
