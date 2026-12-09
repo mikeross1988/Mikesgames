@@ -137,7 +137,24 @@ body.mike-shake { animation: mike-shake 0.4s ease-in-out; }
 .mike-portrait img { width: 44px; height: 44px; image-rendering: pixelated; image-rendering: crisp-edges; display: block; }
 .mike-portrait { overflow: hidden; padding: 0; }
 #floats { position: fixed; inset: 0; pointer-events: none; z-index: 20; }
-#toast { pointer-events: none; }
+#toast { pointer-events: auto; cursor: pointer; font-size: 0.9rem; max-width: min(92vw, 380px); }
+/* ---- v0.5: trade cards ---- */
+.ranks { font-size: 0.74rem; color: #ffd9a8; margin-top: 2px; overflow-wrap: anywhere; }
+.chips { display: flex; flex-wrap: wrap; gap: 4px; }
+.chip { font-size: 0.72rem; border-radius: 8px; padding: 2px 6px; background: #2b2e39; color: #7c8194; border: 1px solid #343846; }
+.chip.on { background: #23402f; color: #bfe8cc; border-color: #2f7d4f; }
+.chip.idle { background: #2b3340; color: #c9ccd6; }
+.chip.rank { background: #3a2f22; color: #ffd9a8; border-color: #b8741a; }
+.chip .chip-why { font-weight: 400; }
+.elec-note { white-space: normal; }
+.train-row button { min-height: 44px !important; background: #5b4a8a !important; }
+.train-row button:disabled { background: #2b2e39 !important; }
+#title button#title-howto { background: #2f7d4f; }
+#title.first button#title-go { background: #3b4152; min-height: 48px; font-size: 1rem; }
+@media (max-height: 520px) { #title { gap: 6px; padding: 10px; } #title img { width: 64px; height: 64px; } #title h2 { font-size: 1.2rem; } #title button { min-height: 44px; } #title.first button#title-go { min-height: 44px; } #title .tag { display: none; } }
+#title { overflow-y: auto; }
+#title .ask { color: #ffd24a; font-size: 0.9rem; max-width: 300px; display: none; }
+#title.first .ask { display: block; }
 .overlay { position: fixed; inset: 0; z-index: 40; display: none; }
 #title { background: radial-gradient(circle at 50% 35%, #2b2f3b, #101218 70%); flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 24px; text-align: center; }
 #title.show { display: flex; }
@@ -201,10 +218,10 @@ body.tutoring { padding-bottom: 55vh; } /* room to scroll bottom-of-page targets
   <div class="sec-head"><h2>Shop</h2><button type="button" class="info-btn" data-info="shop" aria-label="About the shop">ⓘ</button></div>
   <div id="upgrades" class="cards"></div>
   <div id="buy-log-wrap"><button type="button" id="buy-log-toggle">Recent buys</button><div id="buy-log"><ul id="buy-log-list"></ul></div></div>
-  <footer><div id="version">Fire Protection Idle v0.4.0 · saves on this phone</div><button id="reset" type="button">Reset save</button></footer>
+  <footer><div id="version">Fire Protection Idle · saves on this phone</div><button id="reset" type="button">Reset save</button></footer>
 </main>
 <div id="floats"></div>
-<div id="title" class="overlay"><h2>Fire Protection Idle</h2><img id="title-img" alt="Mike, holding a coffee"><div class="tag" id="title-tag"></div><button id="title-go" type="button">Tap to start</button><div class="ver">v0.4.0</div></div>
+<div id="title" class="overlay"><h2>Fire Protection Idle</h2><img id="title-img" alt="Mike, holding a coffee"><div class="tag" id="title-tag"></div><div class="ask" id="title-ask"></div><button id="title-howto" type="button">▶ Watch how to play</button><button id="title-go" type="button">Just start</button><div class="ver">v</div></div>
 <div id="tut" class="overlay"><div class="tbox"><img id="tut-img" alt=""><div class="ttext"><div id="tut-title" class="ttitle"></div><div id="tut-line" class="tline"></div><div class="tbtns"><button id="tut-skip" type="button">Skip</button><button id="tut-next" type="button">Next</button></div></div></div></div>
 <div id="bubble"><img id="bubble-img" alt=""><span id="bubble-text"></span></div>
 <div id="sheet" class="overlay"><div class="box"><h3 id="sheet-title"></h3><div id="sheet-body"></div><div id="sheet-btns" class="sheet-btns"></div></div></div>
@@ -213,14 +230,14 @@ body.tutoring { padding-bottom: 55vh; } /* room to scroll bottom-of-page targets
 (() => {
   // src/data/balance.json
   var balance_default = {
-    saveVersion: 4,
+    saveVersion: 5,
     saveKey: "fireChiefIdle.save",
     startCash: 15,
     offlineCapHours: 8,
     offlineEfficiency: 1,
     offlinePopupMinSeconds: 60,
     maxCash: 1e18,
-    maxTechsPerJob: 500,
+    maxTechsPerJob: 2e3,
     hireGrowth: 1.6,
     emergencyChance: 0.05,
     emergencyMultiplier: 5,
@@ -240,7 +257,8 @@ body.tutoring { padding-bottom: 55vh; } /* room to scroll bottom-of-page targets
       spendFraction: 0.5,
       offlineHireCapPerLevel: 3,
       waitSeconds: 90,
-      saveUpSeconds: 180
+      saveUpSeconds: 180,
+      bigBuyFloor: 0.25
     },
     accountant: {
       levels: [
@@ -278,151 +296,80 @@ body.tutoring { padding-bottom: 55vh; } /* room to scroll bottom-of-page targets
     speeds: [
       1,
       2,
-      4
-    ]
+      5,
+      10
+    ],
+    eventSpeedCap: 2,
+    ranks: {
+      mult: [
+        1,
+        2,
+        4
+      ],
+      trainCost: [
+        0,
+        8,
+        40
+      ],
+      trainGrowth: 2.2,
+      repMult: [
+        1,
+        1,
+        1
+      ]
+    },
+    readTime: {
+      baseMs: 2500,
+      perCharMs: 60,
+      maxQueue: 6
+    }
   };
 
   // src/data/jobs.json
   var jobs_default = [
     {
-      id: "extinguisher",
-      name: "Inspect/Swap Extinguisher",
+      id: "ext",
+      name: "Extinguisher Techs",
       icon: "icon_extinguisher",
       emoji: "\u{1F9EF}",
       trade: "ext",
-      tag: "NFPA 10 monthly/annual \xB7 tag & swap",
-      baseValue: 3,
-      baseSeconds: 3,
+      tag: "NFPA 10 \xB7 tag & service",
       hireBase: 12,
-      rep: 1,
-      client: "corner",
-      short: "Extinguishers"
+      short: "Extinguisher",
+      tapLabel: "Inspect"
     },
     {
-      id: "emlight_m",
-      name: "Emergency Light Check",
-      icon: "icon_emlight",
-      emoji: "\u{1F4A1}",
-      trade: "elec",
-      tag: "Monthly lights & exit signs (Fire Code 6.7)",
-      baseValue: 6,
-      baseSeconds: 4,
-      hireBase: 40,
-      rep: 1.5,
-      client: "corner",
-      short: "Em. Lights"
-    },
-    {
-      id: "alarm",
-      name: "Fire Alarm Monthly Test",
-      icon: "icon_pull",
+      id: "fa",
+      name: "Fire Alarm Techs",
+      icon: "icon_panel",
       emoji: "\u{1F514}",
       trade: "fa",
-      tag: "Pull stations, bells & panel check (CFAA tech)",
-      baseValue: 30,
-      baseSeconds: 6,
-      hireBase: 150,
-      rep: 3,
-      client: "plaza",
-      short: "Alarm Tests"
+      tag: "CFAA \xB7 S536",
+      hireBase: 40,
+      short: "Fire Alarm",
+      tapLabel: "Test"
     },
     {
-      id: "repairs",
-      name: "Deficiency Repairs",
-      icon: "icon_repairs",
-      emoji: "\u{1F527}",
-      trade: "any",
-      tag: "Fix what the inspection found \xB7 any trade",
-      baseValue: 90,
-      baseSeconds: 7,
-      hireBase: 600,
-      rep: 4,
-      client: "plaza",
-      short: "Repairs"
-    },
-    {
-      id: "annual",
-      name: "Annual Fire Alarm Inspection",
-      icon: "icon_panel",
-      emoji: "\u{1F4CB}",
-      trade: "fa",
-      tag: "CAN/ULC-S536 annual inspection",
-      baseValue: 162,
-      baseSeconds: 9,
-      hireBase: 1500,
-      rep: 8,
-      client: "school",
-      short: "Annual Alarm"
-    },
-    {
-      id: "emlight_a",
-      name: "Emergency Lighting Annual Test",
-      icon: "icon_exit",
-      emoji: "\u{1F6AA}",
-      trade: "elec",
-      tag: "Full-duration battery test \xB7 309A electrician",
-      baseValue: 400,
-      baseSeconds: 10,
-      hireBase: 6e3,
-      rep: 12,
-      client: "school",
-      short: "Em. Light Annual"
-    },
-    {
-      id: "sprinkler",
-      name: "Sprinkler Inspection",
+      id: "spr",
+      name: "Sprinkler Techs",
       icon: "icon_sprinkler",
       emoji: "\u{1F4A7}",
       trade: "spr",
-      tag: "NFPA 25 monthly gauges & valves",
-      baseValue: 720,
-      baseSeconds: 12,
-      hireBase: 15e3,
-      rep: 20,
-      client: "office",
-      short: "Sprinklers"
+      tag: "427A \xB7 NFPA 25",
+      hireBase: 5e3,
+      short: "Sprinkler",
+      tapLabel: "Inspect"
     },
     {
-      id: "nfpa25q",
-      name: "NFPA 25 Quarterly Inspection",
-      icon: "icon_gauge",
-      emoji: "\u{1F5D3}\uFE0F",
-      trade: "spr",
-      tag: "NFPA 25 quarterly: alarms, drains, FDC",
-      baseValue: 2700,
-      baseSeconds: 15,
-      hireBase: 15e4,
-      rep: 50,
-      client: "factory",
-      short: "NFPA 25 Quarterly"
-    },
-    {
-      id: "nfpa25a",
-      name: "NFPA 25 Annual Inspection",
-      icon: "icon_valve",
-      emoji: "\u{1F4D1}",
-      trade: "spr",
-      tag: "NFPA 25 annual: trip test & flow",
-      baseValue: 1e4,
-      baseSeconds: 20,
-      hireBase: 15e5,
-      rep: 120,
-      client: "hospital",
-      short: "NFPA 25 Annual"
-    },
-    {
-      id: "pump",
-      name: "Fire Pump Run",
-      icon: "icon_pump",
-      emoji: "\u2699\uFE0F",
-      trade: "spr",
-      tag: "NFPA 25 weekly/annual pump test",
-      baseValue: 33600,
-      baseSeconds: 24,
-      hireBase: 15e6,
-      rep: 300,
-      client: "industrial",
-      short: "Fire Pumps"
+      id: "elec",
+      name: "Electricians",
+      icon: "icon_emlight",
+      emoji: "\u26A1",
+      trade: "elec",
+      tag: "309A \xB7 GC installs only",
+      hireBase: 800,
+      short: "Electrician",
+      tapLabel: ""
     }
   ];
 
@@ -626,8 +573,8 @@ body.tutoring { padding-bottom: 55vh; } /* room to scroll bottom-of-page targets
       effect: null,
       bonusText: "Your first client",
       services: [
-        "extinguisher",
-        "emlight_m"
+        "ext_monthly",
+        "fa_emlight"
       ]
     },
     {
@@ -641,10 +588,11 @@ body.tutoring { padding-bottom: 55vh; } /* room to scroll bottom-of-page targets
       },
       bonusText: "All jobs pay +5%",
       services: [
-        "extinguisher",
-        "emlight_m",
-        "alarm",
-        "repairs"
+        "ext_monthly",
+        "ext_annual",
+        "fa_emlight",
+        "fa_quarterly",
+        "fa_trouble"
       ]
     },
     {
@@ -658,12 +606,13 @@ body.tutoring { padding-bottom: 55vh; } /* room to scroll bottom-of-page targets
       },
       bonusText: "All jobs +5% faster",
       services: [
-        "extinguisher",
-        "emlight_m",
-        "alarm",
-        "repairs",
-        "annual",
-        "emlight_a"
+        "ext_monthly",
+        "ext_annual",
+        "fa_emlight",
+        "fa_quarterly",
+        "fa_trouble",
+        "fa_annual",
+        "fa_emlight_a"
       ]
     },
     {
@@ -677,13 +626,16 @@ body.tutoring { padding-bottom: 55vh; } /* room to scroll bottom-of-page targets
       },
       bonusText: "All jobs pay +5%",
       services: [
-        "extinguisher",
-        "emlight_m",
-        "emlight_a",
-        "alarm",
-        "annual",
-        "repairs",
-        "sprinkler"
+        "ext_monthly",
+        "ext_annual",
+        "ext_recharge",
+        "fa_emlight",
+        "fa_quarterly",
+        "fa_trouble",
+        "fa_annual",
+        "fa_emlight_a",
+        "fa_repairs",
+        "spr_insp"
       ]
     },
     {
@@ -697,13 +649,16 @@ body.tutoring { padding-bottom: 55vh; } /* room to scroll bottom-of-page targets
       },
       bonusText: "All jobs pay +10%",
       services: [
-        "extinguisher",
-        "emlight_m",
-        "alarm",
-        "annual",
-        "repairs",
-        "sprinkler",
-        "nfpa25q"
+        "ext_monthly",
+        "ext_annual",
+        "ext_recharge",
+        "fa_emlight",
+        "fa_trouble",
+        "fa_annual",
+        "fa_repairs",
+        "spr_insp",
+        "spr_q",
+        "spr_flow"
       ]
     },
     {
@@ -717,15 +672,18 @@ body.tutoring { padding-bottom: 55vh; } /* room to scroll bottom-of-page targets
       },
       bonusText: "Rush call bonus x2",
       services: [
-        "extinguisher",
-        "emlight_m",
-        "emlight_a",
-        "alarm",
-        "annual",
-        "repairs",
-        "sprinkler",
-        "nfpa25q",
-        "nfpa25a"
+        "ext_monthly",
+        "ext_annual",
+        "ext_recharge",
+        "fa_emlight",
+        "fa_quarterly",
+        "fa_trouble",
+        "fa_annual",
+        "fa_emlight_a",
+        "fa_repairs",
+        "spr_insp",
+        "spr_q",
+        "spr_a"
       ]
     },
     {
@@ -739,13 +697,18 @@ body.tutoring { padding-bottom: 55vh; } /* room to scroll bottom-of-page targets
       },
       bonusText: "All jobs +10% faster",
       services: [
-        "extinguisher",
-        "alarm",
-        "repairs",
-        "sprinkler",
-        "nfpa25q",
-        "nfpa25a",
-        "pump"
+        "ext_monthly",
+        "ext_annual",
+        "ext_recharge",
+        "fa_emlight",
+        "fa_trouble",
+        "fa_annual",
+        "fa_repairs",
+        "spr_insp",
+        "spr_q",
+        "spr_flow",
+        "spr_a",
+        "spr_pump"
       ]
     }
   ];
@@ -754,7 +717,7 @@ body.tutoring { padding-bottom: 55vh; } /* room to scroll bottom-of-page targets
   var mike_default = {
     name: "Mike",
     portrait: "\u{1F477}\u2615",
-    firstDelay: 40,
+    firstDelay: 75,
     durationSeconds: 45,
     stormBackSeconds: 8,
     payout: 8,
@@ -802,16 +765,16 @@ body.tutoring { padding-bottom: 55vh; } /* room to scroll bottom-of-page targets
       "Office, I am this close. This #@%! close. It's a trouble. It can wait till Monday. I cannot."
     ],
     weekday: {
-      minGap: 240,
-      maxGap: 480,
-      callChance: 0.5,
-      rantChance: 0.1
+      minGap: 100,
+      maxGap: 200,
+      callChance: 0.85,
+      rantChance: 0.3
     },
     friday: {
-      minGap: 120,
-      maxGap: 240,
-      callChance: 0.8,
-      rantChance: 0.35
+      minGap: 70,
+      maxGap: 140,
+      callChance: 0.95,
+      rantChance: 0.6
     },
     weekdayQuips: [
       "Tuesday. Panel trouble. Super panicking. Classic.",
@@ -826,7 +789,7 @@ body.tutoring { padding-bottom: 55vh; } /* room to scroll bottom-of-page targets
       fixChance: 0.5,
       repJobs: 3,
       fixed: [
-        "Talked Gord to the silence button. Crisis over.",
+        "Talked the super to the silence button. Crisis over.",
         "Super found the trouble was a smoke head under a bag. Sorted.",
         "'Is the light green now?' It is. Mike stays put.",
         "Walked the super through a reset. Panel's normal. Mike's still in the van eating."
@@ -853,6 +816,55 @@ body.tutoring { padding-bottom: 55vh; } /* room to scroll bottom-of-page targets
         "Found it last time behind a vending machine. Starting there."
       ],
       done: "Mike found the ground fault. In a junction box nobody's opened since 1994."
+    },
+    firstCallRantAt: 0.2,
+    nuisanceChance: 0.35,
+    nuisance: [
+      {
+        title: "Extinguisher missing its pin",
+        rant: "A PIN. You sent me across town for a #@%! PIN. It's a pin and a tamper seal. I have them in my POCKET."
+      },
+      {
+        title: "Extinguisher tag is a month old",
+        rant: "The tag is DATED. It's not EXPIRED, it's DATED. Do they know what a #@%! calendar is?!"
+      },
+      {
+        title: "Exit sign bulb out in the stairwell",
+        rant: "One bulb. ONE. I drove forty minutes in rush hour for a #@%! LED. Linda, never again."
+      },
+      {
+        title: "Smoke detector chirping since 2am",
+        rant: "It's a low battery. It CHIRPS. It's been chirping for a week and NOW it's an emergency?! #@%!"
+      },
+      {
+        title: "Extinguisher on the floor, not mounted",
+        rant: "It's ON THE FLOOR. Pick it up and put it on the hook. I'm not a #@%! butler for extinguishers."
+      },
+      {
+        title: "Super wants the bell 'a bit quieter'",
+        rant: "It's a FIRE ALARM. It's SUPPOSED to be loud. 'Can you turn it down.' #@%! NO."
+      },
+      {
+        title: "Snowbank buried the FDC again",
+        rant: "Grab a SHOVEL. It's a fire department connection, not a #@%! snow fort. Why am I here?!"
+      },
+      {
+        title: "Halloween fog machine set off the detectors",
+        rant: "A FOG MACHINE. Next to a SMOKE DETECTOR. And they're SURPRISED. #@%! Happy Halloween."
+      }
+    ],
+    grumble: {
+      minGap: 180,
+      maxGap: 300,
+      cooldown: 45,
+      lines: [
+        "\u{1F4FB} Mike: Who parked a scissor lift in front of the riser room? #@%!",
+        "\u{1F4FB} Mike: Panel room's a storage closet again. Mop, ladder, Christmas tree. #@%!",
+        "\u{1F4FB} Mike: The super gave me the wrong key. Again. Third time. #@%!",
+        "\u{1F4FB} Mike: Coffee's cold, van's out of zip ties, and Kyle took my meter. #@%!",
+        "\u{1F4FB} Mike: 'Can you just quickly look at this other thing?' NO. #@%!",
+        "\u{1F4FB} Mike: Someone painted over the smoke detectors. With a ROLLER. #@%!"
+      ]
     }
   };
 
@@ -912,30 +924,22 @@ body.tutoring { padding-bottom: 55vh; } /* room to scroll bottom-of-page targets
         "Nobody has seen the apprentice since the Christmas party."
       ]
     },
-    rushTitles: {
-      extinguisher: [
-        "Extinguisher missing a pin",
-        "Expired extinguisher at the back door"
+    emergencies: {
+      ext: [
+        "Kitchen fire put out: every extinguisher discharged, restaurant can't reopen without replacements",
+        "Fire watch needs extinguishers on site within the hour"
       ],
-      alarm: [
-        "Fire alarm trouble on the panel",
-        "Smoke detector chirping since 2am"
+      fa: [
+        "Panel in ALARM at the school, building evacuated, fire department wants a tech now",
+        "Panel on supervisory: sprinkler valve tamper, building can't stay occupied",
+        "Panel dead after a power bump, no backup batteries, fire watch until it's fixed"
       ],
-      annual: [
-        "Inspector arrives tomorrow, panel not tested",
-        "Alarm annual overdue, tenant is nervous"
-      ],
-      sprinkler: [
-        "Dry sprinkler system tripped",
-        "Sprinkler head leaking in the stockroom"
-      ],
-      pump: [
-        "Fire pump won't start on test",
-        "Jockey pump cycling all night"
-      ],
-      default: [
-        "Burst pipe in the riser room",
-        "Emergency lights out in the stairwell"
+      spr: [
+        "Burst pipe in the riser room, water everywhere",
+        "Frozen pipe burst over the stockroom",
+        "Forklift knocked a head off, warehouse is flooding",
+        "Fire pump won't start, building has no fire protection",
+        "Dry system tripped in the parkade, valve needs resetting"
       ]
     }
   };
@@ -944,59 +948,272 @@ body.tutoring { padding-bottom: 55vh; } /* room to scroll bottom-of-page targets
   var calendar_default = {
     dayMinutes: 8,
     startDow: 1,
-    days: ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"],
-    stacked: { gapMult: 0.7, callChanceAdd: 0.1, rantChanceAdd: 0.15 },
+    days: [
+      "Sun",
+      "Mon",
+      "Tue",
+      "Wed",
+      "Thu",
+      "Fri",
+      "Sat"
+    ],
+    stacked: {
+      gapMult: 0.7,
+      callChanceAdd: 0.1,
+      rantChanceAdd: 0.15
+    },
     seasonTitleChance: 0.35,
     seasons: {
-      winter: { months: [12, 1, 2], label: "\u2744\uFE0F Winter", rushGapMult: 0.85, titles: ["Dry valve tripped: frozen pipe in the loading dock", "Heat tape failed in the sprinkler room", "Snowbank buried the FDC again", "Frozen drum drip. Water everywhere.", "Plow hit the hydrant. Of course."] },
-      spring: { months: [3, 4, 5], label: "\u{1F331} Spring", rushGapMult: 1, titles: ["Spring melt: water in the sprinkler room", "Spring cleaning dust set off the smokes", "Roofers cut the alarm wire. Again."] },
-      summer: { months: [6, 7, 8], label: "\u2600\uFE0F Summer", rushGapMult: 1.15, titles: ["Heat wave: panel room is 40 degrees", "Construction dust in every smoke detector", "Kids pulled the station at the splash pad building"] },
-      fall: { months: [9, 10, 11], label: "\u{1F342} Fall", rushGapMult: 0.95, titles: ["Back-to-school drill. Panel's not happy.", "Leaves clogged the dry system drain", "Halloween fog machine set off the detectors"] }
+      winter: {
+        months: [
+          12,
+          1,
+          2
+        ],
+        label: "\u2744\uFE0F Winter",
+        rushGapMult: 0.85,
+        titles: [
+          {
+            crew: "spr",
+            title: "Dry valve tripped: frozen pipe in the loading dock"
+          },
+          {
+            crew: "spr",
+            title: "Heat tape failed, sprinkler room pipes freezing"
+          },
+          {
+            crew: "spr",
+            title: "Frozen drum drip burst. Water everywhere."
+          },
+          {
+            crew: "spr",
+            title: "Plow hit the hydrant. It's gushing."
+          }
+        ]
+      },
+      spring: {
+        months: [
+          3,
+          4,
+          5
+        ],
+        label: "\u{1F331} Spring",
+        rushGapMult: 1,
+        titles: [
+          {
+            crew: "spr",
+            title: "Spring melt flooding the sprinkler room"
+          },
+          {
+            crew: "fa",
+            title: "Roofers cut the alarm wire: whole building in trouble, fire watch posted"
+          }
+        ]
+      },
+      summer: {
+        months: [
+          6,
+          7,
+          8
+        ],
+        label: "\u2600\uFE0F Summer",
+        rushGapMult: 1.15,
+        titles: [
+          {
+            crew: "fa",
+            title: "Heat wave knocked the panel offline, building on fire watch"
+          },
+          {
+            crew: "fa",
+            title: "Construction dust put the detectors in alarm, building evacuated"
+          }
+        ]
+      },
+      fall: {
+        months: [
+          9,
+          10,
+          11
+        ],
+        label: "\u{1F342} Fall",
+        rushGapMult: 0.95,
+        titles: [
+          {
+            crew: "spr",
+            title: "Leaves clogged the dry system drain, valve tripped"
+          },
+          {
+            crew: "fa",
+            title: "Panel in alarm on the first day of school and nobody can silence it"
+          }
+        ]
+      }
     }
   };
 
   // src/data/cast.json
   var cast_default = {
     cast: [
-      { id: "deb", name: "Deb", role: "Dispatcher", emoji: "\u{1F4DE}" },
-      { id: "ray", name: "Ray", role: "Service Manager", emoji: "\u{1F9D1}\u200D\u{1F4BC}" },
-      { id: "linda", name: "Linda", role: "Accountant", emoji: "\u{1F9EE}" },
-      { id: "gord", name: "Gord", role: "Building Super", emoji: "\u{1F511}" },
-      { id: "kyle", name: "Kyle", role: "Apprentice", emoji: "\u{1F9D1}\u200D\u{1F527}" },
-      { id: "dale", name: "Dale", role: "GC", emoji: "\u{1F477}" },
-      { id: "novak", name: "Inspector Novak", role: "Fire Inspector", emoji: "\u{1F4DD}" }
+      {
+        id: "deb",
+        name: "Deb",
+        role: "Dispatcher",
+        emoji: "\u{1F4DE}"
+      },
+      {
+        id: "ray",
+        name: "Ray",
+        role: "Service Manager",
+        emoji: "\u{1F9D1}\u200D\u{1F4BC}"
+      },
+      {
+        id: "linda",
+        name: "Linda",
+        role: "Accountant",
+        emoji: "\u{1F9EE}"
+      },
+      {
+        id: "gord",
+        name: "Gord",
+        role: "Building Super",
+        emoji: "\u{1F511}"
+      },
+      {
+        id: "kyle",
+        name: "Kyle",
+        role: "Apprentice",
+        emoji: "\u{1F9D1}\u200D\u{1F527}"
+      },
+      {
+        id: "dale",
+        name: "Dale",
+        role: "GC",
+        emoji: "\u{1F477}"
+      },
+      {
+        id: "novak",
+        name: "Inspector Novak",
+        role: "Fire Inspector",
+        emoji: "\u{1F4DD}"
+      }
     ],
     chatter: [
-      { who: "deb", line: "Unit 4, your 2 o'clock moved to 1:30. And now it's 2:15. Good luck." },
-      { who: "deb", line: "Super at the plaza says the alarm's 'doing the thing again.'" },
-      { who: "deb", line: "Who took the good clipboard? I'm not mad. I'm a little mad." },
-      { who: "deb", line: "Reminder: tags go ON the extinguisher, not in the van door." },
-      { who: "deb", line: "Kyle, call in. Kyle. Kyle? ...Somebody check the Tim's." },
-      { who: "deb", line: "Customer wants a tech who 'doesn't track snow in.' So, nobody." },
-      { who: "ray", line: "If the panel's in trouble, so are we. Pick up the pace." },
-      { who: "ray", line: "Paperwork is part of the job. The biggest part, apparently." },
-      { who: "ray", line: "No more 'quick looks.' Everything's a quick look until it's four hours." },
-      { who: "ray", line: "Whoever parked in the fire route at the hospital: really?" },
-      { who: "linda", line: "Receipts. Not photos of receipts on the dashboard. Receipts." },
-      { who: "linda", line: "Fuel card's at its limit. Again. Who's driving to Barrie?" },
-      { who: "linda", line: "I can see the payroll from here and it can see me." },
-      { who: "linda", line: "Somebody expensed 'coffee for the panel.' The panel doesn't drink coffee." },
-      { who: "gord", line: "Is the beeping bad? It's been beeping since August." },
-      { who: "gord", line: "I put a bucket over the smoke detector. For the paint fumes. Is that ok?" },
-      { who: "gord", line: "Who has the key to the sprinkler room? Not me. Maybe me." },
-      { who: "gord", line: "The pull station got pulled. By a kid. On purpose. During the drill." },
-      { who: "kyle", line: "Is a 'trouble' the yellow light or the orange light?" },
-      { who: "kyle", line: "On my way! (Sent from the drive-thru.)" },
-      { who: "kyle", line: "I tested all the bells. Twice. My ears are still testing them." },
-      { who: "kyle", line: "Question: why is the dry system wet?" },
-      { who: "dale", line: "Ceiling's closing Thursday. Can your guys do the devices Wednesday night?" },
-      { who: "dale", line: "The drawings are 'mostly' accurate. Mostly." },
-      { who: "dale", line: "Electrician moved your panel. Don't ask me where." },
-      { who: "novak", line: "Your logbook says monthly. Your logbook was last opened in spring." },
-      { who: "novak", line: "Lovely tags. Now show me the annual report." },
-      { who: "novak", line: "Exit sign over there points at a wall. Fix that, please." },
-      { who: "deb", line: "The truck with the ladder is somewhere. Truck, if you can hear me, come home." },
-      { who: "ray", line: "Good week, people. Don't ruin it. It's only Tuesday." }
+      {
+        who: "deb",
+        line: "Unit 4, your 2 o'clock moved to 1:30. And now it's 2:15. Good luck."
+      },
+      {
+        who: "deb",
+        line: "Super at the plaza says the alarm's 'doing the thing again.'"
+      },
+      {
+        who: "deb",
+        line: "Who took the good clipboard? I'm not mad. I'm a little mad."
+      },
+      {
+        who: "deb",
+        line: "Reminder: tags go ON the extinguisher, not in the van door."
+      },
+      {
+        who: "deb",
+        line: "Kyle, call in. Kyle. Kyle? ...Somebody check the Tim's."
+      },
+      {
+        who: "deb",
+        line: "Customer wants a tech who 'doesn't track snow in.' So, nobody."
+      },
+      {
+        who: "ray",
+        line: "If the panel's in trouble, so are we. Pick up the pace."
+      },
+      {
+        who: "ray",
+        line: "Paperwork is part of the job. The biggest part, apparently."
+      },
+      {
+        who: "ray",
+        line: "No more 'quick looks.' Everything's a quick look until it's four hours."
+      },
+      {
+        who: "ray",
+        line: "Whoever parked in the fire route at the hospital: really?"
+      },
+      {
+        who: "linda",
+        line: "Receipts. Not photos of receipts on the dashboard. Receipts."
+      },
+      {
+        who: "linda",
+        line: "Fuel card's at its limit. Again. Who's driving to Barrie?"
+      },
+      {
+        who: "linda",
+        line: "I can see the payroll from here and it can see me."
+      },
+      {
+        who: "linda",
+        line: "Somebody expensed 'coffee for the panel.' The panel doesn't drink coffee."
+      },
+      {
+        who: "gord",
+        line: "Is the beeping bad? It's been beeping since August."
+      },
+      {
+        who: "gord",
+        line: "I put a bucket over the smoke detector. For the paint fumes. Is that ok?"
+      },
+      {
+        who: "gord",
+        line: "Who has the key to the sprinkler room? Not me. Maybe me."
+      },
+      {
+        who: "kyle",
+        line: "Is a 'trouble' the yellow light or the orange light?"
+      },
+      {
+        who: "kyle",
+        line: "On my way! (Sent from the drive-thru.)"
+      },
+      {
+        who: "kyle",
+        line: "I tested all the bells. Twice. My ears are still testing them."
+      },
+      {
+        who: "kyle",
+        line: "Question: why is the dry system wet?"
+      },
+      {
+        who: "dale",
+        line: "Ceiling's closing Thursday. Can your guys do the devices Wednesday night?"
+      },
+      {
+        who: "dale",
+        line: "The drawings are 'mostly' accurate. Mostly."
+      },
+      {
+        who: "dale",
+        line: "Our electrician relocated the panel. Needs your S537 verification before sign-off."
+      },
+      {
+        who: "novak",
+        line: "Your logbook says monthly. Your logbook was last opened in spring."
+      },
+      {
+        who: "novak",
+        line: "Lovely tags. Now show me the annual report."
+      },
+      {
+        who: "novak",
+        line: "Exit sign over there points at a wall. Fix that, please."
+      },
+      {
+        who: "deb",
+        line: "The truck with the ladder is somewhere. Truck, if you can hear me, come home."
+      },
+      {
+        who: "ray",
+        line: "Good week, people. Don't ruin it. It's only Tuesday."
+      }
     ],
     kyle: {
       firstDelay: 180,
@@ -1024,12 +1241,30 @@ body.tutoring { padding-bottom: 55vh; } /* room to scroll bottom-of-page targets
         "Kyle's back. He fixed the wrong thing, but fixed it well."
       ],
       talkedOut: [
-        { who: "deb", line: "You can't fire him. He's the only one who can reset the old Simplex." },
-        { who: "ray", line: "Fire him and you're doing his ride-alongs. Still want to?" },
-        { who: "linda", line: "We just paid for his CFAA course. Fire him after the paperwork clears." },
-        { who: "gord", line: "Don't fire Kyle! He fixed my parking spot sign. Not fire code, but still." },
-        { who: "kyle", line: "Wait wait wait. I found the leak! ...It was me. But I found it." },
-        { who: "deb", line: "He's the only one who answers the phone on Fridays. Sort of." }
+        {
+          who: "deb",
+          line: "You can't fire him. He's the only one who can reset the old Simplex."
+        },
+        {
+          who: "ray",
+          line: "Fire him and you're doing his ride-alongs. Still want to?"
+        },
+        {
+          who: "linda",
+          line: "We just paid for his CFAA course. Fire him after the paperwork clears."
+        },
+        {
+          who: "gord",
+          line: "Don't fire Kyle! He fixed my parking spot sign. Not fire code, but still."
+        },
+        {
+          who: "kyle",
+          line: "Wait wait wait. I found the leak! ...It was me. But I found it."
+        },
+        {
+          who: "deb",
+          line: "He's the only one who answers the phone on Fridays. Sort of."
+        }
       ]
     }
   };
@@ -1046,8 +1281,18 @@ body.tutoring { padding-bottom: 55vh; } /* room to scroll bottom-of-page targets
       fineCashShare: 0.05,
       passStar: 0.5,
       failStar: 1,
-      pass: ["Logbook's up to date. Tags are current. Novak almost smiled.", "Inspector Novak: 'Clean. Annual report on file. Carry on.'", "Passed. Novak only found one exit sign to complain about.", "Novak signed off. Gord is weirdly proud."],
-      fail: ["Novak found an extinguisher behind a pallet. Fine issued.", "No annual report on file. Novak wrote a ticket.", "Exit sign out, emergency light dead. Order to comply.", "Logbook last signed in spring. Novak is not amused."]
+      pass: [
+        "Logbook's up to date. Tags are current. Novak almost smiled.",
+        "Inspector Novak: 'Clean. Annual report on file. Carry on.'",
+        "Passed. Novak only found one exit sign to complain about.",
+        "Novak signed off. Gord is weirdly proud."
+      ],
+      fail: [
+        "Novak found an extinguisher behind a pallet. Fine issued.",
+        "No annual report on file. Novak wrote a ticket.",
+        "Exit sign out, emergency light dead. Order to comply.",
+        "Logbook last signed in spring. Novak is not amused."
+      ]
     },
     reviews: {
       firstDelay: 150,
@@ -1058,33 +1303,308 @@ body.tutoring { padding-bottom: 55vh; } /* room to scroll bottom-of-page targets
       maxMult: 1.05,
       weightNew: 0.35,
       quotes: {
-        "1": ["One star. The tech left a ladder in the lobby. For a week.", "One star. Alarm went off during our open house. 'Testing,' apparently."],
-        "2": ["Two stars. Showed up. Eventually.", "Two stars. Did the job, tracked slush through the whole office."],
-        "3": ["Three stars. Fine. Nothing caught fire. Nothing got fixed either.", "Three stars. Polite tech. Paperwork went missing."],
-        "4": ["Four stars. Quick, tidy, tags on everything.", "Four stars. Tech explained the panel to our super. Twice. Patiently."],
-        "5": ["Five stars. In and out, report in my inbox before lunch.", "Five stars. They found the problem the last company missed for three years."]
+        "1": [
+          "One star. The tech left a ladder in the lobby. For a week.",
+          "One star. Alarm went off during our open house. 'Testing,' apparently."
+        ],
+        "2": [
+          "Two stars. Showed up. Eventually.",
+          "Two stars. Did the job, tracked slush through the whole office."
+        ],
+        "3": [
+          "Three stars. Fine. Nothing caught fire. Nothing got fixed either.",
+          "Three stars. Polite tech. Paperwork went missing."
+        ],
+        "4": [
+          "Four stars. Quick, tidy, tags on everything.",
+          "Four stars. Tech explained the panel to our super. Twice. Patiently."
+        ],
+        "5": [
+          "Five stars. In and out, report in my inbox before lunch.",
+          "Five stars. They found the problem the last company missed for three years."
+        ]
       }
     },
     achievements: [
-      { id: "coffee", name: "Coffee First", desc: "Did one job by hand.", stat: "taps", min: 1 },
-      { id: "carpal", name: "Carpal Tunnel", desc: "1,000 jobs by hand. Your thumb filed a grievance.", stat: "taps", min: 1e3 },
-      { id: "trouble", name: "It's Always a Trouble", desc: "Mike ruined a day.", stat: "daysRuined", min: 1 },
-      { id: "tgif", name: "TGIF? No.", desc: "Three Fridays ruined.", stat: "fridaysRuined", min: 3 },
-      { id: "cantfire", name: "You Can't Fire Kyle", desc: "Tried to fire Kyle.", stat: "kyleFireAttempts", min: 1 },
-      { id: "hr", name: "HR Has Concerns", desc: "Tried to fire Kyle ten times.", stat: "kyleFireAttempts", min: 10 },
-      { id: "search", name: "Search Party", desc: "Found Kyle five times.", stat: "kyleFound", min: 5 },
-      { id: "whisperer", name: "Silence Button Whisperer", desc: "Talked three supers through it.", stat: "talkFixed", min: 3 },
-      { id: "archaeo", name: "Junction Box Archaeologist", desc: "Mike found a ground fault.", stat: "sigDone", min: 1 },
-      { id: "logbook", name: "Logbook? What Logbook?", desc: "Failed an inspection.", stat: "inspFail", min: 1 },
-      { id: "novak", name: "Novak Approves", desc: "Passed five inspections.", stat: "inspPass", min: 5 },
-      { id: "nonotes", name: "Five Stars, No Notes", desc: "A client rated you 5 stars.", stat: "maxStars", min: 5 },
-      { id: "rushhour", name: "Rush Hour", desc: "Took 25 rush calls.", stat: "rushDone", min: 25 },
-      { id: "bench", name: "Bench Warmers", desc: "50 techs waiting in the shop at once. Payroll noticed.", stat: "idle", min: 50 },
-      { id: "subbed", name: "Sub-Contracted", desc: "Finished three GC projects.", stat: "gcDone", min: 3 },
-      { id: "ludicrous", name: "Ludicrous Speed", desc: "Played at 4x.", stat: "speed4", min: 1 },
-      { id: "fleetweek", name: "Fleet Week", desc: "Bought the Van Fleet. Somebody's still gonna lose the keys.", stat: "upg:fleet", min: 1 }
+      {
+        id: "coffee",
+        name: "Coffee First",
+        desc: "Did one job by hand.",
+        stat: "taps",
+        min: 1
+      },
+      {
+        id: "carpal",
+        name: "Carpal Tunnel",
+        desc: "1,000 jobs by hand. Your thumb filed a grievance.",
+        stat: "taps",
+        min: 1e3
+      },
+      {
+        id: "trouble",
+        name: "It's Always a Trouble",
+        desc: "Mike ruined a day.",
+        stat: "daysRuined",
+        min: 1
+      },
+      {
+        id: "tgif",
+        name: "TGIF? No.",
+        desc: "Three Fridays ruined.",
+        stat: "fridaysRuined",
+        min: 3
+      },
+      {
+        id: "cantfire",
+        name: "You Can't Fire Kyle",
+        desc: "Tried to fire Kyle.",
+        stat: "kyleFireAttempts",
+        min: 1
+      },
+      {
+        id: "hr",
+        name: "HR Has Concerns",
+        desc: "Tried to fire Kyle ten times.",
+        stat: "kyleFireAttempts",
+        min: 10
+      },
+      {
+        id: "search",
+        name: "Search Party",
+        desc: "Found Kyle five times.",
+        stat: "kyleFound",
+        min: 5
+      },
+      {
+        id: "whisperer",
+        name: "Silence Button Whisperer",
+        desc: "Talked three supers through it.",
+        stat: "talkFixed",
+        min: 3
+      },
+      {
+        id: "archaeo",
+        name: "Junction Box Archaeologist",
+        desc: "Mike found a ground fault.",
+        stat: "sigDone",
+        min: 1
+      },
+      {
+        id: "logbook",
+        name: "Logbook? What Logbook?",
+        desc: "Failed an inspection.",
+        stat: "inspFail",
+        min: 1
+      },
+      {
+        id: "novak",
+        name: "Novak Approves",
+        desc: "Passed five inspections.",
+        stat: "inspPass",
+        min: 5
+      },
+      {
+        id: "nonotes",
+        name: "Five Stars, No Notes",
+        desc: "A client rated you 5 stars.",
+        stat: "maxStars",
+        min: 5
+      },
+      {
+        id: "rushhour",
+        name: "Rush Hour",
+        desc: "Took 25 rush calls.",
+        stat: "rushDone",
+        min: 25
+      },
+      {
+        id: "bench",
+        name: "Bench Warmers",
+        desc: "50 techs waiting in the shop at once. Payroll noticed.",
+        stat: "idle",
+        min: 50
+      },
+      {
+        id: "subbed",
+        name: "Sub-Contracted",
+        desc: "Finished three GC projects.",
+        stat: "gcDone",
+        min: 3
+      },
+      {
+        id: "ludicrous",
+        name: "Ludicrous Speed",
+        desc: "Played at 10x.",
+        stat: "speedMax",
+        min: 1
+      },
+      {
+        id: "fleetweek",
+        name: "Fleet Week",
+        desc: "Bought the Van Fleet. Somebody's still gonna lose the keys.",
+        stat: "upg:fleet",
+        min: 1
+      }
     ]
   };
+
+  // src/data/work.json
+  var work_default = [
+    {
+      id: "ext_monthly",
+      crew: "ext",
+      name: "Monthly extinguisher inspections",
+      short: "Monthlies",
+      emoji: "\u{1F9EF}",
+      value: 3,
+      seconds: 3,
+      rep: 1,
+      minRank: 0
+    },
+    {
+      id: "ext_annual",
+      crew: "ext",
+      name: "Annual extinguisher maintenance (NFPA 10)",
+      short: "Annuals",
+      emoji: "\u{1F3F7}\uFE0F",
+      value: 40,
+      seconds: 6,
+      rep: 0.9,
+      minRank: 1
+    },
+    {
+      id: "ext_recharge",
+      crew: "ext",
+      name: "Recharges & hydrostatic tests",
+      short: "Recharges",
+      emoji: "\u{1F501}",
+      value: 150,
+      seconds: 10,
+      rep: 1.8,
+      minRank: 1
+    },
+    {
+      id: "fa_emlight",
+      crew: "fa",
+      name: "Emergency lighting inspections (Fire Code 6.7)",
+      short: "Em. lighting",
+      emoji: "\u{1F4A1}",
+      value: 6,
+      seconds: 4,
+      rep: 1.5,
+      minRank: 0
+    },
+    {
+      id: "fa_quarterly",
+      crew: "fa",
+      name: "Fire alarm quarterly tests",
+      short: "Quarterlies",
+      emoji: "\u{1F5D3}\uFE0F",
+      value: 30,
+      seconds: 6,
+      rep: 0.9,
+      minRank: 0
+    },
+    {
+      id: "fa_trouble",
+      crew: "fa",
+      name: "Trouble calls (panel trouble, ground fault)",
+      short: "Troubles",
+      emoji: "\u26A0\uFE0F",
+      value: 90,
+      seconds: 7,
+      rep: 1.2,
+      minRank: 0
+    },
+    {
+      id: "fa_annual",
+      crew: "fa",
+      name: "Annual inspection (CAN/ULC-S536)",
+      short: "Annuals (S536)",
+      emoji: "\u{1F4CB}",
+      value: 162,
+      seconds: 9,
+      rep: 2.4,
+      minRank: 1
+    },
+    {
+      id: "fa_emlight_a",
+      crew: "fa",
+      name: "Emergency lighting annual full-duration test",
+      short: "Em. light annual",
+      emoji: "\u{1F6AA}",
+      value: 400,
+      seconds: 10,
+      rep: 3.6,
+      minRank: 0
+    },
+    {
+      id: "fa_repairs",
+      crew: "fa",
+      name: "FA repairs (devices, batteries, deficiencies)",
+      short: "FA repairs",
+      emoji: "\u{1F527}",
+      value: 300,
+      seconds: 12,
+      rep: 3,
+      minRank: 1
+    },
+    {
+      id: "spr_insp",
+      crew: "spr",
+      name: "Sprinkler inspections (gauges & valves)",
+      short: "Inspections",
+      emoji: "\u{1F4A7}",
+      value: 720,
+      seconds: 12,
+      rep: 6,
+      minRank: 0
+    },
+    {
+      id: "spr_q",
+      crew: "spr",
+      name: "NFPA 25 quarterly (alarm devices, main drain, FDC)",
+      short: "NFPA 25 quarterly",
+      emoji: "\u{1F5D3}\uFE0F",
+      value: 2700,
+      seconds: 15,
+      rep: 15,
+      minRank: 1
+    },
+    {
+      id: "spr_flow",
+      crew: "spr",
+      name: "Flow tests (standpipes & hydrants)",
+      short: "Flow tests",
+      emoji: "\u{1F30A}",
+      value: 1800,
+      seconds: 15,
+      rep: 12,
+      minRank: 1
+    },
+    {
+      id: "spr_a",
+      crew: "spr",
+      name: "NFPA 25 annual (trip test & flow)",
+      short: "NFPA 25 annual",
+      emoji: "\u{1F4D1}",
+      value: 1e4,
+      seconds: 20,
+      rep: 36,
+      minRank: 1
+    },
+    {
+      id: "spr_pump",
+      crew: "spr",
+      name: "Fire pump annual flow test",
+      short: "Fire pumps",
+      emoji: "\u2699\uFE0F",
+      value: 33600,
+      seconds: 24,
+      rep: 90,
+      minRank: 2
+    }
+  ];
 
   // src/logic/format.ts
   var NAMED = ["", "K", "M", "B", "T", "Qa", "Qi", "Sx", "Sp", "Oc", "No", "Dc"];
@@ -1120,21 +1640,25 @@ body.tutoring { padding-bottom: 55vh; } /* room to scroll bottom-of-page targets
   var MIKE = mike_default;
   var CALLS = calls_default;
   var CAST = cast_default;
+  var WORK = work_default;
   var jobDef = (id) => JOBS.find((j) => j.id === id);
+  var workDef = (id) => WORK.find((w) => w.id === id);
+  var crewWork = (id) => WORK.filter((w) => w.crew === id);
   var upgradeDef = (id) => UPGRADES.find((u) => u.id === id);
   var clientDef = (id) => CLIENTS.find((c) => c.id === id);
+  var RK = balance_default.ranks;
+  var RANK_MULT = RK.mult;
   function newGame(nowMs, seed = 1) {
     const jobs = {};
-    const firstJobs = new Set(CLIENTS.filter((c) => c.rep <= 0).flatMap((c) => c.services));
-    for (const j of JOBS) jobs[j.id] = { unlocked: firstJobs.has(j.id), techs: 0, out: 0 };
+    for (const j of JOBS) jobs[j.id] = { unlocked: true, techs: 0, out: 0, cred: 0, sen: 0 };
     const upgrades = {};
     for (const u of UPGRADES) upgrades[u.id] = 0;
     const clients = {};
     for (const c of CLIENTS) clients[c.id] = c.rep <= 0;
-    return { cash: balance_default.startCash, rep: 0, totalEarned: 0, lastSeen: nowMs, rng: seed >>> 0, jobs, upgrades, clients, estClock: 0, rushIn: balance_default.rush.firstDelay, rush: null, daysRuined: 0, fridaysRuined: 0, mikeIn: mike_default.firstDelay, mike: null, managerWait: 0, buyLog: [], gcIn: balance_default.projects.firstDelay, gcOffer: null, gc: null, gameClock: 0, kyleIn: cast_default.kyle.firstDelay, kyle: null, kyleFireAttempts: 0, chatLast: -1, speed: 1, inspIn: events_default.inspector.firstDelay, reviewIn: events_default.reviews.firstDelay, stars: {}, stats: newStats(), ach: [], tutorial: 0, seen: [] };
+    return { cash: balance_default.startCash, rep: 0, totalEarned: 0, lastSeen: nowMs, rng: seed >>> 0, jobs, upgrades, clients, estClock: 0, rushIn: balance_default.rush.firstDelay, rush: null, daysRuined: 0, fridaysRuined: 0, mikeIn: mike_default.firstDelay, mike: null, managerWait: 0, buyLog: [], gcIn: balance_default.projects.firstDelay, gcOffer: null, gc: null, gameClock: 0, kyleIn: cast_default.kyle.firstDelay, kyle: null, kyleFireAttempts: 0, chatLast: -1, speed: 1, inspIn: events_default.inspector.firstDelay, reviewIn: events_default.reviews.firstDelay, stars: {}, stats: newStats(), ach: [], tutorial: 0, seen: [], mikeCalls: 0, grumbleIn: mike_default.grumble.minGap, madAgo: 1e9 };
   }
   function newStats() {
-    return { taps: 0, rushDone: 0, gcDone: 0, kyleFound: 0, talkFixed: 0, sigDone: 0, inspPass: 0, inspFail: 0, reviews: 0, speed4: 0 };
+    return { taps: 0, rushDone: 0, gcDone: 0, kyleFound: 0, talkFixed: 0, sigDone: 0, inspPass: 0, inspFail: 0, reviews: 0, speedMax: 0 };
   }
   function nextRand(s) {
     s.rng = s.rng + 1831565813 >>> 0;
@@ -1166,9 +1690,6 @@ body.tutoring { padding-bottom: 55vh; } /* room to scroll bottom-of-page targets
       s.clients[c.id] = true;
       opened.push(c.id);
     }
-    for (const c of CLIENTS) if (s.clients[c.id]) {
-      for (const id of c.services) if (s.jobs[id]) s.jobs[id].unlocked = true;
-    }
     return opened;
   }
   function addRep(s, amount) {
@@ -1178,20 +1699,55 @@ body.tutoring { padding-bottom: 55vh; } /* room to scroll bottom-of-page targets
   var mikeBusyOn = (s, id) => s.mike && s.mike.pulledJob === id ? 1 : 0;
   var gcBusyOn = (s, id) => s.gc ? s.gc.pulled[id] || 0 : 0;
   var kyleBusyOn = (s, id) => s.kyle && s.kyle.job === id ? 1 : 0;
-  var workingOut = (s, id) => {
-    var _a;
-    return Math.max(0, (((_a = s.jobs[id]) == null ? void 0 : _a.out) || 0) - mikeBusyOn(s, id) - gcBusyOn(s, id) - kyleBusyOn(s, id));
-  };
+  function rankCounts(s, id) {
+    const st = s.jobs[id];
+    if (!st) return [0, 0, 0];
+    const sen = Math.max(0, Math.min(st.sen || 0, st.techs)), cred = Math.max(0, Math.min(st.cred || 0, st.techs - sen));
+    return [st.techs - cred - sen, cred, sen];
+  }
+  function workingByRank(s, id) {
+    const st = s.jobs[id];
+    if (!st) return [0, 0, 0];
+    const n = rankCounts(s, id);
+    let out = Math.max(0, Math.min(st.out || 0, st.techs));
+    const w = [0, 0, 0];
+    for (const r of [2, 1, 0]) {
+      w[r] = Math.min(out, n[r]);
+      out -= w[r];
+    }
+    let busy = mikeBusyOn(s, id) + gcBusyOn(s, id) + kyleBusyOn(s, id);
+    for (const r of [0, 1, 2]) {
+      const k = Math.min(busy, w[r]);
+      w[r] -= k;
+      busy -= k;
+    }
+    return w;
+  }
   var jobClients = (s, id) => CLIENTS.reduce((n, c) => s.clients[c.id] && c.services.includes(id) ? n + 1 : n, 0);
   var serviceMult = (s, id) => 1 + balance_default.clientServiceBonus * Math.max(0, jobClients(s, id) - 1);
-  function repRate(s) {
+  var fedWork = (s, id) => crewWork(id).filter((w) => jobClients(s, w.id) > 0);
+  function workRate(s, id, rank) {
+    let v = 0;
+    for (const w of fedWork(s, id)) if (w.minRank <= rank) v += w.value / w.seconds * serviceMult(s, w.id);
+    return v * speedMult(s) * valueMult(s);
+  }
+  var rankRate = (s, id, rank) => {
+    var _a;
+    return workRate(s, id, rank) * ((_a = RANK_MULT[rank]) != null ? _a : 1);
+  };
+  function workRepRate(s, id, rank) {
     var _a, _b;
+    let v = 0;
+    for (const w of fedWork(s, id)) if (w.minRank <= rank) v += w.rep / w.seconds;
+    return v * ((_b = (_a = RK.repMult) == null ? void 0 : _a[rank]) != null ? _b : 1);
+  }
+  function repRate(s) {
     const sp = speedMult(s), rm = repMult(s);
     const lv = s.upgrades.coordinator || 0;
-    const coord = lv > 0 ? ((_b = (_a = jobDef(bestTapJob(s))) == null ? void 0 : _a.rep) != null ? _b : 0) * rm * lv * balance_default.coordinator.tapsPerSecond : 0;
+    const coord = lv > 0 ? tapRep(s, bestTapJob(s)) * rm * lv * balance_default.coordinator.tapsPerSecond : 0;
     return coord + JOBS.reduce((sum, j) => {
-      const st = s.jobs[j.id];
-      return st.unlocked ? sum + workingOut(s, j.id) * j.rep * sp * rm / j.baseSeconds : sum;
+      const w = workingByRank(s, j.id);
+      return sum + (w[0] * workRepRate(s, j.id, 0) + w[1] * workRepRate(s, j.id, 1) + w[2] * workRepRate(s, j.id, 2)) * sp * rm;
     }, 0);
   }
   function addCash(s, amount) {
@@ -1203,19 +1759,16 @@ body.tutoring { padding-bottom: 55vh; } /* room to scroll bottom-of-page targets
     return got;
   }
   function jobRatePerTech(s, id) {
-    const j = jobDef(id);
-    if (!j) return 0;
-    return j.baseValue / j.baseSeconds * speedMult(s) * valueMult(s) * serviceMult(s, id);
+    return jobDef(id) ? rankRate(s, id, 0) : 0;
   }
   function jobRate(s, id) {
-    const st = s.jobs[id];
-    if (!st || !st.unlocked) return 0;
-    return jobRatePerTech(s, id) * workingOut(s, id);
+    if (!s.jobs[id]) return 0;
+    const w = workingByRank(s, id);
+    return w[0] * rankRate(s, id, 0) + w[1] * rankRate(s, id, 1) + w[2] * rankRate(s, id, 2);
   }
   function coordinatorTapValue(s) {
-    var _a;
-    const id = bestTapJob(s), j = jobDef(id);
-    return j && ((_a = s.jobs[id]) == null ? void 0 : _a.unlocked) ? j.baseValue * valueMult(s) : 0;
+    const w = topWork(s, bestTapJob(s));
+    return w ? w.value * valueMult(s) : 0;
   }
   function coordinatorRate(s) {
     const lv = s.upgrades.coordinator || 0;
@@ -1225,7 +1778,10 @@ body.tutoring { padding-bottom: 55vh; } /* room to scroll bottom-of-page targets
   function books(s) {
     const gross = grossRate(s), C = balance_default.costs;
     let payroll = 0;
-    for (const j of JOBS) if (s.jobs[j.id].unlocked) payroll += s.jobs[j.id].techs * jobRatePerTech(s, j.id) * C.payrollShare;
+    for (const j of JOBS) {
+      const n = rankCounts(s, j.id);
+      for (let r = 0; r < 3; r++) payroll += n[r] * rankRate(s, j.id, r) * C.payrollShare;
+    }
     let wear = gross * C.wearShare;
     const cap = gross * C.maxCostShare;
     if (payroll + wear > cap) {
@@ -1242,22 +1798,32 @@ body.tutoring { padding-bottom: 55vh; } /* room to scroll bottom-of-page targets
   var SPEEDS = balance_default.speeds;
   function setSpeed(s, v) {
     s.speed = SPEEDS.includes(v) ? v : 1;
-    if (s.speed === 4) s.stats.speed4++;
+    if (s.speed === Math.max(...SPEEDS)) s.stats.speedMax++;
   }
   var unlockedClients = (s) => CLIENTS.filter((c) => s.clients[c.id]).map((c) => c.id);
+  function topWork(s, id) {
+    let best = null;
+    for (const w of fedWork(s, id)) if (!best || w.value > best.value) best = w;
+    return best;
+  }
+  var tapRep = (s, id) => {
+    var _a, _b;
+    return (_b = (_a = topWork(s, id)) == null ? void 0 : _a.rep) != null ? _b : 0;
+  };
   function bestTapJob(s) {
     let best = JOBS[0].id, v = -1;
-    for (const j of JOBS) if (s.jobs[j.id].unlocked && j.baseValue > v) {
-      v = j.baseValue;
-      best = j.id;
+    for (const j of JOBS) {
+      const w = topWork(s, j.id);
+      if (w && w.value > v) {
+        v = w.value;
+        best = j.id;
+      }
     }
     return best;
   }
   function tapValue(s, id) {
-    var _a;
-    const j = jobDef(id);
-    if (!j || !((_a = s.jobs[id]) == null ? void 0 : _a.unlocked)) return 0;
-    return j.baseValue * valueMult(s) * upgradeMult(s, "tap");
+    const w = topWork(s, id);
+    return w ? w.value * valueMult(s) * upgradeMult(s, "tap") : 0;
   }
   function tap(s, id) {
     const v = tapValue(s, id);
@@ -1265,13 +1831,33 @@ body.tutoring { padding-bottom: 55vh; } /* room to scroll bottom-of-page targets
     const emergency = nextRand(s) < balance_default.emergencyChance;
     const earned = addCash(s, v * (emergency ? balance_default.emergencyMultiplier : 1));
     s.stats.taps++;
-    addRep(s, jobDef(id).rep * repMult(s));
+    addRep(s, tapRep(s, id) * repMult(s));
     return { earned, emergency };
   }
   function hireCost(s, id) {
     const j = jobDef(id), st = s.jobs[id];
-    if (!j || !st || !st.unlocked || st.techs >= balance_default.maxTechsPerJob) return Infinity;
+    if (!j || !st || st.techs >= balance_default.maxTechsPerJob) return Infinity;
     return Math.ceil(j.hireBase * Math.pow(balance_default.hireGrowth, st.techs));
+  }
+  function trainCost(s, id, toRank) {
+    const j = jobDef(id), st = s.jobs[id];
+    if (!j || !st || toRank !== 1 && toRank !== 2) return Infinity;
+    const n = rankCounts(s, id);
+    if (n[toRank - 1] <= 0) return Infinity;
+    const done = toRank === 1 ? n[1] + n[2] : n[2];
+    return Math.ceil(j.hireBase * RK.trainCost[toRank] * Math.pow(RK.trainGrowth, done));
+  }
+  function train(s, id, toRank) {
+    const c = trainCost(s, id, toRank);
+    if (!(c <= s.cash)) return false;
+    s.cash -= c;
+    const st = s.jobs[id];
+    if (toRank === 1) st.cred = (st.cred || 0) + 1;
+    else {
+      st.cred = Math.max(0, (st.cred || 0) - 1);
+      st.sen = (st.sen || 0) + 1;
+    }
+    return true;
   }
   function hire(s, id) {
     const c = hireCost(s, id);
@@ -1283,7 +1869,7 @@ body.tutoring { padding-bottom: 55vh; } /* room to scroll bottom-of-page targets
   var idleTechs = (s, id) => s.jobs[id] ? s.jobs[id].techs - s.jobs[id].out : 0;
   function dispatch(s, id, n = 1) {
     const st = s.jobs[id];
-    if (!st || !st.unlocked) return 0;
+    if (!st) return 0;
     const k = Math.max(0, Math.min(Math.floor(n), st.techs - st.out));
     st.out += k;
     return k;
@@ -1361,9 +1947,13 @@ body.tutoring { padding-bottom: 55vh; } /* room to scroll bottom-of-page targets
     const rate = incomeRate(s);
     const out = [];
     for (const j of JOBS) {
-      if (!s.jobs[j.id].unlocked) continue;
-      const c = hireCost(s, j.id);
-      if (c <= cash) out.push({ kind: "hire", id: j.id, cost: c, score: jobRatePerTech(s, j.id) * workShare() / c, label: `Hire ${j.short}` });
+      const c = hireCost(s, j.id), g = jobRatePerTech(s, j.id) * workShare();
+      if (c <= cash && g > 0) out.push({ kind: "hire", id: j.id, cost: c, score: g / c, label: `Hire ${j.short}` });
+      for (const r of [1, 2]) {
+        const n = rankCounts(s, j.id), above = n[r] + (r === 1 ? n[2] : 0);
+        const tc = trainCost(s, j.id, r), tg = (s.jobs[j.id].out > above ? 1 : 0) * (rankRate(s, j.id, r) - rankRate(s, j.id, r - 1)) * workShare();
+        if (tc <= cash && tg > 0) out.push({ kind: "train", id: j.id + ":" + r, cost: tc, score: tg / tc, label: `Train ${j.short} ${r === 1 ? "tech" : "senior"}` });
+      }
     }
     for (const u of UPGRADES) {
       if (!upgradeAvailable(s, u.id)) continue;
@@ -1393,11 +1983,19 @@ body.tutoring { padding-bottom: 55vh; } /* room to scroll bottom-of-page targets
     if (o.kind === "hire") {
       hire(s, o.id);
       dispatch(s, o.id);
+    } else if (o.kind === "train") {
+      const [id, r] = o.id.split(":");
+      train(s, id, Number(r));
     } else buyUpgrade(s, o.id);
     const short = o.label.replace(/^(Hire|Buy) /, "") + ", $" + fmt(o.cost);
     s.buyLog = [{ text: short, cost: o.cost }, ...s.buyLog || []].slice(0, 10);
     s.managerWait = 0;
     return { kind: o.kind, id: o.id, job: o.kind === "hire" ? o.id : void 0, cost: o.cost, reason: `${o.label}: ${rule ? "best return" : "best value"}` };
+  }
+  function pickBig(opts) {
+    if (!opts.length) return void 0;
+    const floor = opts[0].score * balance_default.estimator.bigBuyFloor;
+    return opts.filter((o) => o.score >= floor).reduce((a, b) => b.score * b.cost > a.score * a.cost ? b : a);
   }
   function estimatorStep(s) {
     const rule = accountantRule(s);
@@ -1406,7 +2004,7 @@ body.tutoring { padding-bottom: 55vh; } /* room to scroll bottom-of-page targets
     const spend = spendableCash(s);
     if (plan.target && !plan.saving && plan.target.kind === "upgrade" && plan.target.cost <= spend) return doManagerBuy(s, plan.target, rule);
     if (plan.saving && wait < balance_default.estimator.saveUpSeconds) return null;
-    const bestBudget = managerOptions(managerBudget(s), s)[0];
+    const bestBudget = pickBig(managerOptions(managerBudget(s), s));
     if (bestBudget) return doManagerBuy(s, bestBudget, rule);
     const bestSpendable = managerOptions(spend, s)[0];
     if (bestSpendable && wait >= balance_default.estimator.waitSeconds) return doManagerBuy(s, bestSpendable, rule);
@@ -1531,8 +2129,9 @@ body.tutoring { padding-bottom: 55vh; } /* room to scroll bottom-of-page targets
     const counts = /* @__PURE__ */ new Map();
     for (const b of buys) counts.set(b.reason, (counts.get(b.reason) || 0) + 1);
     const hiredTotal = Object.values(r.hires).reduce((a, b) => a + b, 0);
-    if (hiredTotal > 0) lines.push(`\u{1F9D1}\u200D\u{1F4BC} Manager hired ${hiredTotal} tech${hiredTotal > 1 ? "s" : ""} ($${fmt(r.spent)})`);
-    for (const [reason, n] of [...counts].slice(0, 3)) lines.push(`\u2022 ${reason}${n > 1 ? " x" + n : ""}`);
+    const trained = buys.filter((b) => b.kind === "train").length;
+    if (hiredTotal > 0) lines.push(`\u{1F9D1}\u200D\u{1F4BC} Manager hired ${hiredTotal} tech${hiredTotal > 1 ? "s" : ""}${trained ? `, trained ${trained}` : ""} ($${fmt(r.spent)})`);
+    for (const [reason, n] of [...counts].slice(0, Math.max(0, Math.min(3, 7 - lines.length)))) lines.push(`\u2022 ${reason}${n > 1 ? " x" + n : ""}`);
     return lines.map((l) => l.length > 46 ? l.slice(0, 45) + "\u2026" : l);
   }
   var gap = (s, nowMs) => (balance_default.rush.minGap + nextRand(s) * (balance_default.rush.maxGap - balance_default.rush.minGap)) * (nowMs != null && Number.isFinite(nowMs) ? seasonOf(nowMs).rushGapMult : 1);
@@ -1553,10 +2152,25 @@ body.tutoring { padding-bottom: 55vh; } /* room to scroll bottom-of-page targets
     }
     s.rushIn -= dt;
     if (s.rushIn <= 0) {
-      const open = JOBS.filter((j) => s.jobs[j.id].unlocked);
-      const job = open[Math.min(open.length - 1, Math.floor(nextRand(s) * open.length))].id;
+      const em = CALLS.emergencies;
+      const fed = JOBS.filter((j) => em[j.id] && fedWork(s, j.id).length > 0);
+      const staffed = fed.filter((j) => s.jobs[j.id].techs > 0);
+      const pool = staffed.length ? staffed : fed;
+      if (!pool.length) {
+        s.rushIn = gap(s, nowMs);
+        return;
+      }
+      let job = pool[Math.min(pool.length - 1, Math.floor(nextRand(s) * pool.length))].id;
+      let title = rushTitle(s, job);
       const season = nowMs != null && Number.isFinite(nowMs) ? seasonOf(nowMs) : null;
-      const title = season && nextRand(s) < calendar_default.seasonTitleChance ? pickLine(s, season.titles) : rushTitle(s, job);
+      if (season && nextRand(s) < calendar_default.seasonTitleChance) {
+        const st = season.titles.filter((t) => pool.some((j) => j.id === t.crew));
+        if (st.length) {
+          const t = st[Math.min(st.length - 1, Math.floor(nextRand(s) * st.length))];
+          job = t.crew;
+          title = t.title;
+        }
+      }
       s.rush = { job, left: balance_default.rush.timeLimit, need: balance_default.rush.taps, taps: 0, title };
     }
   }
@@ -1565,7 +2179,7 @@ body.tutoring { padding-bottom: 55vh; } /* room to scroll bottom-of-page targets
     s.rush.taps++;
     if (s.rush.taps < s.rush.need) return { done: false, bonus: 0 };
     const bonus = addCash(s, rushBonus(s, s.rush.job));
-    addRep(s, jobDef(s.rush.job).rep * balance_default.rush.bonusRepJobs * repMult(s));
+    addRep(s, Math.max(1, tapRep(s, s.rush.job)) * balance_default.rush.bonusRepJobs * repMult(s));
     s.rush = null;
     s.rushIn = gap(s);
     s.stats.rushDone++;
@@ -1606,8 +2220,8 @@ body.tutoring { padding-bottom: 55vh; } /* room to scroll bottom-of-page targets
     return pickLine(s, g.who) + " " + pickLine(s, g.sure) + " " + pickLine(s, g.issue) + ". " + pickLine(s, g.tail);
   }
   function rushTitle(s, job) {
-    const map = CALLS.rushTitles;
-    return pickLine(s, map[job] || map.default);
+    const map = CALLS.emergencies;
+    return pickLine(s, map[job] || map.spr);
   }
   function mikeCallTitle(s) {
     const w = CALLS.titleWeights;
@@ -1628,22 +2242,41 @@ body.tutoring { padding-bottom: 55vh; } /* room to scroll bottom-of-page targets
       const d = MIKE.signature.seconds;
       return { tech: "Mike", title: pickLine(s, MIKE.signature.titles), quip: pickLine(s, MIKE.signature.quips), callback: MIKE.signature.done, rant: null, left: d, duration: d, pulledJob: pulledJob2, stormed: false, rantAt: d, payout: Math.max(MIKE.payout, incomeRate(s) * MIKE.signature.incomeSeconds), signature: true, choice: "send", choiceLeft: 0 };
     }
-    const title = mikeCallTitle(s);
-    const quip = pickLine(s, fridayLevel(s, nowMs) > 0 ? MIKE.quips : MIKE.weekdayQuips);
-    const callback = pickLine(s, MIKE.callbacks);
-    const rants = !!(nextRand(s) < rule.rantChance);
-    const rant = rants ? pickLine(s, MIKE.rants) : null;
-    const stormed = !!(rants && nextRand(s) < MIKE.stormBackChance);
     let pulledJob = null;
     for (const j of JOBS) if (s.jobs[j.id].out > 0) {
       pulledJob = j.id;
       break;
     }
     const duration = MIKE.durationSeconds;
+    const first = !(s.mikeCalls > 0);
+    if (first || nextRand(s) < MIKE.nuisanceChance) {
+      const n = MIKE.nuisance[Math.min(MIKE.nuisance.length - 1, Math.floor(nextRand(s) * MIKE.nuisance.length))];
+      return {
+        tech: "Mike",
+        title: n.title,
+        quip: pickLine(s, fridayLevel(s, nowMs) > 0 ? MIKE.quips : MIKE.weekdayQuips),
+        callback: pickLine(s, MIKE.callbacks),
+        rant: n.rant,
+        left: duration,
+        duration,
+        pulledJob,
+        stormed: false,
+        rantAt: duration * (first ? MIKE.firstCallRantAt : MIKE.rantAtFraction),
+        payout: MIKE.payout,
+        choice: "send",
+        choiceLeft: 0,
+        nuisance: true
+      };
+    }
+    const title = mikeCallTitle(s);
+    const quip = pickLine(s, fridayLevel(s, nowMs) > 0 ? MIKE.quips : MIKE.weekdayQuips);
+    const callback = pickLine(s, MIKE.callbacks);
+    const rants = !!(nextRand(s) < rule.rantChance);
+    const rant = rants ? pickLine(s, MIKE.rants) : null;
+    const stormed = !!(rants && nextRand(s) < MIKE.stormBackChance);
     return { tech: "Mike", title, quip, callback, rant, left: duration, duration, pulledJob, stormed, rantAt: duration * MIKE.rantAtFraction, payout: MIKE.payout, choice: null, choiceLeft: MIKE.choiceSeconds };
   }
   function mikeChoose(s, pick, nowMs = 0) {
-    var _a, _b;
     const m = s.mike;
     if (!m || m.choice) return { line: "", fixed: false };
     if (pick === "send") {
@@ -1653,7 +2286,7 @@ body.tutoring { padding-bottom: 55vh; } /* room to scroll bottom-of-page targets
     m.choice = "talk";
     if (nextRand(s) < MIKE.talk.fixChance) {
       const line = pickLine(s, MIKE.talk.fixed);
-      addRep(s, ((_b = (_a = jobDef(bestTapJob(s))) == null ? void 0 : _a.rep) != null ? _b : 1) * MIKE.talk.repJobs * repMult(s));
+      addRep(s, Math.max(1, tapRep(s, bestTapJob(s))) * MIKE.talk.repJobs * repMult(s));
       s.mike = null;
       s.mikeIn = mikeGap(s, nowMs);
       s.stats.talkFixed++;
@@ -1663,8 +2296,32 @@ body.tutoring { padding-bottom: 55vh; } /* room to scroll bottom-of-page targets
     return { line: pickLine(s, MIKE.talk.notFixed), fixed: false };
   }
   function tickMike(s, dt, nowMs) {
-    const out = () => ({ spawned: false, rantStarted: false, ended: null, call: s.mike });
-    if (!(dt > 0) || !Number.isFinite(dt) || !Number.isFinite(nowMs)) return out();
+    if (!(dt > 0) || !Number.isFinite(dt) || !Number.isFinite(nowMs)) return { spawned: false, rantStarted: false, ended: null, call: s.mike, grumble: null };
+    const t = tickMikeCall(s, dt, nowMs);
+    if (t.rantStarted) s.madAgo = 0;
+    t.grumble = tickGrumble(s, dt);
+    return t;
+  }
+  function tickGrumble(s, dt) {
+    const g = MIKE.grumble;
+    s.madAgo = Math.min(1e9, (s.madAgo || 0) + dt);
+    s.grumbleIn = (Number.isFinite(s.grumbleIn) ? s.grumbleIn : g.minGap) - dt;
+    if (s.grumbleIn > 0) return null;
+    if (s.mike) {
+      s.grumbleIn = g.cooldown;
+      return null;
+    }
+    if (s.madAgo < g.cooldown) {
+      s.grumbleIn = g.cooldown - s.madAgo;
+      return null;
+    }
+    s.grumbleIn = g.minGap + nextRand(s) * (g.maxGap - g.minGap);
+    s.madAgo = 0;
+    return pickLine(s, g.lines);
+  }
+  function tickMikeCall(s, dt, nowMs) {
+    var _a;
+    const out = () => ({ spawned: false, rantStarted: false, ended: null, call: s.mike, grumble: null });
     if (s.mike) {
       if (s.mike.choice == null) {
         s.mike.choiceLeft -= dt;
@@ -1692,18 +2349,20 @@ body.tutoring { padding-bottom: 55vh; } /* room to scroll bottom-of-page targets
         if (ended.stormed && ended.pulledJob) recall(s, ended.pulledJob, 1);
         s.mike = null;
         s.mikeIn = mikeGap(s, nowMs);
-        return { spawned: false, rantStarted, ended, call: null };
+        return { spawned: false, rantStarted, ended, call: null, grumble: null };
       }
-      return { spawned: false, rantStarted, ended: null, call: s.mike };
+      return { spawned: false, rantStarted, ended: null, call: s.mike, grumble: null };
     }
     s.mikeIn -= dt;
     if (s.mikeIn > 0) return out();
+    if (((_a = s.madAgo) != null ? _a : 1e9) < MIKE.grumble.cooldown) return out();
     s.mikeIn = mikeGap(s, nowMs);
-    if (nextRand(s) >= mikeRuleFor(s, nowMs).callChance) return out();
+    if (s.mikeCalls > 0 && nextRand(s) >= mikeRuleFor(s, nowMs).callChance) return out();
     s.mike = startMike(s, nowMs);
+    s.mikeCalls = (s.mikeCalls || 0) + 1;
     s.daysRuined++;
     if (fridayLevel(s, nowMs) > 0) s.fridaysRuined++;
-    return { spawned: true, rantStarted: false, ended: null, call: s.mike };
+    return { spawned: true, rantStarted: false, ended: null, call: s.mike, grumble: null };
   }
 
   // src/data/projects.json
@@ -1719,7 +2378,10 @@ body.tutoring { padding-bottom: 55vh; } /* room to scroll bottom-of-page targets
       payTaps: 30,
       repJobs: 25,
       gc: "Dale (GC)",
-      pitch: "Tenant added six devices. Need the S537 done before the fire inspector Friday."
+      pitch: "Tenant reno added six devices. The S537 verification has to be done by a CFAA tech before the fire inspector Friday.",
+      crew: {
+        fa: 2
+      }
     },
     {
       id: "ext_newbuild",
@@ -1732,11 +2394,14 @@ body.tutoring { padding-bottom: 55vh; } /* room to scroll bottom-of-page targets
       payTaps: 30,
       repJobs: 20,
       gc: "Dale (GC)",
-      pitch: "Building's done. Ish. Need forty extinguishers hung and tagged by Monday."
+      pitch: "Building's done. Ish. Need forty extinguishers mounted and tagged by Monday.",
+      crew: {
+        ext: 2
+      }
     },
     {
       id: "emlight_retrofit",
-      name: "Emergency lighting retrofit",
+      name: "Emergency lighting install",
       trade: "elec",
       client: "school",
       techs: 2,
@@ -1745,12 +2410,15 @@ body.tutoring { padding-bottom: 55vh; } /* room to scroll bottom-of-page targets
       payTaps: 30,
       repJobs: 25,
       gc: "Priya (GC)",
-      pitch: "Swapping every exit sign to LED over the March break. Can your 309A guys do it?"
+      pitch: "New LED exit signs and battery units over March break. Your 309A guys install, we need it done before the inspector.",
+      crew: {
+        elec: 2
+      }
     },
     {
       id: "s537_panel",
-      name: "S537 verification: new panel",
-      trade: "fa",
+      name: "New FA panel: install + S537 verification",
+      trade: "elec",
       client: "school",
       techs: 3,
       seconds: 90,
@@ -1758,7 +2426,11 @@ body.tutoring { padding-bottom: 55vh; } /* room to scroll bottom-of-page targets
       payTaps: 40,
       repJobs: 30,
       gc: "Priya (GC)",
-      pitch: "Old panel's out, new one's in. Nobody's tested a single device. You know the drill."
+      pitch: "Old panel's coming out. Your electricians install the new one with us, then your CFAA tech verifies every device to S537.",
+      crew: {
+        elec: 2,
+        fa: 1
+      }
     },
     {
       id: "hydro_tiein",
@@ -1771,7 +2443,10 @@ body.tutoring { padding-bottom: 55vh; } /* room to scroll bottom-of-page targets
       payTaps: 40,
       repJobs: 30,
       gc: "Big Steve (GC)",
-      pitch: "New floor tied into the riser. Need a 200 psi hydro for two hours and a signed sheet."
+      pitch: "New floor tied into the riser. Need a 200 psi hydro for two hours and a signed sheet.",
+      crew: {
+        spr: 2
+      }
     },
     {
       id: "pump_accept",
@@ -1784,7 +2459,27 @@ body.tutoring { padding-bottom: 55vh; } /* room to scroll bottom-of-page targets
       payTaps: 50,
       repJobs: 40,
       gc: "Big Steve (GC)",
-      pitch: "Brand new 1500 gpm pump. Engineer, inspector and the owner all watching. No pressure. Well, lots."
+      pitch: "Brand new 1500 gpm pump. Engineer, inspector and the owner all watching. No pressure. Well, lots.",
+      crew: {
+        spr: 3
+      }
+    },
+    {
+      id: "panel_relocate",
+      name: "FA panel relocation + S537 verification",
+      trade: "elec",
+      crew: {
+        elec: 1,
+        fa: 1
+      },
+      client: "office",
+      techs: 2,
+      seconds: 80,
+      payIncomeSeconds: 120,
+      payTaps: 35,
+      repJobs: 28,
+      gc: "Big Steve (GC)",
+      pitch: "Lobby reno. Your electrician relocates the panel with our crew, then your CFAA tech re-verifies it to S537. Nobody touches it till then."
     }
   ];
 
@@ -1792,51 +2487,48 @@ body.tutoring { padding-bottom: 55vh; } /* room to scroll bottom-of-page targets
   var PROJECTS = projects_default;
   var PB = BALANCE.projects;
   var gap2 = (s) => PB.minGap + nextRand(s) * (PB.maxGap - PB.minGap);
-  var tradeJobs = (s, trade) => JOBS.filter((j) => j.trade === trade && s.jobs[j.id].unlocked);
   function tradeTechs(s, trade) {
-    return tradeJobs(s, trade).reduce((n, j) => n + s.jobs[j.id].techs - (s.mike && s.mike.pulledJob === j.id ? 1 : 0), 0);
+    const st = s.jobs[trade];
+    return st ? Math.max(0, st.techs - (s.mike && s.mike.pulledJob === trade ? 1 : 0)) : 0;
   }
+  var crewOf = (p) => p.crew && Object.keys(p.crew).length ? p.crew : { [p.trade]: p.techs };
   function available(s) {
-    return PROJECTS.filter((p) => s.clients[p.client] && tradeJobs(s, p.trade).length > 0);
+    return PROJECTS.filter((p) => s.clients[p.client] && Object.keys(crewOf(p)).every((t) => t === "elec" || fedWork(s, t).length > 0));
   }
   function makeOffer(s, id) {
     const p = PROJECTS.find((x) => x.id === id);
     if (!p) return null;
-    const jobs = tradeJobs(s, p.trade);
-    const best = jobs.length ? jobs.reduce((a, b) => b.baseValue > a.baseValue ? b : a) : JOBS[0];
-    const pay = Math.max(incomeRate(s) * p.payIncomeSeconds, tapValue(s, best.id) * p.payTaps, 1);
-    const rep = best.rep * p.repJobs * repMult(s);
-    return { id: p.id, name: p.name, trade: p.trade, client: p.client, techs: p.techs, seconds: p.seconds, pay, rep, gc: p.gc, pitch: p.pitch, left: PB.offerSeconds };
+    const crew = crewOf(p);
+    const tapBest = Math.max(1, ...Object.keys(crew).map((t) => tapValue(s, t)), tapValue(s, bestTapJob(s)));
+    const pay = Math.max(incomeRate(s) * p.payIncomeSeconds, tapBest * p.payTaps, 1);
+    const rep = Math.max(1, tapRep(s, bestTapJob(s))) * p.repJobs * repMult(s);
+    const techs = Object.values(crew).reduce((a, b) => a + b, 0);
+    return { id: p.id, name: p.name, trade: p.trade, crew: { ...crew }, client: p.client, techs, seconds: p.seconds, pay, rep, gc: p.gc, pitch: p.pitch, left: PB.offerSeconds };
   }
   function canAccept(s) {
     const o = s.gcOffer;
-    return !!o && !s.gc && tradeTechs(s, o.trade) >= o.techs;
+    return !!o && !s.gc && Object.entries(o.crew || { [o.trade]: o.techs }).every(([t, n]) => tradeTechs(s, t) >= n);
   }
   function acceptProject(s) {
     if (!canAccept(s)) return false;
     const o = s.gcOffer;
-    let need = o.techs;
     const pulled = {};
-    const jobs = tradeJobs(s, o.trade);
-    for (const j of jobs) {
-      if (need <= 0) break;
-      const k = Math.min(need, idleTechs(s, j.id));
+    for (const [t, n] of Object.entries(o.crew || { [o.trade]: o.techs })) {
+      let need = n;
+      const k = Math.min(need, idleTechs(s, t));
       if (k > 0) {
-        dispatch(s, j.id, k);
-        pulled[j.id] = (pulled[j.id] || 0) + k;
+        dispatch(s, t, k);
+        pulled[t] = k;
         need -= k;
       }
-    }
-    for (const j of jobs) {
-      if (need <= 0) break;
-      const free = s.jobs[j.id].out - (pulled[j.id] || 0) - (s.mike && s.mike.pulledJob === j.id ? 1 : 0);
-      const k = Math.min(need, Math.max(0, free));
-      if (k > 0) {
-        pulled[j.id] = (pulled[j.id] || 0) + k;
-        need -= k;
+      if (need > 0) {
+        const free = s.jobs[t].out - (pulled[t] || 0) - (s.mike && s.mike.pulledJob === t ? 1 : 0);
+        const k2 = Math.min(need, Math.max(0, free));
+        pulled[t] = (pulled[t] || 0) + k2;
+        need -= k2;
       }
+      if (need > 0) return false;
     }
-    if (need > 0) return false;
     s.gc = { offer: o, left: o.seconds, pulled };
     s.gcOffer = null;
     return true;
@@ -1946,12 +2638,9 @@ body.tutoring { padding-bottom: 55vh; } /* room to scroll bottom-of-page targets
   function coverage(s, client) {
     const c = clientDef(client);
     if (!c) return 0;
-    const svc = c.services.filter((id) => {
-      var _a;
-      return (_a = s.jobs[id]) == null ? void 0 : _a.unlocked;
-    });
+    const svc = c.services.map((id) => workDef(id)).filter((w) => !!w);
     if (!svc.length) return 0;
-    return svc.filter((id) => jobRate(s, id) > 0).length / svc.length;
+    return svc.filter((w) => workingByRank(s, w.crew).some((n, r) => n > 0 && r >= w.minRank) && rankRate(s, w.crew, 2) > 0).length / svc.length;
   }
   var pickClient = (s) => {
     const open = unlockedClients(s);
@@ -1959,8 +2648,7 @@ body.tutoring { padding-bottom: 55vh; } /* room to scroll bottom-of-page targets
   };
   function visit(s, client, passed) {
     if (passed) {
-      const best = jobDef(bestTapJob(s));
-      const rep = best.rep * IN.passRepJobs * repMult(s);
+      const rep = Math.max(1, tapRep(s, bestTapJob(s))) * IN.passRepJobs * repMult(s);
       addRep(s, rep);
       setStars(s, client, stars(s, client) + IN.passStar);
       s.stats.inspPass++;
@@ -2020,7 +2708,7 @@ body.tutoring { padding-bottom: 55vh; } /* room to scroll bottom-of-page targets
         tickCalendar(s, extra);
         f.buys.push(...x.buys);
       }
-      const dt = r.seconds * s.speed;
+      const dt = r.seconds * Math.min(s.speed, BALANCE.eventSpeedCap);
       tickRush(s, dt, nowMs);
       f.mike = tickMike(s, dt, nowMs);
       f.pj = tickProjects(s, dt);
@@ -2034,9 +2722,21 @@ body.tutoring { padding-bottom: 55vh; } /* room to scroll bottom-of-page targets
 
   // src/logic/save.ts
   var SAVE_VERSION = balance_default.saveVersion;
+  var LEGACY_JOBS = {
+    extinguisher: { crew: "ext", rank: 0 },
+    emlight_m: { crew: "fa", rank: 0 },
+    alarm: { crew: "fa", rank: 0 },
+    repairs: { crew: "fa", rank: 1 },
+    annual: { crew: "fa", rank: 1 },
+    emlight_a: { crew: "fa", rank: 0 },
+    sprinkler: { crew: "spr", rank: 0 },
+    nfpa25q: { crew: "spr", rank: 1 },
+    nfpa25a: { crew: "spr", rank: 1 },
+    pump: { crew: "spr", rank: 2 }
+  };
   var SAVE_KEY = balance_default.saveKey;
   function serialize(s) {
-    return JSON.stringify({ v: SAVE_VERSION, cash: s.cash, rep: s.rep, totalEarned: s.totalEarned, lastSeen: s.lastSeen, rng: s.rng, jobs: s.jobs, upgrades: s.upgrades, clients: s.clients, estClock: s.estClock, rushIn: s.rushIn, daysRuined: s.daysRuined, fridaysRuined: s.fridaysRuined, mikeIn: s.mikeIn, managerWait: s.managerWait, buyLog: s.buyLog, gcIn: s.gcIn, gcPulled: s.gc ? s.gc.pulled : void 0, gameClock: s.gameClock, kyleIn: s.kyleIn, kyleFireAttempts: s.kyleFireAttempts, speed: s.speed, inspIn: s.inspIn, reviewIn: s.reviewIn, stars: s.stars, stats: s.stats, ach: s.ach, tutorial: s.tutorial, seen: s.seen });
+    return JSON.stringify({ v: SAVE_VERSION, cash: s.cash, rep: s.rep, totalEarned: s.totalEarned, lastSeen: s.lastSeen, rng: s.rng, jobs: s.jobs, upgrades: s.upgrades, clients: s.clients, estClock: s.estClock, rushIn: s.rushIn, daysRuined: s.daysRuined, fridaysRuined: s.fridaysRuined, mikeIn: s.mikeIn, managerWait: s.managerWait, buyLog: s.buyLog, gcIn: s.gcIn, gcPulled: s.gc ? s.gc.pulled : void 0, gameClock: s.gameClock, kyleIn: s.kyleIn, kyleFireAttempts: s.kyleFireAttempts, speed: s.speed, inspIn: s.inspIn, reviewIn: s.reviewIn, stars: s.stars, stats: s.stats, ach: s.ach, tutorial: s.tutorial, seen: s.seen, mikeCalls: s.mikeCalls });
   }
   var num = (x, lo, hi, dflt) => typeof x === "number" && Number.isFinite(x) ? Math.min(hi, Math.max(lo, x)) : dflt;
   function deserialize(raw, nowMs) {
@@ -2051,22 +2751,36 @@ body.tutoring { padding-bottom: 55vh; } /* room to scroll bottom-of-page targets
     }
     if (!d || typeof d !== "object" || Array.isArray(d)) return fresh();
     const ver = d.v;
-    if (ver !== 1 && ver !== 2 && ver !== 3 && ver !== 4) return fresh();
+    if (ver !== 1 && ver !== 2 && ver !== 3 && ver !== 4 && ver !== 5) return fresh();
     if (typeof d.jobs !== "object" || !d.jobs || typeof d.upgrades !== "object" || !d.upgrades) return fresh();
     const s = newGame(nowMs, 1);
     s.cash = num(d.cash, 0, balance_default.maxCash, 0);
     s.totalEarned = num(d.totalEarned, 0, balance_default.maxCash * 1e3, 0);
     s.lastSeen = num(d.lastSeen, 0, nowMs, nowMs);
     s.rng = num(d.rng, 0, 4294967295, 1) >>> 0;
-    for (const j of JOBS) {
-      const sj = d.jobs[j.id];
-      if (sj && typeof sj === "object") {
-        s.jobs[j.id].unlocked = s.jobs[j.id].unlocked || sj.unlocked === true;
+    const pulledOf = (id) => d.gcPulled && typeof d.gcPulled === "object" ? Math.max(0, Math.floor(num(d.gcPulled[id], 0, 1e6, 0))) : 0;
+    if (ver >= 5) {
+      for (const j of JOBS) {
+        const sj = d.jobs[j.id];
+        if (!sj || typeof sj !== "object") continue;
+        const st = s.jobs[j.id];
+        st.techs = Math.floor(num(sj.techs, 0, balance_default.maxTechsPerJob, 0));
+        st.out = Math.max(0, Math.floor(num(sj.out, 0, st.techs, 0)) - pulledOf(j.id));
+        st.sen = Math.floor(num(sj.sen, 0, st.techs, 0));
+        st.cred = Math.floor(num(sj.cred, 0, st.techs - st.sen, 0));
+      }
+    } else {
+      for (const [old, to] of Object.entries(LEGACY_JOBS)) {
+        const sj = d.jobs[old];
+        if (!sj || typeof sj !== "object") continue;
         const techs = Math.floor(num(sj.techs, 0, balance_default.maxTechsPerJob, 0));
-        s.jobs[j.id].techs = techs;
-        s.jobs[j.id].out = ver === 1 ? techs : Math.floor(num(sj.out, 0, techs, 0));
-        const pulled = d.gcPulled && typeof d.gcPulled === "object" ? Math.floor(num(d.gcPulled[j.id], 0, techs, 0)) : 0;
-        s.jobs[j.id].out = Math.max(0, s.jobs[j.id].out - pulled);
+        const out = ver === 1 ? techs : Math.max(0, Math.floor(num(sj.out, 0, techs, 0)) - pulledOf(old));
+        const st = s.jobs[to.crew];
+        const room = Math.max(0, balance_default.maxTechsPerJob - st.techs), k = Math.min(techs, room);
+        st.techs += k;
+        st.out += Math.min(out, k);
+        if (to.rank === 1) st.cred += k;
+        else if (to.rank === 2) st.sen += k;
       }
     }
     const legacy = { manager: "estimator" };
@@ -2090,19 +2804,24 @@ body.tutoring { padding-bottom: 55vh; } /* room to scroll bottom-of-page targets
     s.gameClock = num(d.gameClock, 0, 1e15, 0);
     s.kyleIn = num(d.kyleIn, 0, 1e4, s.kyleIn);
     s.kyleFireAttempts = Math.floor(num(d.kyleFireAttempts, 0, 1e12, 0));
-    s.speed = [1, 2, 4].includes(d.speed) ? d.speed : 1;
+    s.speed = SPEEDS.includes(d.speed) ? d.speed : d.speed === 4 ? 5 : 1;
     s.inspIn = num(d.inspIn, 0, 1e4, s.inspIn);
     s.reviewIn = num(d.reviewIn, 0, 1e4, s.reviewIn);
     if (d.stars && typeof d.stars === "object") {
       for (const c of CLIENTS) if (typeof d.stars[c.id] === "number") s.stars[c.id] = num(d.stars[c.id], 1, 5, 4);
     }
-    if (d.stats && typeof d.stats === "object") for (const k of Object.keys(s.stats)) s.stats[k] = Math.floor(num(d.stats[k], 0, 1e15, 0));
+    if (d.stats && typeof d.stats === "object") {
+      for (const k of Object.keys(s.stats)) s.stats[k] = Math.floor(num(d.stats[k], 0, 1e15, 0));
+      if (ver < 5) s.stats.speedMax = 0;
+    }
+    s.mikeCalls = Math.floor(num(d.mikeCalls, 0, 1e12, 0));
     if (ver < 4) {
       s.tutorial = -1;
       s.seen = [...UPGRADES.filter((u) => s.upgrades[u.id] > 0).map((u) => u.id), ...JOBS.filter((j) => s.jobs[j.id].techs > 0).map((j) => "hire:" + j.id)];
     } else {
       s.tutorial = typeof d.tutorial === "number" && Number.isFinite(d.tutorial) ? Math.max(-1, Math.min(100, Math.floor(d.tutorial))) : -1;
       s.seen = Array.isArray(d.seen) ? d.seen.filter((x) => typeof x === "string").slice(0, 200) : [];
+      if (ver < 5) s.seen = [...new Set(s.seen.map((x) => x.startsWith("hire:") && LEGACY_JOBS[x.slice(5)] ? "hire:" + LEGACY_JOBS[x.slice(5)].crew : x))];
     }
     s.ach = Array.isArray(d.ach) ? d.ach.filter((x) => typeof x === "string").slice(0, 100) : [];
     const log = Array.isArray(d.buyLog) ? d.buyLog : [];
@@ -2133,6 +2852,41 @@ body.tutoring { padding-bottom: 55vh; } /* room to scroll bottom-of-page targets
   var liveFloats = (list, now2) => list.filter((q) => now2 - q.t0 < LIFE_MS);
   var floatText = (f) => (f.amount > 0 ? f.prefix + fmt(f.amount) : f.prefix) + (f.count > 1 ? ` \xD7${f.count}` : "");
 
+  // src/logic/toastq.ts
+  var RT = balance_default.readTime;
+  var MAX = RT.maxQueue;
+  var readMs = (text) => RT.baseMs + RT.perCharMs * [...String(text != null ? text : "")].length;
+  var empty = () => ({ items: [], shownAt: 0 });
+  function show(q, now2) {
+    if (!q.items.length) return q;
+    const [h, ...rest] = q.items;
+    return { items: [{ ...h, until: now2 + readMs(h.text) }, ...rest], shownAt: now2 };
+  }
+  function push(q, text, now2, key = text) {
+    if (q.items.some((i) => i.text === text)) return q;
+    let items = q.items.slice();
+    const same = items.findIndex((i, k) => k > 0 && i.key === key);
+    if (same > 0) items[same] = { ...items[same], text };
+    else items.push({ text, key, until: 0 });
+    while (items.length > MAX) items.splice(1, 1);
+    const out = { items, shownAt: q.shownAt };
+    return q.items.length ? out : show(out, now2);
+  }
+  function tick(q, now2) {
+    let r = q;
+    while (r.items.length && r.items[0].until > 0 && now2 >= r.items[0].until) r = show({ items: r.items.slice(1), shownAt: r.shownAt }, r.items[0].until);
+    return r;
+  }
+  var current = (q, now2) => {
+    var _a;
+    const r = tick(q, now2);
+    return (_a = r.items[0]) != null ? _a : null;
+  };
+  var dismiss = (q, now2) => show({ items: tick(q, now2).items.slice(1), shownAt: now2 }, now2);
+
+  // src/data/version.json
+  var version_default = { version: "0.5.0" };
+
   // src/render/isoart.ts
   var ISO_ATLAS = "data:image/png;base64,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";
   var ISO_RECTS = { "b_office": [0, 0, 52, 87], "b_hospital": [53, 0, 45, 66], "b_shop": [99, 0, 55, 50], "b_factory": [155, 0, 53, 49], "b_industrial": [0, 88, 58, 48], "b_school": [59, 88, 55, 48], "b_corner": [115, 88, 39, 35], "b_plaza": [155, 88, 60, 34], "van_ne": [216, 88, 30, 24], "van_sw": [0, 137, 26, 24] };
@@ -2142,57 +2896,144 @@ body.tutoring { padding-bottom: 55vh; } /* room to scroll bottom-of-page targets
   var trades_default = [
     {
       id: "ext",
-      name: "Extinguisher Tech",
+      name: "Extinguisher Techs",
       short: "Extinguisher",
-      cred: "NFPA 10 trained tech, ULC-listed service agency"
+      emoji: "\u{1F9EF}",
+      icon: "icon_extinguisher",
+      cred: "NFPA 10 trained tech, ULC-listed service agency",
+      ranks: [
+        "Apprentice",
+        "NFPA 10 Tech",
+        "Senior Tech"
+      ],
+      does: "Monthly inspections, annual maintenance, recharges"
     },
     {
       id: "fa",
-      name: "Fire Alarm Tech",
+      name: "Fire Alarm Techs",
       short: "Fire Alarm",
-      cred: "CFAA-registered fire alarm technician"
+      emoji: "\u{1F514}",
+      icon: "icon_panel",
+      cred: "CFAA-registered fire alarm technician",
+      ranks: [
+        "Apprentice",
+        "CFAA Tech",
+        "Senior CFAA Tech"
+      ],
+      does: "Annuals (S536), quarterlies, verifications (S537), troubles, FA repairs, emergency lighting inspections"
     },
     {
       id: "spr",
-      name: "Sprinkler Fitter",
+      name: "Sprinkler Techs",
       short: "Sprinkler",
-      cred: "427A Sprinkler & Fire Protection Installer"
+      emoji: "\u{1F4A7}",
+      icon: "icon_sprinkler",
+      cred: "427A Sprinkler & Fire Protection Installer",
+      ranks: [
+        "Apprentice",
+        "427A Fitter",
+        "Senior Fitter"
+      ],
+      does: "Inspections, NFPA 25 quarterly & annual, flow tests, fire pumps, burst pipes"
     },
     {
       id: "elec",
-      name: "Electrician",
+      name: "Electricians",
       short: "Electrician",
-      cred: "309A Construction & Maintenance Electrician"
-    },
-    {
-      id: "any",
-      name: "Any trade",
-      short: "Any trade",
-      cred: "Whoever's closest with the right part"
+      emoji: "\u26A1",
+      icon: "icon_emlight",
+      cred: "309A Construction & Maintenance Electrician",
+      ranks: [
+        "Apprentice",
+        "309A Electrician",
+        "Senior Electrician"
+      ],
+      does: "Installs or relocates FA panels and installs emergency lighting, on GC projects. A CFAA tech then verifies (S537)."
     }
   ];
 
   // src/data/info.json
   var info_default = {
-    tap: { title: "Inspect (tap)", body: "Do one job yourself, right now. Pays cash and reputation every tap. Now and then it turns into a rush job that pays 5x." },
-    hire: { title: "Hire tech", body: "Adds a tech to this job's crew. They wait in the shop until you send them out. Every hire costs a bit more than the last. Hired techs draw payroll, even on the bench." },
-    send: { title: "Send out", body: "Puts a waiting tech in a van. Only techs out on the road earn money and reputation." },
-    sendall: { title: "Send all", body: "Sends every waiting tech out at once." },
-    rush: { title: "Rush calls", body: "Somebody needs a tech NOW. Tap Take the call a few times before the timer runs out for a big bonus. Rush calls only come in while you are playing." },
-    mike: { title: "Mike's radio", body: "Nuisance calls. Talk the super through it (might fix it and keep Mike in the shop) or send Mike, who takes a van and a tech with him. Fridays are worse. Real Fridays and in-game Fridays stack." },
-    gc: { title: "GC projects", body: "One-off jobs from general contractors: S537 verifications, retrofits, acceptance tests. Accept to tie up techs of one trade for a while. They come back with a lump sum and reputation." },
-    kyle: { title: "Kyle (apprentice)", body: "Kyle wanders off with a van now and then. Find him to get his crew working again. You can try to fire him. Somebody always talks you out of it." },
-    manager: { title: "Service Manager", body: "Hires, sends out and buys shop and office items by best return, even while you are away. Saves up for a big item when it is a few minutes away. Shows the last buy and what it is going for next." },
-    speed: { title: "Speed", body: "Play at 1x, 2x or 4x. Everything runs faster while the game is open: income, calls, the calendar. Away time is always 1x." },
-    menu: { title: "Menu", body: "Achievements, stats, how to play, credits and reset save." },
-    costs: { title: "The books", body: "Real shop costs: payroll for every hired tech (the bench too), van and tool wear, and tax on profit. Costs are capped, so the shop never goes into debt." },
-    calendar: { title: "Calendar", body: "An in-game day lasts a few real minutes. The season comes from the real month and changes the calls you get. Winter means frozen pipes." },
-    clients: { title: "Clients", body: "Reputation wins new clients. Each client buys several services. A service bought by more clients pays more (shorter drives between jobs)." },
-    shop: { title: "Shop", body: "Vans make every job faster. Gear makes every job pay more. Office staff run the place for you. Tiers unlock in order." },
-    buylog: { title: "Recent buys", body: "The Service Manager's last 10 purchases." },
-    inspector: { title: "Fire inspector", body: "Inspector Novak drops by a client. If you have techs working the services that client buys, you pass: reputation and a better review. Fail and you pay a small fine." },
-    reviews: { title: "Client reviews", body: "Each client rates you out of 5 stars. Your average sets a reputation bonus (or penalty). Keep crews on every service your clients buy." },
-    trades: { title: "The trades", body: "Extinguisher: NFPA 10 trained tech, ULC-listed service agency. Fire Alarm: CFAA-registered tech. Sprinkler: 427A fitter. Electrician: 309A, for emergency lighting. Repairs: any trade." }
+    tap: {
+      title: "Do a job (tap)",
+      body: "Do this trade's best job yourself, right now. Pays cash and reputation every tap. Now and then it turns into a rush job that pays 5x."
+    },
+    hire: {
+      title: "Hire tech",
+      body: "Hires an apprentice into this trade. They wait in the shop until you send them out. Every hire costs a bit more than the last. Hired techs draw payroll, even on the bench."
+    },
+    send: {
+      title: "Send out",
+      body: "Puts a waiting tech in a van. Only techs out on the road earn money and reputation."
+    },
+    sendall: {
+      title: "Send all",
+      body: "Sends every waiting tech out at once."
+    },
+    rush: {
+      title: "Rush calls",
+      body: "Somebody needs a tech NOW. Tap Take the call a few times before the timer runs out for a big bonus. Rush calls only come in while you are playing."
+    },
+    mike: {
+      title: "Mike's radio",
+      body: "Nuisance calls. Talk the super through it (might fix it and keep Mike in the shop) or send Mike, who takes a van and a tech with him. Fridays are worse. Real Fridays and in-game Fridays stack."
+    },
+    gc: {
+      title: "GC projects",
+      body: "One-off jobs from general contractors: S537 verifications, retrofits, acceptance tests. Accept to tie up techs of one trade for a while. They come back with a lump sum and reputation."
+    },
+    kyle: {
+      title: "Kyle (apprentice)",
+      body: "Kyle wanders off with a van now and then. Find him to get his crew working again. You can try to fire him. Somebody always talks you out of it."
+    },
+    manager: {
+      title: "Service Manager",
+      body: "Hires, sends out and buys shop and office items by best return, even while you are away. Saves up for a big item when it is a few minutes away. Shows the last buy and what it is going for next."
+    },
+    speed: {
+      title: "Speed",
+      body: "Play at 1x, 2x, 5x or 10x. Income and the calendar run faster while the game is open. Calls, GC projects and visits never run faster than 2x, so 10x doesn't bury you in phone calls. Away time is always 1x."
+    },
+    menu: {
+      title: "Menu",
+      body: "Achievements, stats, how to play, credits and reset save."
+    },
+    costs: {
+      title: "The books",
+      body: "Real shop costs: payroll for every hired tech (the bench too), van and tool wear, and tax on profit. Costs are capped, so the shop never goes into debt."
+    },
+    calendar: {
+      title: "Calendar",
+      body: "An in-game day lasts a few real minutes. The season comes from the real month and changes the calls you get. Winter means frozen pipes."
+    },
+    clients: {
+      title: "Clients",
+      body: "Reputation wins new clients. Each client buys several services. A service bought by more clients pays more (shorter drives between jobs)."
+    },
+    shop: {
+      title: "Shop",
+      body: "Vans make every job faster. Gear makes every job pay more. Office staff run the place for you. Tiers unlock in order."
+    },
+    buylog: {
+      title: "Recent buys",
+      body: "The Service Manager's last 10 purchases."
+    },
+    inspector: {
+      title: "Fire inspector",
+      body: "Inspector Novak drops by a client. If you have techs working the services that client buys, you pass: reputation and a better review. Fail and you pay a small fine."
+    },
+    reviews: {
+      title: "Client reviews",
+      body: "Each client rates you out of 5 stars. Your average sets a reputation bonus (or penalty). Keep crews on every service your clients buy."
+    },
+    trades: {
+      title: "The trades",
+      body: "Four trades. Hire by trade: new techs start as apprentices. Train them to credentialed (NFPA 10 tech, CFAA tech, 427A fitter, 309A electrician), then senior. Higher ranks bill more and do the big jobs.\n\nClients send their jobs to the matching trade: more clients, more work.\n\nElectricians work GC projects: they install or relocate FA panels. A CFAA tech then verifies it (S537)."
+    },
+    train: {
+      title: "Train",
+      body: "Sends an apprentice for their credential (CFAA, 427A, NFPA 10 or 309A), or makes a credentialed tech senior. Credentialed techs bill 2x and can do annuals and NFPA 25 work; seniors bill 4x and can do fire pumps."
+    }
   };
 
   // src/data/lines.json
@@ -2212,33 +3053,45 @@ body.tutoring { padding-bottom: 55vh; } /* room to scroll bottom-of-page targets
       admin: "Filing system. Not 'the dashboard of the van'. Huh.",
       manager: "Finally someone to blame.",
       accountant: "Great. Now someone's counting my coffees.",
-      "hire:extinguisher": "First hire. Kid's mounting extinguishers like he's hanging a picture. Close enough.",
-      "hire:alarm": "Somebody else gets to explain why the alarm's going off. Nice.",
-      "hire:annual": "S536 guy. Speaks fluent trouble signal.",
-      "hire:sprinkler": "He'll find the closed valve. Everybody always finds a closed valve.",
-      "hire:nfpa25q": "Checks the FDC. Finds a pop can in it. Every time.",
-      "hire:nfpa25a": "Trip test day. Somebody tell the hospital it's just us.",
-      "hire:pump": "Pump guy. He'll sit in a hot pump room for an hour and love it.",
       coordinator: "A coordinator. Books the little jobs so I don't have to pretend to.",
-      "hire:emlight_m": "Light checker. Push the test button, wait, write 'OK'. Living the dream.",
-      "hire:repairs": "Repair guy. Fixes what the inspection found. Mostly.",
-      "hire:emlight_a": "Ninety-minute battery test. Bring a chair. And a book."
+      "hire:ext": "First hire. Kid's mounting extinguishers like he's hanging a picture. Close enough.",
+      "hire:fa": "Somebody else gets to explain why the alarm's going off. Nice.",
+      "hire:spr": "He'll find the closed valve. Everybody always finds a closed valve.",
+      "hire:elec": "Electrician. Panels, conduit, emergency lights. He'll want the GC's schedule in writing.",
+      "train:ext:1": "NFPA 10 course done. Now he knows why the hydro date matters.",
+      "train:fa:1": "CFAA tech. Speaks fluent trouble signal now.",
+      "train:spr:1": "427A ticket. Checks the FDC. Finds a pop can in it. Every time.",
+      "train:elec:1": "309A. He can sign his own work now. Don't let it go to his head.",
+      "train:ext:2": "Senior extinguisher tech. Can spot an expired tag from the parking lot.",
+      "train:fa:2": "Senior CFAA tech. Hasn't been surprised by a panel since 2009.",
+      "train:spr:2": "Senior fitter. He'll sit in a hot pump room for an hour and love it.",
+      "train:elec:2": "Senior electrician. Brings his own lunch and his own ladder."
     },
     tutorial: [
       {
         sel: '#jobs [data-act="tap"]',
-        title: "Inspect",
-        line: "Tap it. Job gets done. Wow. Riveting stuff."
+        title: "Do a job",
+        line: "Four trades: extinguishers, fire alarm, sprinklers, electricians. Tap a trade's red button and do one of its jobs yourself. Riveting."
       },
       {
         sel: '#jobs [data-act="hire"]',
-        title: "Hire tech",
-        line: "Hire a tech. More bodies, more coffee runs. Your money."
+        title: "Hire by trade",
+        line: "Hire an apprentice into a trade. Clients send each trade its own work, so hire where the work is. Your money."
       },
       {
         sel: '#jobs [data-act="send"]',
         title: "Send out",
         line: "Send a tech out. They'll take their sweet time, same as I would."
+      },
+      {
+        sel: "#jobs .train-row",
+        title: "Ranks",
+        line: "Train apprentices up: CFAA, 427A, 309A, NFPA 10. Credentialed techs bill double and do the annuals. Seniors do the fire pumps. And whine more."
+      },
+      {
+        sel: "#jobs .chips",
+        title: "Work",
+        line: "The chips are the work a trade gets. Grey means you need that client. Orange means you need a credentialed tech. Simple. Ha."
       },
       {
         sel: "#sendall",
@@ -2253,7 +3106,7 @@ body.tutoring { padding-bottom: 55vh; } /* room to scroll bottom-of-page targets
       {
         sel: "#rush",
         title: "Rush calls",
-        line: "Rush call. Someone pulled a station for fun again. Grab it if you want the cash."
+        line: "Rush call. A real one: burst pipe, panel in alarm, dead fire pump. Grab it fast, it pays."
       },
       {
         sel: "#mike-stat, #mike-call",
@@ -2293,7 +3146,7 @@ body.tutoring { padding-bottom: 55vh; } /* room to scroll bottom-of-page targets
       {
         sel: "#speed",
         title: "Speed",
-        line: "Speed button. 4x. Like me on a Friday, heading home."
+        line: "Speed button. 10x. Like me on a Friday, heading home."
       },
       {
         sel: "#calendar",
@@ -2323,8 +3176,10 @@ body.tutoring { padding-bottom: 55vh; } /* room to scroll bottom-of-page targets
     ],
     title: {
       tag: "Extinguishers, alarms, sprinklers. Tags and paperwork. No sirens.",
-      start: "Tap to start",
-      continue: "Tap to continue"
+      start: "Just start",
+      continue: "Tap to continue",
+      howto: "\u25B6 Watch how to play",
+      ask: "First time? Mike can show you how it works (about a minute). Or just start: it's always in the \u2630 menu."
     }
   };
 
@@ -2362,24 +3217,38 @@ body.tutoring { padding-bottom: 55vh; } /* room to scroll bottom-of-page targets
     return i;
   }
   function build() {
+    var _a, _b;
     const jobs = $("jobs"), ups = $("upgrades"), cl = $("clients");
     jobs.textContent = "";
     ups.textContent = "";
     cl.textContent = "";
     for (const j of JOBS) {
-      const c = el("div", "card");
+      const tr = TRADES[j.id];
+      const c = el("div", "card trade-card");
       c.dataset.id = j.id;
       const top = el("div", "card-top");
       const tx = el("div", "card-text");
-      const tr = TRADES[j.trade];
-      tx.append(el("div", "card-name", j.name), el("div", "card-tag", j.tag), el("span", "trade", tr ? tr.short : j.trade));
+      tx.append(el("div", "card-name", j.name), el("div", "card-tag", j.tag), el("div", "ranks", ""));
       top.append(pix(j.icon), tx, infoBtn("job:" + j.id, j.name));
       const info2 = el("div", "card-info techs", "");
+      const chips = el("div", "chips");
+      for (const w of crewWork(j.id)) {
+        const ch = el("span", "chip");
+        ch.dataset.w = w.id;
+        ch.append(el("span", "chip-main", `${w.emoji} ${w.short}`), el("span", "chip-why", ""));
+        chips.append(ch);
+      }
+      if (!crewWork(j.id).length) chips.append(el("span", "chip on elec-note", "\u{1F3D7}\uFE0F GC projects only: FA panel installs and relocations, emergency lighting installs"));
       const bar = el("div", "bar");
       bar.append(el("i"));
+      if (!crewWork(j.id).length) bar.style.display = "none";
       const row = el("div", "btns");
-      row.append(btn("tap", j.id, "Inspect"), btn("hire", j.id, "Hire tech"), btn("send", j.id, "Send out"));
-      c.append(top, info2, bar, row);
+      if (j.tapLabel) row.append(btn("tap", j.id, j.tapLabel));
+      row.append(btn("hire", j.id, "Hire apprentice"));
+      if (crewWork(j.id).length) row.append(btn("send", j.id, "Send out"));
+      const row2 = el("div", "btns train-row");
+      row2.append(btn("train", j.id + ":1", "Train \u2192 " + ((_b = (_a = tr == null ? void 0 : tr.ranks) == null ? void 0 : _a[1]) != null ? _b : "credentialed")), btn("train", j.id + ":2", "Make senior"));
+      c.append(top, info2, chips, bar, row, row2);
       jobs.append(c);
     }
     for (const cdef of CLIENTS) {
@@ -2388,8 +3257,8 @@ body.tutoring { padding-bottom: 55vh; } /* room to scroll bottom-of-page targets
       const top = el("div", "card-top");
       const tx = el("div", "card-text");
       tx.append(el("div", "card-name", cdef.name), el("div", "card-tag", cdef.bonusText), el("div", "svc", cdef.services.map((id) => {
-        var _a, _b;
-        return (_b = (_a = jobDef(id)) == null ? void 0 : _a.emoji) != null ? _b : "";
+        var _a2, _b2;
+        return (_b2 = (_a2 = workDef(id)) == null ? void 0 : _a2.emoji) != null ? _b2 : "";
       }).join(" ")));
       top.append(el("div", "icon", cdef.icon), tx);
       c.append(top, el("div", "card-info cstatus", ""));
@@ -2420,6 +3289,15 @@ body.tutoring { padding-bottom: 55vh; } /* room to scroll bottom-of-page targets
     $("tut-img").src = ICONS.mike_neutral || "";
     $("bubble-img").src = ICONS.mike_smug || ICONS.mike_neutral || "";
     setText($("title-tag"), lines_default.title.tag);
+    setText($("title-ask"), lines_default.title.ask || "");
+    setText($("title-howto"), lines_default.title.howto || "Watch how to play");
+    setText($("version"), `Fire Protection Idle v${version_default.version} \xB7 saves on this phone`);
+    document.querySelectorAll(".ver").forEach((e) => setText(e, "v" + version_default.version));
+    $("toast").addEventListener("click", dismissToast);
+    $("bubble").addEventListener("click", () => {
+      clearTimeout(bubbleTimer);
+      $("bubble").classList.remove("show");
+    });
   }
   function setSub(b, text, disabled) {
     if (!b) return;
@@ -2441,7 +3319,8 @@ body.tutoring { padding-bottom: 55vh; } /* room to scroll bottom-of-page targets
   }
   var starStr = (v) => "\u2605" + v.toFixed(1);
   function render(s, nowMs) {
-    var _a, _b, _c, _d, _e, _f;
+    var _a, _b, _c, _d, _e, _f, _g, _h;
+    placeSoon();
     const bk = books(s);
     setText($("cash"), "$" + fmt(s.cash));
     setText($("rate"), "$" + fmt(bk.net) + "/s");
@@ -2459,26 +3338,55 @@ body.tutoring { padding-bottom: 55vh; } /* room to scroll bottom-of-page targets
     let waiting = 0;
     for (const j of JOBS) {
       const c = document.querySelector(`#jobs .card[data-id="${j.id}"]`);
-      const st = s.jobs[j.id];
-      c.classList.toggle("locked", !st.unlocked);
-      const q = (a) => c.querySelector(`[data-act="${a}"]`);
-      c.querySelector(".btns").style.display = st.unlocked ? "" : "none";
-      c.querySelector(".bar").style.display = st.unlocked ? "" : "none";
-      if (st.unlocked) {
-        const idle = idleTechs(s, j.id);
-        waiting += idle;
-        const n = jobClients(s, j.id);
-        setText(c.querySelector(".techs"), `Techs: ${st.techs} \xB7 out ${st.out} \xB7 $${fmt(jobRate(s, j.id))}/s` + (n > 1 ? ` \xB7 ${n} clients` : ""));
-        setSub(q("tap"), "+$" + fmt(tapValue(s, j.id)), false);
-        const hc = hireCost(s, j.id);
-        setSub(q("hire"), hc === Infinity ? "Max crew" : "$" + fmt(hc), !(hc <= s.cash));
-        setSub(q("send"), idle > 0 ? idle + " waiting" : "none waiting", idle <= 0);
-        const cycle = Math.max(3, j.baseSeconds / speed);
-        const frac = st.out > 0 ? nowMs / 1e3 % cycle / cycle : 0;
-        c.querySelector(".bar i").style.width = (frac * 100).toFixed(0) + "%";
+      const st = s.jobs[j.id], tr = TRADES[j.id];
+      const q = (a, id = j.id) => c.querySelector(`[data-act="${a}"][data-id="${id}"]`);
+      const n = rankCounts(s, j.id);
+      const names = (_a = tr == null ? void 0 : tr.ranks) != null ? _a : ["Apprentice", "Credentialed", "Senior"];
+      setText(c.querySelector(".ranks"), `${n[0]} ${names[0]} \xB7 ${n[1]} ${names[1]} \xB7 ${n[2]} ${names[2]}`);
+      const fed = fedWork(s, j.id);
+      const isElec = !crewWork(j.id).length;
+      const idle = isElec ? 0 : idleTechs(s, j.id);
+      waiting += idle;
+      c.classList.toggle("locked", !isElec && !fed.length);
+      if (isElec) {
+        const busy = s.gc ? ((_b = s.gc.pulled) == null ? void 0 : _b[j.id]) || 0 : 0;
+        setText(c.querySelector(".techs"), `Crew: ${st.techs}` + (busy ? ` \xB7 ${busy} on a GC project` : " \xB7 ready for GC projects"));
+      } else if (!fed.length) {
+        const first = CLIENTS.find((cl) => cl.services.some((id) => {
+          var _a2;
+          return ((_a2 = workDef(id)) == null ? void 0 : _a2.crew) === j.id;
+        }));
+        setText(c.querySelector(".techs"), `Crew: ${st.techs} \xB7 \u{1F512} no work yet: win ${(_c = first == null ? void 0 : first.name) != null ? _c : "a client"} (\u2B50 ${fmt(first ? clientRepNeeded(first.id) : 0)} rep)`);
       } else {
-        setText(c.querySelector(".techs"), `\u{1F512} Win ${clientDef(j.client).name} (\u2B50 ${fmt(clientRepNeeded(j.client))} rep)`);
+        setText(c.querySelector(".techs"), `Crew: ${st.techs} \xB7 out ${st.out} \xB7 $${fmt(jobRate(s, j.id))}/s`);
       }
+      const work = workingByRank(s, j.id);
+      for (const w of crewWork(j.id)) {
+        const ch = c.querySelector(`.chip[data-w="${w.id}"]`);
+        const isFed = fed.some((f) => f.id === w.id);
+        const hasRank = n.slice(w.minRank).reduce((a, b) => a + b, 0) > 0;
+        const working = work.slice(w.minRank).reduce((a, b) => a + b, 0) > 0;
+        const buyer = CLIENTS.find((cl) => cl.services.includes(w.id));
+        const rn = names[w.minRank];
+        const why = !isFed ? `needs ${(_d = buyer == null ? void 0 : buyer.name) != null ? _d : "a client"}` : !hasRank ? w.minRank === 0 ? "hire an apprentice" : `needs ${/^[AEIOU]/i.test(rn) ? "an" : "a"} ${rn}` : "";
+        ch.className = "chip " + (!isFed ? "off" : !hasRank ? "rank" : working ? "on" : "idle");
+        setText(ch.querySelector(".chip-why"), why ? " \xB7 " + why : "");
+      }
+      if (j.tapLabel) {
+        const tv = tapValue(s, j.id);
+        setSub(q("tap"), tv > 0 ? "+$" + fmt(tv) : "no clients yet", !(tv > 0));
+      }
+      const hc = hireCost(s, j.id);
+      setSub(q("hire"), hc === Infinity ? "Max crew" : "$" + fmt(hc), !(hc <= s.cash));
+      if (!isElec) setSub(q("send"), idle > 0 ? idle + " waiting" : "none waiting", idle <= 0);
+      for (const r2 of [1, 2]) {
+        const tc = trainCost(s, j.id, r2);
+        setSub(q("train", j.id + ":" + r2), tc === Infinity ? r2 === 1 ? "no apprentice" : `no ${names[1]}` : "$" + fmt(tc), !(tc <= s.cash));
+      }
+      const top = fed[fed.length - 1];
+      const cycle = Math.max(3, ((_e = top == null ? void 0 : top.seconds) != null ? _e : 6) / speed);
+      const frac = st.out > 0 && !isElec ? nowMs / 1e3 % cycle / cycle : 0;
+      c.querySelector(".bar i").style.width = (frac * 100).toFixed(0) + "%";
     }
     const sa = $("sendall");
     sa.disabled = waiting <= 0;
@@ -2537,13 +3445,22 @@ body.tutoring { padding-bottom: 55vh; } /* room to scroll bottom-of-page targets
     const gc = $("gc"), gb = $("gc-btns");
     gc.classList.remove("idle");
     if (s.gcOffer) {
-      const o = s.gcOffer, tr = TRADES[o.trade];
+      const o = s.gcOffer;
+      const crew = Object.entries(o.crew && Object.keys(o.crew).length ? o.crew : { [o.trade]: o.techs });
+      const need = crew.map(([t, k]) => {
+        var _a2, _b2;
+        return `${k} ${(_b2 = (_a2 = TRADES[t]) == null ? void 0 : _a2.short) != null ? _b2 : t}`;
+      }).join(" + ");
       gc.classList.add("offer");
       setText($("gc-head"), `\u{1F3D7}\uFE0F ${o.gc}: ${o.name}`);
-      setText($("gc-line"), `"${o.pitch}" Needs ${o.techs} ${(_a = tr == null ? void 0 : tr.short) != null ? _a : o.trade} tech${o.techs > 1 ? "s" : ""} for ${fmtDuration(o.seconds)} \xB7 pays $${fmt(o.pay)}`);
+      setText($("gc-line"), `"${o.pitch}" Needs ${need} for ${fmtDuration(o.seconds)} \xB7 pays $${fmt(o.pay)}`);
       gb.style.display = "";
       const ok = canAccept(s);
-      setSub(gb.querySelector('[data-act="gc-accept"]'), ok ? `${tradeTechs(s, o.trade)} ${(_b = tr == null ? void 0 : tr.short) != null ? _b : ""} techs` : `need ${o.techs} ${(_c = tr == null ? void 0 : tr.short) != null ? _c : ""} techs`, !ok);
+      const short = crew.filter(([t, k]) => tradeTechs(s, t) < k).map(([t, k]) => {
+        var _a2, _b2;
+        return `${k} ${(_b2 = (_a2 = TRADES[t]) == null ? void 0 : _a2.short) != null ? _b2 : t}`;
+      }).join(" + ");
+      setSub(gb.querySelector('[data-act="gc-accept"]'), ok ? "crew ready" : `need ${short}`, !ok);
       setSub(gb.querySelector('[data-act="gc-decline"]'), `${Math.ceil(o.left)}s left`, false);
       $("gc-bar").style.width = Math.max(0, o.left / BALANCE.projects.offerSeconds * 100).toFixed(0) + "%";
     } else if (s.gc) {
@@ -2563,7 +3480,7 @@ body.tutoring { padding-bottom: 55vh; } /* room to scroll bottom-of-page targets
     const ky = $("kyle");
     if (s.kyle) {
       ky.classList.add("active");
-      setText($("kyle-head"), `\u{1F47B} Kyle's gone again (${(_e = (_d = jobDef(s.kyle.job)) == null ? void 0 : _d.short) != null ? _e : ""} crew)`);
+      setText($("kyle-head"), `\u{1F47B} Kyle's gone again (${(_g = (_f = jobDef(s.kyle.job)) == null ? void 0 : _f.short) != null ? _g : ""} crew)`);
       setText($("kyle-line"), `Last seen ${s.kyle.where}.`);
       setSub(ky.querySelector('[data-act="kyle-find"]'), `${s.kyle.taps}/${s.kyle.need}`, false);
       setSub(ky.querySelector('[data-act="kyle-fire"]'), s.kyleFireAttempts ? `tried ${s.kyleFireAttempts}x` : "", false);
@@ -2573,7 +3490,7 @@ body.tutoring { padding-bottom: 55vh; } /* room to scroll bottom-of-page targets
     setText($("mgr-note"), managerNote(s));
     const list = $("buy-log-list");
     const items = s.buyLog || [];
-    if (list.childElementCount !== items.length || items[0] && ((_f = list.firstElementChild) == null ? void 0 : _f.textContent) !== items[0].text) {
+    if (list.childElementCount !== items.length || items[0] && ((_h = list.firstElementChild) == null ? void 0 : _h.textContent) !== items[0].text) {
       list.textContent = "";
       for (const b of items) list.append(el("li", "", b.text));
     }
@@ -2609,29 +3526,71 @@ body.tutoring { padding-bottom: 55vh; } /* room to scroll bottom-of-page targets
     }
   }
   var floatCount = () => $("floats").childElementCount;
-  var queue = [];
+  var tq = empty();
   var toastTimer = 0;
-  var showing = "";
-  function toast(text) {
-    if (text === showing || queue.includes(text)) return;
-    queue.push(text);
-    if (queue.length > 4) queue.splice(0, queue.length - 4);
-    if (!showing) nextToast();
+  function toast(text, key) {
+    tq = push(tq, text, performance.now(), key);
+    paintToast();
   }
-  function nextToast() {
-    const t = $("toast");
-    const n = queue.shift();
-    if (!n) {
-      showing = "";
+  function paintToast() {
+    const now2 = performance.now();
+    tq = tick(tq, now2);
+    const t = $("toast"), c = tq.items[0];
+    clearTimeout(toastTimer);
+    if (!c) {
       t.style.display = "none";
+      t.textContent = "";
       return;
     }
-    showing = n;
-    t.textContent = n;
+    if (t.textContent !== c.text) t.textContent = c.text;
     t.style.display = "block";
-    clearTimeout(toastTimer);
-    toastTimer = setTimeout(nextToast, queue.length ? 1800 : 2600);
+    placeToast();
+    toastTimer = setTimeout(paintToast, Math.max(16, c.until - now2 + 5));
   }
+  var TOAST_TOP = 84;
+  function placeToast() {
+    const t = $("toast");
+    if (t.style.display !== "block") return;
+    const th = t.offsetHeight, tw = t.offsetWidth, left = (innerWidth - tw) / 2, right = left + tw;
+    const rects = [];
+    for (const e of document.querySelectorAll("button, [data-act]")) {
+      if (t.contains(e)) continue;
+      const r = e.getBoundingClientRect();
+      if (r.width > 0 && r.height > 0 && r.bottom > 0 && r.top < innerHeight && r.right > left && r.left < right) rects.push(r);
+    }
+    const over = (top) => rects.reduce((a, r) => a + Math.max(0, Math.min(r.bottom, top + th) - Math.max(r.top, top)) * Math.max(0, Math.min(r.right, right) - Math.max(r.left, left)), 0);
+    const cur = parseFloat(t.style.top) || TOAST_TOP;
+    if (over(cur) === 0 && t.style.top) return;
+    let best = TOAST_TOP, bo = over(TOAST_TOP);
+    for (let top = 4; bo > 0 && top + th <= innerHeight - 4; top += 4) {
+      const o = over(top);
+      if (o < bo || o === bo && Math.abs(top - TOAST_TOP) < Math.abs(best - TOAST_TOP)) {
+        best = top;
+        bo = o;
+      }
+    }
+    t.style.top = best + "px";
+  }
+  var placeQueued = false;
+  var placeSoon = () => {
+    if (placeQueued) return;
+    placeQueued = true;
+    requestAnimationFrame(() => {
+      placeQueued = false;
+      placeToast();
+    });
+  };
+  addEventListener("scroll", placeSoon, { passive: true });
+  addEventListener("resize", placeSoon);
+  function dismissToast() {
+    tq = dismiss(tq, performance.now());
+    paintToast();
+  }
+  var toastInfo = () => {
+    var _a;
+    const c = current(tq, performance.now());
+    return { text: (_a = c == null ? void 0 : c.text) != null ? _a : "", leftMs: c ? c.until - performance.now() : 0, queued: tq.items.length };
+  };
   function showWelcome(lines) {
     setText($("modal-title"), "Welcome back to the shop");
     setText($("modal-body"), lines.join("\n"));
@@ -2669,7 +3628,7 @@ body.tutoring { padding-bottom: 55vh; } /* room to scroll bottom-of-page targets
     b.style.top = Math.max(8, Math.min(innerHeight - bh - 8, y)) + "px";
     b.style.setProperty("--tail", Math.max(14, Math.min(bw - 14, cx - x)) + "px");
     clearTimeout(bubbleTimer);
-    bubbleTimer = setTimeout(() => b.classList.remove("show"), 3800);
+    bubbleTimer = setTimeout(() => b.classList.remove("show"), readMs(text) + 800);
   }
   var firstBuyLine = (key) => lines_default.firstBuy[key] || "";
   function sheet(title, body2, buttons = []) {
@@ -2698,18 +3657,21 @@ body.tutoring { padding-bottom: 55vh; } /* room to scroll bottom-of-page targets
     $("sheet").classList.remove("show");
   }
   function info(key, s) {
-    var _a, _b;
+    var _a, _b, _c;
     if (key.startsWith("job:")) {
       const j = jobDef(key.slice(4));
-      const tr = TRADES[j.trade];
-      const buyers = CLIENTS.filter((c) => c.services.includes(j.id)).map((c) => (s.clients[c.id] ? "\u2705 " : "\u{1F512} ") + c.name).join(", ");
-      sheet(`${j.emoji} ${j.name}`, `${j.tag}
+      const tr = TRADES[j.id];
+      const work = crewWork(j.id).map((w) => {
+        var _a2, _b2;
+        return `${w.emoji} ${w.name}${w.minRank ? ` (${(_b2 = (_a2 = tr == null ? void 0 : tr.ranks) == null ? void 0 : _a2[w.minRank]) != null ? _b2 : "credentialed"}+)` : ""}: ${CLIENTS.filter((c) => c.services.includes(w.id)).map((c) => (s.clients[c.id] ? "\u2705 " : "\u{1F512} ") + c.name).join(", ")}`;
+      }).join("\n");
+      sheet(`${j.emoji} ${j.name}`, `${(_a = tr == null ? void 0 : tr.does) != null ? _a : ""}
 
-Trade: ${(_a = tr == null ? void 0 : tr.name) != null ? _a : j.trade}. ${(_b = tr == null ? void 0 : tr.cred) != null ? _b : ""}
+Ranks: ${((_b = tr == null ? void 0 : tr.ranks) != null ? _b : []).join(" \u2192 ")}. ${(_c = tr == null ? void 0 : tr.cred) != null ? _c : ""}
 
-Bought by: ${buyers}
+${work || "No recurring work: electricians go out on GC projects."}
 
-Each tech bills $${fmt(jobRatePerTech(s, j.id))}/s while out. More clients buying it = a bonus.`);
+A new apprentice bills $${fmt(jobRatePerTech(s, j.id))}/s while out. Credentialed techs bill 2x and seniors 4x, and they do the bigger jobs.`);
       return;
     }
     const d = info_default[key];
@@ -2759,6 +3721,8 @@ Today: Day ${g.day + 1}, ${g.name}. Next day in ${fmtDuration(g.left)}.`;
   }
   function showTitle(returning) {
     setText($("title-go"), returning ? lines_default.title.continue : lines_default.title.start);
+    $("title-howto").style.display = returning ? "none" : "";
+    $("title").classList.toggle("first", !returning);
     $("title").classList.add("show");
   }
   function hideTitle() {
@@ -3078,33 +4042,37 @@ Today: Day ${g.day + 1}, ${g.name}. Next day in ${fmtDuration(g.left)}.`;
     return intersections().some((p) => overlapArea(r, { x: p.x - 16, y: p.y - 16, w: 32, h: 32 }) > 0);
   }
   function fleet(s) {
-    var _a, _b;
     const open = new Set(unlockedClients(s));
     const all = parkingSlots().filter((p) => open.has(p.building));
     const used = /* @__PURE__ */ new Set();
     const taken = [];
-    const pick = (prefer, job) => {
-      const buyers = CLIENTS.filter((c) => c.services.includes(job)).map((c) => c.id);
+    const pick = (prefer) => {
       const free = (p) => !used.has(p.building + "#" + p.slot) && !taken.some((r) => overlapArea(inflate(r, MIN_GAP), p.rect) > 0);
-      const hit = all.find((p) => p.building === prefer && free(p)) || all.find((p) => buyers.includes(p.building) && free(p)) || all.find(free);
+      const hit = all.find((p) => p.building === prefer && free(p));
       if (hit) {
         used.add(hit.building + "#" + hit.slot);
         taken.push(hit.rect);
       }
       return hit;
     };
+    const crews = JOBS.map((j) => {
+      const w = workingByRank(s, j.id).reduce((a, b) => a + b, 0);
+      const fed = fedWork(s, j.id);
+      const buyers = CLIENTS.filter((c) => open.has(c.id) && c.services.some((id) => fed.some((f) => f.id === id))).map((c) => c.id);
+      const secs = fed.length ? Math.max(...fed.map((f) => f.seconds)) : 6;
+      return { id: j.id, n: Math.min(w, buyers.length), buyers, secs };
+    }).filter((c) => c.n > 0);
+    const want = [];
+    for (let k = 0; want.length < map_default.maxVans && crews.some((c) => c.n > k); k++) for (const c of crews) if (c.n > k && want.length < map_default.maxVans) want.push({ crew: c.id, client: c.buyers[k], secs: c.secs });
     const speed = speedMult(s);
-    const jobs = JOBS.filter((j) => s.jobs[j.id].unlocked && s.jobs[j.id].out > 0);
     const docks = shopDocks();
     const vans = [];
-    for (const j of jobs) {
-      if (vans.length >= map_default.maxVans) break;
-      const base = pick(j.client, j.id);
-      if (!base) break;
+    for (const w of want) {
+      const base = pick(w.client);
+      if (!base) continue;
       const i = vans.length;
-      const dock = docks[i];
-      const slot = { ...base, path: route(dock, base.curb) };
-      vans.push({ job: j.id, slot, cycleSeconds: Math.max(4, j.baseSeconds / speed), offset: jobs.length ? (i + 0.17) / jobs.length : 0 });
+      const slot = { ...base, path: route(docks[i % docks.length], base.curb) };
+      vans.push({ job: w.crew, slot, cycleSeconds: Math.max(4, w.secs / speed), offset: want.length ? (i + 0.17) / want.length : 0 });
     }
     if (s.mike) {
       const existing = s.mike.pulledJob ? vans.find((v) => v.job === s.mike.pulledJob) : void 0;
@@ -3113,7 +4081,7 @@ Today: Day ${g.day + 1}, ${g.name}. Next day in ${fmtDuration(g.left)}.`;
         existing.cycleSeconds = s.mike.duration;
         existing.offset = 0;
       } else {
-        const prefer = s.mike.pulledJob ? (_b = (_a = jobDef(s.mike.pulledJob)) == null ? void 0 : _a.client) != null ? _b : "" : "";
+        const prefer = "";
         const open2 = new Set(unlockedClients(s));
         const all2 = parkingSlots().filter((p) => open2.has(p.building));
         const clear = (p) => !vans.some((v) => v.slot.building === p.building && v.slot.slot === p.slot || overlapArea(inflate(v.slot.rect, MIN_GAP), p.rect) > 0);
@@ -3195,7 +4163,7 @@ Today: Day ${g.day + 1}, ${g.name}. Next day in ${fmtDuration(g.left)}.`;
       }
       if (!moved) break;
     }
-    return items;
+    return items.filter((it) => it.pose.phase === "work" || overlapArea(it.pose.rect, shopBay(it.slot)) !== it.pose.rect.w * it.pose.rect.h);
   }
 
   // src/logic/iso.ts
@@ -3259,13 +4227,71 @@ Today: Day ${g.day + 1}, ${g.name}. Next day in ${fmtDuration(g.left)}.`;
     resizeMap();
     addEventListener("resize", resizeMap);
     addEventListener("orientationchange", resizeMap);
+    c.addEventListener("contextrestored", mapResume);
+    c.addEventListener("contextlost", (e) => {
+      e.preventDefault();
+      lost = true;
+    });
+    try {
+      watchDpr();
+    } catch {
+    }
   }
+  var lost = false;
+  var pending = false;
+  var checkN = 0;
+  function watchDpr() {
+    const mq = matchMedia(`(resolution: ${window.devicePixelRatio || 1}dppx)`);
+    mq.addEventListener("change", () => {
+      mapResume();
+      watchDpr();
+    }, { once: true });
+  }
+  function mapResume() {
+    if (!canvas) return;
+    if (document.hidden) {
+      pending = true;
+      return;
+    }
+    pending = false;
+    lost = false;
+    resizeMap();
+    ground = null;
+    for (const k of Object.keys(derived)) delete derived[k];
+    if (atlas && atlas.complete && atlas.naturalWidth) {
+      try {
+        buildDerived();
+      } catch {
+      }
+    }
+  }
+  var mapDebug = {
+    discard() {
+      checkN = 0;
+      const all = [ground, ...Object.values(derived)].filter(Boolean);
+      for (const c of all) {
+        const w = c.width;
+        c.width = 0;
+        c.width = w;
+      }
+    },
+    hash(s, t) {
+      drawMap(s, t);
+      return canvas.toDataURL();
+    },
+    pending: () => pending
+  };
   var spritesReady = () => ready;
   function resizeMap() {
-    var _a;
+    var _a, _b;
     if (!canvas) return;
+    if (document.hidden || !(((_a = canvas.parentElement) == null ? void 0 : _a.clientWidth) > 50) || !(innerHeight > 50)) {
+      pending = true;
+      return;
+    }
+    pending = false;
     dpr = window.devicePixelRatio || 1;
-    const parentW = (((_a = canvas.parentElement) == null ? void 0 : _a.clientWidth) || innerWidth) * dpr;
+    const parentW = (((_b = canvas.parentElement) == null ? void 0 : _b.clientWidth) || innerWidth) * dpr;
     const maxH = innerHeight * 0.62 * dpr;
     scale = Math.max(1, Math.floor(Math.min(parentW / W, maxH / H)));
     canvas.width = W * scale;
@@ -3387,9 +4413,21 @@ Today: Day ${g.day + 1}, ${g.name}. Next day in ${fmtDuration(g.left)}.`;
     }
   }
   function drawMap(s, nowMs) {
-    var _a, _b;
+    var _a;
     const g = ctx;
     if (!g || !canvas || !ready || !atlas) return;
+    if (document.hidden) return;
+    if ((_a = g.isContextLost) == null ? void 0 : _a.call(g)) {
+      lost = true;
+      return;
+    }
+    if (lost || pending || (window.devicePixelRatio || 1) !== dpr) mapResume();
+    if (ground && ++checkN % 30 === 0) {
+      try {
+        if (ground.getContext("2d").getImageData(W >> 1, H >> 1, 1, 1).data[3] === 0) mapResume();
+      } catch {
+      }
+    }
     if (!ground) buildGround();
     allInteger = true;
     g.setTransform(1, 0, 0, 1, 0, 0);
@@ -3415,7 +4453,7 @@ Today: Day ${g.day + 1}, ${g.name}. Next day in ${fmtDuration(g.left)}.`;
       }
       const v = it.v, p = v.pose;
       const key = v.job + ":" + v.slot.building;
-      if (lastCycle[key] != null && p.cycle > lastCycle[key]) pops.push({ x: shopP.x, y: shopP.y - 14, t0: t, text: "+$" + fmt(((_b = (_a = jobDef(v.job)) == null ? void 0 : _a.baseValue) != null ? _b : 0) * val) });
+      if (lastCycle[key] != null && p.cycle > lastCycle[key]) pops.push({ x: shopP.x, y: shopP.y - 14, t0: t, text: "+$" + fmt(tapValue(s, v.job)) });
       lastCycle[key] = p.cycle;
       const vs = vanSprite(p.facing);
       const r = ISO_RECTS[vs.name];
@@ -3524,32 +4562,43 @@ Today: Day ${g.day + 1}, ${g.name}. Next day in ${fmtDuration(g.left)}.`;
   function announceUnlocks() {
     for (const id of unlockedClients(state)) if (!knownClients.has(id)) {
       const c = clientDef(id);
-      const j = JOBS.filter((x) => x.client === id);
+      const had = new Set([...knownClients].flatMap((k) => {
+        var _a, _b;
+        return (_b = (_a = clientDef(k)) == null ? void 0 : _a.services) != null ? _b : [];
+      }));
+      const j = c.services.filter((w) => !had.has(w)).map((w) => workDef(w)).filter(Boolean);
       toast(`\u2B50 New client: ${c.name}!` + (j.length ? ` New work: ${j.map((x) => x.short).join(", ")}` : ""));
     }
     knownClients = new Set(unlockedClients(state));
   }
   initMap(document.getElementById("map"));
   var chatterAt = 0;
-  function tick() {
-    var _a, _b, _c, _d, _e, _f, _g, _h, _i, _j, _k;
+  var chatterMs = 12e3;
+  function tick2() {
+    var _a, _b, _c, _d, _e, _f, _g, _h, _i, _j, _k, _l;
     const t = now();
     const f = frame(state, t);
     if (f.away) showWelcome(awayLines(f.elapsed));
     if ((_a = f.mike) == null ? void 0 : _a.rantStarted) shake();
-    if ((_b = f.mike) == null ? void 0 : _b.ended) toast(`\u{1F4FB} Mike: ${f.mike.ended.callback}` + (f.mike.ended.signature ? ` +$${fmt(f.mike.ended.payout)}` : ""));
-    if ((_c = f.pj) == null ? void 0 : _c.offered) toast(`\u{1F3D7}\uFE0F ${f.pj.offered.gc} has a project for you`);
-    if ((_d = f.pj) == null ? void 0 : _d.done) toast(`\u{1F3D7}\uFE0F ${f.pj.done.name} done! +$${fmt(f.pj.done.pay)}`);
-    if ((_e = f.ky) == null ? void 0 : _e.vanished) toast("\u{1F47B} Kyle's gone again. Find him?");
-    if ((_f = f.ky) == null ? void 0 : _f.back) toast("\u{1F9D1}\u200D\u{1F527} " + f.ky.back);
-    if ((_g = f.iv) == null ? void 0 : _g.visit) toast(`\u{1F4DD} ${(_h = clientDef(f.iv.visit.client)) == null ? void 0 : _h.name}: ${f.iv.visit.passed ? "passed!" : "failed, fine $" + fmt(f.iv.visit.fine)} ${f.iv.visit.line}`);
-    if ((_i = f.rv) == null ? void 0 : _i.review) toast(`${"\u2605".repeat(f.rv.review.stars)} ${(_j = clientDef(f.rv.review.client)) == null ? void 0 : _j.name}: "${f.rv.review.quote}"`);
-    if (!f.away && f.elapsed.seconds < 5 && t - chatterAt > 12e3) {
+    if ((_b = f.mike) == null ? void 0 : _b.grumble) {
+      toast(f.mike.grumble, "grumble");
+      shake();
+    }
+    if ((_c = f.mike) == null ? void 0 : _c.ended) toast(`\u{1F4FB} Mike: ${f.mike.ended.callback}` + (f.mike.ended.signature ? ` +$${fmt(f.mike.ended.payout)}` : ""));
+    if ((_d = f.pj) == null ? void 0 : _d.offered) toast(`\u{1F3D7}\uFE0F ${f.pj.offered.gc} has a project for you`);
+    if ((_e = f.pj) == null ? void 0 : _e.done) toast(`\u{1F3D7}\uFE0F ${f.pj.done.name} done! +$${fmt(f.pj.done.pay)}`);
+    if ((_f = f.ky) == null ? void 0 : _f.vanished) toast("\u{1F47B} Kyle's gone again. Find him?");
+    if ((_g = f.ky) == null ? void 0 : _g.back) toast("\u{1F9D1}\u200D\u{1F527} " + f.ky.back);
+    if ((_h = f.iv) == null ? void 0 : _h.visit) toast(`\u{1F4DD} ${(_i = clientDef(f.iv.visit.client)) == null ? void 0 : _i.name}: ${f.iv.visit.passed ? "passed!" : "failed, fine $" + fmt(f.iv.visit.fine)} ${f.iv.visit.line}`);
+    if ((_j = f.rv) == null ? void 0 : _j.review) toast(`${"\u2605".repeat(f.rv.review.stars)} ${(_k = clientDef(f.rv.review.client)) == null ? void 0 : _k.name}: "${f.rv.review.quote}"`);
+    if (!f.away && f.elapsed.seconds < 5 && t - chatterAt > chatterMs) {
       chatterAt = t;
       const c = nextChatter(state);
-      setChatter(`${c.emoji} ${c.name}: ${c.line}`);
+      const line = `${c.emoji} ${c.name}: ${c.line}`;
+      chatterMs = Math.max(12e3, readMs(line));
+      setChatter(line);
     }
-    if (!f.away && f.buys.length) toast("Service manager bought: " + (((_k = state.buyLog[0]) == null ? void 0 : _k.text) || f.buys[f.buys.length - 1].reason));
+    if (!f.away && f.buys.length) toast("Service manager bought: " + (((_l = state.buyLog[0]) == null ? void 0 : _l.text) || f.buys[f.buys.length - 1].reason), "mgr");
     for (const a of f.ach) toast(`\u{1F3C6} ${a.name}: ${a.desc}`);
     announceUnlocks();
     render(state, t);
@@ -3585,6 +4634,12 @@ Today: Day ${g.day + 1}, ${g.name}. Next day in ${fmtDuration(g.left)}.`;
       if (hire(state, id)) {
         floatText2("\u{1F477} +1 tech", x, y, false, "hire:" + id);
         firstBuy("hire:" + id, rc);
+      }
+    } else if (act === "train") {
+      const [crew, r] = id.split(":");
+      if (train(state, crew, Number(r))) {
+        floatText2(Number(r) === 1 ? "\u{1F393} Credentialed" : "\u{1F393} Senior", x, y, false, "train:" + id);
+        firstBuy("train:" + id, rc);
       }
     } else if (act === "send") {
       if (dispatch(state, id, 1) > 0) floatText2("\u{1F690} Sent out", x, y, false, "send:" + id);
@@ -3684,20 +4739,34 @@ Today: Day ${g.day + 1}, ${g.name}. Next day in ${fmtDuration(g.left)}.`;
       { label: "\u{1F3C6} Achievements", on: () => sheet(`Achievements (${state.ach.length}/${ACHIEVEMENTS.length})`, achievementsNode(state)) },
       { label: "\u{1F4CA} Stats", on: () => sheet("Stats", statsText(state)) },
       { label: "\u2753 How to play", on: startTutorial },
-      { label: "\u{1F3A8} Credits", on: () => sheet("Credits", "Pixel art: made for this game with PixelLab (buildings, vans, job icons, Mike). A few icons hand-pixelled in code.\nGround, roads and trees: drawn in code.\nGame by Mike's shop. Not inspection advice.") },
+      { label: "\u{1F3A8} Credits", on: () => sheet("Credits", "Pixel art: made for this game with PixelLab (buildings, vans, trade icons, Mike). A few icons hand-pixelled in code.\nGround, roads and trees: drawn in code.\nGame by Mike's shop. Not inspection advice.") },
       { label: "\u{1F5D1}\uFE0F Reset save", id: "menu-reset", on: (ev) => resetSave(document.getElementById("menu-reset"), "\u{1F5D1}\uFE0F Reset save") }
     ]);
   }
   document.getElementById("menu-btn").addEventListener("click", openMenu);
   document.getElementById("title-go").addEventListener("click", () => {
     hideTitle();
+    if (!loaded.ok && state.tutorial === 0) {
+      state.tutorial = -1;
+      saveSoon();
+      return;
+    }
     if (state.tutorial >= 0) showTutorialStep(state.tutorial);
+  });
+  document.getElementById("title-howto").addEventListener("click", () => {
+    hideTitle();
+    startTutorial();
   });
   document.addEventListener("visibilitychange", () => {
     if (document.hidden) saveNow();
-    else tick();
+    else {
+      mapResume();
+      tick2();
+    }
   });
   window.addEventListener("pagehide", saveNow);
+  window.addEventListener("pageshow", () => mapResume());
+  window.addEventListener("focus", () => mapResume());
   window.__fci = {
     get state() {
       return state;
@@ -3707,6 +4776,18 @@ Today: Day ${g.day + 1}, ${g.name}. Next day in ${fmtDuration(g.left)}.`;
     mapRenderInfo,
     resizeMap,
     floatCount,
+    toastInfo,
+    dismissToast,
+    toast(t) {
+      toast(t);
+    },
+    mapDebug,
+    mapResume,
+    debugGrumble() {
+      const line = MIKE.grumble.lines[0];
+      toast(line, "grumble");
+      shake();
+    },
     showTitle() {
       showTitle(loaded.ok);
     },
@@ -3721,7 +4802,7 @@ Today: Day ${g.day + 1}, ${g.name}. Next day in ${fmtDuration(g.left)}.`;
     },
     debugBubble(key = "pickup") {
       const b = document.querySelector(`[data-act="upgrade"][data-id="${key}"]`) || document.querySelector('[data-act="hire"]');
-      bubble(firstBuyLine(key) || firstBuyLine("hire:extinguisher"), b.getBoundingClientRect());
+      bubble(firstBuyLine(key) || firstBuyLine("hire:ext"), b.getBoundingClientRect());
     },
     debugShowWelcome() {
       showWelcome(awayLines({
@@ -3729,22 +4810,22 @@ Today: Day ${g.day + 1}, ${g.name}. Next day in ${fmtDuration(g.left)}.`;
         capped: true,
         earned: 123456789,
         spent: 9999999,
-        byJob: { extinguisher: 1e6, alarm: 5e6, annual: 2e7, sprinkler: 9e7 },
-        hires: { alarm: 4, annual: 3 },
+        byJob: { ext: 1e6, fa: 25e6, spr: 9e7 },
+        hires: { fa: 4, spr: 3 },
         repGained: 45e5,
         unlocked: ["office", "factory", "hospital"],
         costs: { payroll: 31e6, wear: 4e6, tax: 9e6 },
-        buys: [{ kind: "hire", id: "nfpa25a", cost: 1, reason: "Hire NFPA 25 Annual: best return" }, { kind: "upgrade", id: "sprinter", cost: 1, reason: "Buy Sprinter Van: best return" }, { kind: "upgrade", id: "gauges", cost: 1, reason: "Buy Calibrated Test Gauges: best return" }]
+        buys: [{ kind: "hire", id: "spr", cost: 1, reason: "Hire Sprinkler: best value" }, { kind: "upgrade", id: "sprinter", cost: 1, reason: "Buy Sprinter Van: best return" }, { kind: "upgrade", id: "gauges", cost: 1, reason: "Buy Calibrated Test Gauges: best return" }]
       }));
     },
     debugShowRush(title) {
-      state.rush = { job: "sprinkler", left: 8, need: 6, taps: 2, title: title || rushTitle(state, "sprinkler") };
+      state.rush = { job: "spr", left: 8, need: 6, taps: 2, title: title || rushTitle(state, "spr") };
       render(state, now());
     },
     debugShowMike(choosing = false) {
-      if (state.jobs.extinguisher.out < 1) {
-        state.jobs.extinguisher.techs = Math.max(1, state.jobs.extinguisher.techs);
-        state.jobs.extinguisher.out = 1;
+      if (state.jobs.ext.out < 1) {
+        state.jobs.ext.techs = Math.max(1, state.jobs.ext.techs);
+        state.jobs.ext.out = 1;
       }
       state.daysRuined = Math.max(1, state.daysRuined);
       state.fridaysRuined = Math.max(1, state.fridaysRuined);
@@ -3757,7 +4838,7 @@ Today: Day ${g.day + 1}, ${g.name}. Next day in ${fmtDuration(g.left)}.`;
         rant: MIKE.rants[0],
         left: dur * 0.6,
         duration: dur,
-        pulledJob: "extinguisher",
+        pulledJob: "ext",
         stormed: false,
         rantAt: dur * MIKE.rantAtFraction,
         payout: MIKE.payout,
@@ -3768,15 +4849,15 @@ Today: Day ${g.day + 1}, ${g.name}. Next day in ${fmtDuration(g.left)}.`;
     },
     debugShowGC() {
       addRep(state, clientRepNeeded("plaza"));
-      state.jobs.alarm.techs = Math.max(3, state.jobs.alarm.techs);
-      state.jobs.alarm.out = state.jobs.alarm.techs;
+      state.jobs.fa.techs = Math.max(3, state.jobs.fa.techs);
+      state.jobs.fa.out = state.jobs.fa.techs;
       state.gcOffer = makeOffer(state, "s537_plaza");
       render(state, now());
     },
     debugShowKyle() {
-      if (state.jobs.extinguisher.out < 1) {
-        state.jobs.extinguisher.techs = Math.max(2, state.jobs.extinguisher.techs);
-        state.jobs.extinguisher.out = state.jobs.extinguisher.techs;
+      if (state.jobs.ext.out < 1) {
+        state.jobs.ext.techs = Math.max(2, state.jobs.ext.techs);
+        state.jobs.ext.out = state.jobs.ext.techs;
       }
       state.kyleIn = 0;
       tickKyle(state, 1);
@@ -3796,16 +4877,17 @@ Today: Day ${g.day + 1}, ${g.name}. Next day in ${fmtDuration(g.left)}.`;
     },
     debugShowBuyLog() {
       state.upgrades.manager = Math.max(1, state.upgrades.manager || 0);
-      const samples = ["Used Pickup, $1.5K", "Extinguishers, $31", "Van Maintenance, $3.1K", "Tools & Test Gear, $2.5K", "Alarm Tests, $150", "Cargo Van, $125K", "Pro Tool Kit, $5.0K", "Annual Alarm, $1.5K", "Calibrated Test Gauges, $400K", "Sprinklers, $15K", "extra that should be dropped, $1"];
+      const samples = ["Used Pickup, $1.5K", "Extinguisher, $31", "Van Maintenance, $3.1K", "Tools & Test Gear, $2.5K", "Fire Alarm, $150", "Cargo Van, $125K", "Pro Tool Kit, $5.0K", "Train Fire Alarm tech, $1.5K", "Calibrated Test Gauges, $400K", "Sprinkler, $15K", "extra that should be dropped, $1"];
       state.buyLog = samples.slice(0, 10).map((text, i) => ({ text, cost: 1e3 + i }));
       document.getElementById("buy-log").classList.add("open");
       render(state, now());
     },
     debugLateGame() {
       for (const j of JOBS) {
-        state.jobs[j.id].unlocked = true;
         state.jobs[j.id].techs = BALANCE.maxTechsPerJob - 1;
         state.jobs[j.id].out = BALANCE.maxTechsPerJob - 2;
+        state.jobs[j.id].cred = 400;
+        state.jobs[j.id].sen = 300;
       }
       for (const c of CLIENTS) state.clients[c.id] = true;
       state.rep = 999e13;
@@ -3815,13 +4897,13 @@ Today: Day ${g.day + 1}, ${g.name}. Next day in ${fmtDuration(g.left)}.`;
       render(state, now());
     }
   };
-  if (loaded.ok) tick();
+  if (loaded.ok) tick2();
   else {
     saveNow();
     render(state, now());
   }
   if (!navigator.webdriver) showTitle(loaded.ok);
-  setInterval(tick, 100);
+  setInterval(tick2, 100);
   var lastDraw = 0;
   function frame2(ts) {
     if (ts - lastDraw > 33) {
