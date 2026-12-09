@@ -1,0 +1,80 @@
+[
+  {
+    "id": "s537_plaza",
+    "name": "S537 verification: plaza tenant reno",
+    "trade": "fa",
+    "client": "plaza",
+    "techs": 2,
+    "seconds": 60,
+    "payIncomeSeconds": 90,
+    "payTaps": 30,
+    "repJobs": 25,
+    "gc": "Dale (GC)",
+    "pitch": "Tenant added six devices. Need the S537 done before the fire inspector Friday."
+  },
+  {
+    "id": "ext_newbuild",
+    "name": "Extinguisher layout: new build handover",
+    "trade": "ext",
+    "client": "corner",
+    "techs": 2,
+    "seconds": 45,
+    "payIncomeSeconds": 60,
+    "payTaps": 30,
+    "repJobs": 20,
+    "gc": "Dale (GC)",
+    "pitch": "Building's done. Ish. Need forty extinguishers hung and tagged by Monday."
+  },
+  {
+    "id": "emlight_retrofit",
+    "name": "Emergency lighting retrofit",
+    "trade": "elec",
+    "client": "school",
+    "techs": 2,
+    "seconds": 75,
+    "payIncomeSeconds": 100,
+    "payTaps": 30,
+    "repJobs": 25,
+    "gc": "Priya (GC)",
+    "pitch": "Swapping every exit sign to LED over the March break. Can your 309A guys do it?"
+  },
+  {
+    "id": "s537_panel",
+    "name": "S537 verification: new panel",
+    "trade": "fa",
+    "client": "school",
+    "techs": 3,
+    "seconds": 90,
+    "payIncomeSeconds": 130,
+    "payTaps": 40,
+    "repJobs": 30,
+    "gc": "Priya (GC)",
+    "pitch": "Old panel's out, new one's in. Nobody's tested a single device. You know the drill."
+  },
+  {
+    "id": "hydro_tiein",
+    "name": "Sprinkler tie-in + hydrostatic test",
+    "trade": "spr",
+    "client": "office",
+    "techs": 2,
+    "seconds": 90,
+    "payIncomeSeconds": 140,
+    "payTaps": 40,
+    "repJobs": 30,
+    "gc": "Big Steve (GC)",
+    "pitch": "New floor tied into the riser. Need a 200 psi hydro for two hours and a signed sheet."
+  },
+  {
+    "id": "pump_accept",
+    "name": "Fire pump acceptance test",
+    "trade": "spr",
+    "client": "industrial",
+    "techs": 3,
+    "seconds": 120,
+    "payIncomeSeconds": 180,
+    "payTaps": 50,
+    "repJobs": 40,
+    "gc": "Big Steve (GC)",
+    "pitch": "Brand new 1500 gpm pump. Engineer, inspector and the owner all watching. No pressure. Well, lots."
+  }
+]

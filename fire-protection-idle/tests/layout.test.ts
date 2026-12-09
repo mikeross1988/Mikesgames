@@ -4,6 +4,8 @@ import { existsSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { pathToFileURL } from 'node:url';
 import { execSync } from 'node:child_process';
+import { ISO } from '../src/logic/iso.ts';
+import { ISO_RECTS } from '../src/render/isoart.ts';
 
 const HTML = new URL('../play/fire-chief-idle.html', import.meta.url).pathname;
 const CHROME = process.env.CHROME_PATH || '/usr/bin/google-chrome';
@@ -157,10 +159,10 @@ test('v0.3 city map: canvas fits, is drawn, buildings/vans are big enough on scr
       if (info.h > h * 0.7) problems.push(`[${name}] map too tall ${info.h} of ${h}`);
       if (info.colors < 8) problems.push(`[${name}] map looks blank (${info.colors} colours)`);
       if (info.over.length) problems.push(`[${name}] map overlaps: ${info.over.join(', ')}`);
-      const k = info.w / map.w;
-      if (map.van.w * k < 20) problems.push(`[${name}] vans too small: ${(map.van.w * k).toFixed(0)}px`);
-      for (const bl of map.buildings) { if (bl.w * k < 34 || bl.h * k < 28) problems.push(`[${name}] building ${bl.id} too small ${(bl.w * k).toFixed(0)}x${(bl.h * k).toFixed(0)}`); }
-      if (Math.abs(info.w / info.h - map.w / map.h) > 0.05) problems.push(`[${name}] map aspect ratio squashed`);
+      const k = info.w / ISO.w; // iso picture: sprites drawn at native size x k CSS px
+      if (ISO_RECTS.van_sw[2] * k < 20) problems.push(`[${name}] vans too small: ${(ISO_RECTS.van_sw[2] * k).toFixed(0)}px`);
+      for (const bl of map.buildings) { const r = ISO_RECTS['b_' + bl.id]; if (r[2] * k < 34 || r[3] * k < 28) problems.push(`[${name}] building ${bl.id} too small ${(r[2] * k).toFixed(0)}x${(r[3] * k).toFixed(0)}`); }
+      if (Math.abs(info.w / info.h - ISO.w / ISO.h) > 0.05) problems.push(`[${name}] map aspect ratio squashed`);
       for (const e of errs) problems.push(`[${name}] page error: ${e}`);
       await ctx.close();
     }

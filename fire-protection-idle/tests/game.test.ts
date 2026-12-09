@@ -37,12 +37,16 @@ test('hire needs cash, cost grows, income appears', () => {
   assert.ok(G.incomeRate(s) > 0);
 });
 
-test('income math: 1 tech on extinguisher = value/seconds per second', () => {
+// v0.4: real business costs. A working tech bills value/seconds (gross); the bank gets it minus payroll, wear, tax.
+const C = balance.costs;
+const NET = (1 - C.payrollShare - C.wearShare) * (1 - C.taxRate);
+test('income math: 1 tech on extinguisher = value/seconds per second (gross), less costs in the bank', () => {
   const s = fresh();
   setCrew(s, 'extinguisher', 1);
-  assert.ok(Math.abs(G.incomeRate(s) - 1) < 1e-9);
+  assert.ok(Math.abs(G.books(s).gross - 1) < 1e-9);
+  assert.ok(Math.abs(G.incomeRate(s) - NET) < 1e-9);
   G.advance(s, 10);
-  assert.ok(Math.abs(s.cash - 10) < 1e-6);
+  assert.ok(Math.abs(s.cash - 10 * NET) < 1e-6);
 });
 
 test('upgrades multiply speed/value, cost grows, respect maxLevel', () => {
@@ -76,11 +80,11 @@ test('v0.3: job types unlock from reputation (no cash spent)', () => {
 // ---- offline earnings ----
 test('offline: earns rate*seconds', () => {
   const s = fresh();
-  setCrew(s, 'extinguisher', 10); // 10/s
+  setCrew(s, 'extinguisher', 10); // 10/s gross
   const r = G.applyElapsed(s, T0 + 3600 * 1000);
   assert.equal(r.seconds, 3600);
-  assert.ok(Math.abs(r.earned - 36000) < 1e-3);
-  assert.ok(Math.abs(s.cash - 36000) < 1e-3);
+  assert.ok(Math.abs(r.earned - 36000 * NET) < 1e-3);
+  assert.ok(Math.abs(s.cash - 36000 * NET) < 1e-3);
   assert.equal(r.capped, false);
   assert.equal(s.lastSeen, T0 + 3600 * 1000);
 });
@@ -91,7 +95,7 @@ test('offline: capped at 8 hours', () => {
   assert.equal(balance.offlineCapHours, 8);
   assert.equal(r.seconds, 8 * 3600);
   assert.equal(r.capped, true);
-  assert.ok(Math.abs(s.cash - 10 * 8 * 3600) < 1e-3);
+  assert.ok(Math.abs(s.cash - 10 * 8 * 3600 * NET) < 1e-3);
 });
 test('offline: clock going backwards or NaN earns nothing and does not break', () => {
   const s = fresh();

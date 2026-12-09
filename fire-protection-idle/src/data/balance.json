@@ -1,5 +1,5 @@
 {
-  "saveVersion": 3,
+  "saveVersion": 4,
   "saveKey": "fireChiefIdle.save",
   "startCash": 15,
   "offlineCapHours": 8,
@@ -25,7 +25,8 @@
     "baseSeconds": 60,
     "spendFraction": 0.5,
     "offlineHireCapPerLevel": 3,
-    "waitSeconds": 90
+    "waitSeconds": 90,
+    "saveUpSeconds": 180
   },
   "accountant": {
     "levels": [
@@ -43,5 +44,26 @@
       }
     ]
   },
-  "offlineRepEfficiency": 0.25
+  "offlineRepEfficiency": 0.12,
+  "clientServiceBonus": 0.15,
+  "projects": {
+    "firstDelay": 120,
+    "minGap": 150,
+    "maxGap": 300,
+    "offerSeconds": 30
+  },
+  "costs": {
+    "payrollShare": 0.22,
+    "wearShare": 0.04,
+    "taxRate": 0.13,
+    "maxCostShare": 0.7
+  },
+  "coordinator": {
+    "tapsPerSecond": 0.5
+  },
+  "speeds": [
+    1,
+    2,
+    4
+  ]
 }

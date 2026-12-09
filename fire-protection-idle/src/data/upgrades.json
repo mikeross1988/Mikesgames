@@ -129,12 +129,24 @@
     "id": "hands",
     "name": "Dispatcher",
     "icon": "📞",
-    "desc": "Books extra jobs: taps pay +50% per level",
+    "desc": "Books extra jobs: YOUR taps pay +50% per level",
     "kind": "tap",
     "perLevel": 1.5,
     "baseCost": 100,
     "growth": 3.5,
     "maxLevel": 30,
+    "group": "office"
+  },
+  {
+    "id": "coordinator",
+    "name": "Service Coordinator",
+    "icon": "📋",
+    "desc": "Books small jobs all day: auto-taps your best job",
+    "kind": "autotap",
+    "perLevel": 1,
+    "baseCost": 800,
+    "growth": 4,
+    "maxLevel": 10,
     "group": "office"
   },
   {

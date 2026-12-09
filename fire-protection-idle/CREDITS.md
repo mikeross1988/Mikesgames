@@ -1,8 +1,11 @@
 # Credits
-- **Art (v0.3 city): Kenney "Roguelike Modern City"** — https://kenney.nl/assets/roguelike-modern-city (also https://opengameart.org/content/roguelike-modern-city-pack). License: **CC0 1.0 (public domain)**, free for personal and commercial use; credit "Kenney.nl" appreciated. Sheet + `License.txt` kept in `assets/kenney-roguelike-modern-city/`; `tools/make-atlas.py` cuts a small atlas (grass, sidewalk, asphalt, roofs, walls, door, tree, plain cars) into `src/render/cityart.ts`. No fire trucks, ambulances, police or stations used. This is the only image art in the game (the v0.2 Pixel Vehicle Pack vans were removed for one consistent style).
-- **Road dashes, progress bars, "SHOP" sign, locked-building shade:** drawn in code.
-- **Icons:** standard Unicode emoji from the phone's own emoji font (Google Noto Color Emoji on Samsung/Android).
+- **Art (v0.4 iso city, vans, icons, Mike portraits): PixelLab** (https://pixellab.ai), generated for this game with Mike's PixelLab account (pixflux, isometric, one shared style: single black outline, basic shading, medium detail, seed 4242). Source PNGs kept in `assets/pixellab/`; `tools/make-iso-atlas.py` packs them into `src/render/isoart.ts`. No fire trucks, ambulances, police or stations. Earlier v0.3 used Kenney "Roguelike Modern City" (CC0); it was retired in v0.4 because its top-down tiles don't fit an isometric view.
+- **Ground diamonds (grass, sidewalk, asphalt), lane dashes, trees, progress bars, "SHOP" sign, locked-building shade, van stripe colours:** drawn in code.
+- **Job icons:** PixelLab (extinguisher, emergency light, gauge, valve, pump, repairs). Hand-pixelled in code for v0.4 (`tools/draw-icons.py`, `assets/handpixel/`): sprinkler head, pull station, exit sign, alarm panel, in the same outline style.
+- **Mike portraits** (neutral, annoyed, rant, smug; title screen, tutorial, call card, bubbles): PixelLab, 48x48.
+- **Other icons:** standard Unicode emoji from the phone's own emoji font (Google Noto Color Emoji on Samsung/Android).
+- **PixelLab use for v0.4:** 22 generations (20 kept, 2 rejected sprinkler attempts), no extra credits bought.
 - **Sound:** none.
 - **Terms:** job names are loosely based on public fire-code names (Ontario CAN/ULC-S536 annual alarm inspection, CAN/ULC-S537 verification, NFPA 10, NFPA 25). This is a game about inspection and service techs, not firefighters. Game numbers are made up and are not inspection advice.
-- **Tools:** esbuild (MIT) to bundle; Node test runner; Playwright-core + Chrome for the layout check.
+- **Tools:** esbuild (MIT) to bundle; Node test runner; Playwright-core + Chrome for the layout check; headless bot players (`tests/botplayer.test.ts`).
 - Realm of Iron's medieval art is not used here.

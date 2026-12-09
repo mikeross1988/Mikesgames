@@ -186,10 +186,14 @@ export function fleet(s: G.GameState): FleetVan[] {
   const open = new Set(G.unlockedClients(s));
   const all = parkingSlots().filter((p) => open.has(p.building));
   const used = new Set<string>();
-  const pick = (prefer: string) => {
-    const hit = all.find((p) => p.building === prefer && !used.has(p.building + '#' + p.slot))
-      || all.find((p) => !used.has(p.building + '#' + p.slot));
-    if (hit) used.add(hit.building + '#' + hit.slot);
+  const taken: Rect[] = [];
+  const pick = (prefer: string, job: string) => {
+    // a free slot that doesn't overlap a used one (two slots can share a short road end); prefer the job's home
+    // client, then any open client that buys this service
+    const buyers = G.CLIENTS.filter((c) => c.services.includes(job)).map((c) => c.id);
+    const free = (p: Slot) => !used.has(p.building + '#' + p.slot) && !taken.some((r) => overlapArea(inflate(r, MIN_GAP), p.rect) > 0);
+    const hit = all.find((p) => p.building === prefer && free(p)) || all.find((p) => buyers.includes(p.building) && free(p)) || all.find(free);
+    if (hit) { used.add(hit.building + '#' + hit.slot); taken.push(hit.rect); }
     return hit;
   };
   const speed = G.speedMult(s);
@@ -198,7 +202,7 @@ export function fleet(s: G.GameState): FleetVan[] {
   const vans: FleetVan[] = [];
   for (const j of jobs) {
     if (vans.length >= map.maxVans) break;
-    const base = pick(j.client);
+    const base = pick(j.client, j.id);
     if (!base) break;
     const i = vans.length;
     const dock = docks[i];
@@ -212,7 +216,8 @@ export function fleet(s: G.GameState): FleetVan[] {
       const prefer = s.mike.pulledJob ? (G.jobDef(s.mike.pulledJob)?.client ?? '') : '';
       const open = new Set(G.unlockedClients(s));
       const all = parkingSlots().filter((p) => open.has(p.building));
-      const base = all.find((p) => p.building === prefer && !vans.some((v) => v.slot.building === p.building && v.slot.slot === p.slot)) || all.find((p) => !vans.some((v) => v.slot.building === p.building && v.slot.slot === p.slot)) || all[0];
+      const clear = (p: Slot) => !vans.some((v) => (v.slot.building === p.building && v.slot.slot === p.slot) || overlapArea(inflate(v.slot.rect, MIN_GAP), p.rect) > 0);
+      const base = all.find((p) => p.building === prefer && clear(p)) || all.find(clear) || all[0];
       if (base) {
         const dock = shopDocks()[0];
         const extra: FleetVan = { job: s.mike.pulledJob || 'mike', slot: { ...base, path: route(dock, base.curb) }, cycleSeconds: s.mike.duration, offset: 0, mike: true };

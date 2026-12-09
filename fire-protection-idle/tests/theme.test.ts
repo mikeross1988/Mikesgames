@@ -1,5 +1,5 @@
 import { existsSync } from 'node:fs';
-import { CITY_RECTS } from '../src/render/cityart.ts';
+import { ISO_RECTS } from '../src/render/isoart.ts';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -61,13 +61,13 @@ test('built HTML has no firefighter wording in player-facing strings', () => {
   hits(html, 'play/fire-chief-idle.html');
 });
 
-test('v0.3: city art is ONE Kenney CC0 set (Roguelike Modern City), credited, no fire trucks, ambulances, police or stations', () => {
+test('v0.4: iso city art is ONE PixelLab pixel style, credited, no fire trucks, ambulances, police or stations', () => {
   const credits = readFileSync(join(ROOT, 'CREDITS.md'), 'utf8');
-  assert.match(credits, /Kenney/);
-  assert.match(credits, /CC0/);
-  assert.match(credits, /Roguelike Modern City/);
-  const picks = readFileSync(join(ROOT, 'tools/make-atlas.py'), 'utf8') + Object.keys(CITY_RECTS).join(' ');
+  assert.match(credits, /PixelLab/);
+  for (const n of Object.keys(ISO_RECTS)) assert.ok(existsSync(join(ROOT, 'assets/pixellab', n + '.png')), n + ' source png kept');
+  const picks = readFileSync(join(ROOT, 'tools/make-iso-atlas.py'), 'utf8') + Object.keys(ISO_RECTS).join(' ');
   assert.doesNotMatch(picks, /firetruck|ambulance|police|station/i);
+  assert.ok(!existsSync(join(ROOT, 'src/render/cityart.ts')), 'old flat Kenney city removed: one art style');
   assert.ok(!existsSync(join(ROOT, 'src/render/sprites.ts')), 'old v0.2 van sprites removed: one art style');
   const map = readFileSync(join(ROOT, 'src/data/map.json'), 'utf8') + readFileSync(join(ROOT, 'src/data/clients.json'), 'utf8');
   assert.doesNotMatch(map, /fire ?station|fire ?truck|firefight/i);

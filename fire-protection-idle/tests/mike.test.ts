@@ -136,7 +136,7 @@ test('Days ruined and Fridays persist; old v3 fridaysRuined is migrated and not 
   assert.ok(ruined >= 1);
   assert.ok(days >= ruined);
   const raw = JSON.parse(serialize(s));
-  assert.equal(raw.v, 3);
+  assert.equal(raw.v, 4); // v0.4 save version
   assert.equal(raw.fridaysRuined, ruined);
   assert.equal(raw.daysRuined, days);
   assert.equal(raw.mike, undefined, 'active call is transient');
@@ -222,11 +222,12 @@ test('Friday quips appear only on Fridays; weekdays use weekday quips', () => {
   const fri = countCalls(3, fridayMs(), 12000);
   const mon = countCalls(3, mondayMs(), 12000);
   assert.ok(fri.calls >= 8 && mon.calls >= 4, `need a sample, Friday ${fri.calls} weekday ${mon.calls}`);
-  for (const q of fri.quips) {
+  const sig = new Set<string>(mike.signature.quips); // v0.4: ground fault hunts have their own lines, any day
+  for (const q of fri.quips.filter((x: string) => !sig.has(x))) {
     assert.ok(mike.quips.includes(q), 'Friday used a non-Friday quip: ' + q);
     assert.ok(!(mike.weekdayQuips || []).includes(q), 'Friday quip also listed as weekday: ' + q);
   }
-  for (const q of mon.quips) {
+  for (const q of mon.quips.filter((x: string) => !sig.has(x))) {
     assert.ok((mike.weekdayQuips || []).includes(q), 'weekday used a Friday quip: ' + q);
     assert.ok(!mike.quips.includes(q), 'weekday quip also listed as Friday: ' + q);
   }
@@ -256,7 +257,8 @@ test('Mike call card fits at 412x915 and 915x412 with no console errors', async 
       p.on('pageerror', (e) => errs.push(String(e)));
       p.on('console', (msg) => { if (msg.type() === 'error') errs.push(msg.text()); });
       await p.goto('file://' + HTML);
-      await p.evaluate(() => (window as any).__fci.debugShowMike());
+      // v0.4: show the card while the player is still choosing, so the Talk/Send buttons are on screen and checked.
+      await p.evaluate(() => (window as any).__fci.debugShowMike(true));
       await p.waitForTimeout(200);
       await p.evaluate(() => document.getElementById('mike-call')!.scrollIntoView({ block: 'nearest' }));
       const info = await p.evaluate(({ vw, vh }) => {
@@ -266,7 +268,7 @@ test('Mike call card fits at 412x915 and 915x412 with no console errors', async 
         const hidden = style.display === 'none' || style.visibility === 'hidden' || r.height < 8;
         const off = r.left < -1 || r.right > vw + 1 || r.top < -1 || r.bottom > vh + 1;
         const clip = [...card.querySelectorAll('.mike-title, .mike-line, .mike-rant, .mike-morale, .mike-portrait')].some((e) => (e as HTMLElement).scrollWidth > (e as HTMLElement).clientWidth + 1);
-        const btns = [...card.querySelectorAll('button')].map((e) => {
+        const btns = [...card.querySelectorAll('button')].filter((e) => (e as HTMLElement).offsetParent !== null).map((e) => {
           const q = e.getBoundingClientRect();
           return { w: q.width, h: q.height, label: (e as HTMLElement).innerText };
         });

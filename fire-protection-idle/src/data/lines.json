@@ -1,0 +1,131 @@
+{
+  "firstBuy": {
+    "truck": "Fixed the check-engine light. With tape.",
+    "pickup": "Smells like Timmies already.",
+    "cargo": "Finally, no more cylinders rolling around on the off-ramp.",
+    "sprinter": "Stand-up headroom. My back says thanks. My wallet doesn't.",
+    "fleet": "Fleet's here. Somebody's still gonna lose the keys.",
+    "tools": "Shiny tools. Give it a week.",
+    "kit": "A real kit. No more borrowing the plumber's wrench.",
+    "gauges": "Calibrated. Unlike the guy who installed this system.",
+    "flowkit": "Pitot gauge and everything. Try not to soak the client's car.",
+    "digital": "Fancy software. Watch it need an update mid-inspection.",
+    "hands": "Great. Now someone answers the phone so I don't have to.",
+    "admin": "Filing system. Not 'the dashboard of the van'. Huh.",
+    "manager": "Finally someone to blame.",
+    "accountant": "Great. Now someone's counting my coffees.",
+    "hire:extinguisher": "First hire. Kid's mounting extinguishers like he's hanging a picture. Close enough.",
+    "hire:alarm": "Somebody else gets to explain why the alarm's going off. Nice.",
+    "hire:annual": "S536 guy. Speaks fluent trouble signal.",
+    "hire:sprinkler": "He'll find the closed valve. Everybody always finds a closed valve.",
+    "hire:nfpa25q": "Checks the FDC. Finds a pop can in it. Every time.",
+    "hire:nfpa25a": "Trip test day. Somebody tell the hospital it's just us.",
+    "hire:pump": "Pump guy. He'll sit in a hot pump room for an hour and love it.",
+    "coordinator": "A coordinator. Books the little jobs so I don't have to pretend to.",
+    "hire:emlight_m": "Light checker. Push the test button, wait, write 'OK'. Living the dream.",
+    "hire:repairs": "Repair guy. Fixes what the inspection found. Mostly.",
+    "hire:emlight_a": "Ninety-minute battery test. Bring a chair. And a book."
+  },
+  "tutorial": [
+    {
+      "sel": "#jobs [data-act=\"tap\"]",
+      "title": "Inspect",
+      "line": "Tap it. Job gets done. Wow. Riveting stuff."
+    },
+    {
+      "sel": "#jobs [data-act=\"hire\"]",
+      "title": "Hire tech",
+      "line": "Hire a tech. More bodies, more coffee runs. Your money."
+    },
+    {
+      "sel": "#jobs [data-act=\"send\"]",
+      "title": "Send out",
+      "line": "Send a tech out. They'll take their sweet time, same as I would."
+    },
+    {
+      "sel": "#sendall",
+      "title": "Send all",
+      "line": "Send all. Everybody out. Finally, some quiet."
+    },
+    {
+      "sel": ".info-btn",
+      "title": "The little i",
+      "line": "The little i. Tells you what stuff does. I never read it either."
+    },
+    {
+      "sel": "#rush",
+      "title": "Rush calls",
+      "line": "Rush call. Someone pulled a station for fun again. Grab it if you want the cash."
+    },
+    {
+      "sel": "#mike-stat, #mike-call",
+      "title": "Mike's radio",
+      "line": "That's me on the radio. Ignore me. Everybody else does. When I call, you pick: talk the super through it, or send me."
+    },
+    {
+      "sel": "#gc",
+      "title": "GC projects",
+      "line": "GC projects. Dale wants it done yesterday. Accept or decline. Pays well though."
+    },
+    {
+      "sel": "#chatter, #kyle",
+      "title": "Dispatch radio",
+      "line": "Dispatch radio. Deb, Ray, Linda... and Kyle, when he's not lost. Find him or fire him. You won't fire him."
+    },
+    {
+      "sel": "#clients",
+      "title": "Clients",
+      "line": "New client. Another building with a dead extinguisher behind a pallet. Great."
+    },
+    {
+      "sel": "#upgrades [data-act=\"upgrade\"]",
+      "title": "Shop",
+      "line": "Upgrades. Buy 'em or don't, I get paid either way. ...Actually, I don't."
+    },
+    {
+      "sel": "#upgrades .card[data-id=\"manager\"]",
+      "title": "Service Manager",
+      "line": "Get a Service Manager and the shop runs itself. Then I can nap in the van."
+    },
+    {
+      "sel": "#buy-log-toggle",
+      "title": "Recent buys",
+      "line": "Recent buys. In case you forget where all the #@%! money went."
+    },
+    {
+      "sel": "#speed",
+      "title": "Speed",
+      "line": "Speed button. 4x. Like me on a Friday, heading home."
+    },
+    {
+      "sel": "#calendar",
+      "title": "Calendar",
+      "line": "Calendar. In-game Fridays count. Real Fridays count. Both at once? Pray."
+    },
+    {
+      "sel": "#costs",
+      "title": "The books",
+      "line": "The books. Payroll, wear, tax. Linda's watching. Linda's always watching."
+    },
+    {
+      "sel": "#menu-btn",
+      "title": "Menu",
+      "line": "Menu. Achievements, stats, credits, and this tutorial again if you forget everything."
+    },
+    {
+      "sel": "#reset",
+      "title": "Reset save",
+      "line": "Reset save wipes everything. Don't. Or do. I'm not your boss... wait, I am."
+    },
+    {
+      "sel": "header",
+      "title": "Done",
+      "line": "Hit 'Got it'. You don't got it. Just hit it. That's it. That's the whole job. Now leave me alone, I've got a #@%! panel in trouble."
+    }
+  ],
+  "title": {
+    "tag": "Extinguishers, alarms, sprinklers. Tags and paperwork. No sirens.",
+    "start": "Tap to start",
+    "continue": "Tap to continue"
+  }
+}

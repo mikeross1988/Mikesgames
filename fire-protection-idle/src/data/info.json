@@ -1,0 +1,21 @@
+{
+  "tap": { "title": "Inspect (tap)", "body": "Do one job yourself, right now. Pays cash and reputation every tap. Now and then it turns into a rush job that pays 5x." },
+  "hire": { "title": "Hire tech", "body": "Adds a tech to this job's crew. They wait in the shop until you send them out. Every hire costs a bit more than the last. Hired techs draw payroll, even on the bench." },
+  "send": { "title": "Send out", "body": "Puts a waiting tech in a van. Only techs out on the road earn money and reputation." },
+  "sendall": { "title": "Send all", "body": "Sends every waiting tech out at once." },
+  "rush": { "title": "Rush calls", "body": "Somebody needs a tech NOW. Tap Take the call a few times before the timer runs out for a big bonus. Rush calls only come in while you are playing." },
+  "mike": { "title": "Mike's radio", "body": "Nuisance calls. Talk the super through it (might fix it and keep Mike in the shop) or send Mike, who takes a van and a tech with him. Fridays are worse. Real Fridays and in-game Fridays stack." },
+  "gc": { "title": "GC projects", "body": "One-off jobs from general contractors: S537 verifications, retrofits, acceptance tests. Accept to tie up techs of one trade for a while. They come back with a lump sum and reputation." },
+  "kyle": { "title": "Kyle (apprentice)", "body": "Kyle wanders off with a van now and then. Find him to get his crew working again. You can try to fire him. Somebody always talks you out of it." },
+  "manager": { "title": "Service Manager", "body": "Hires, sends out and buys shop and office items by best return, even while you are away. Saves up for a big item when it is a few minutes away. Shows the last buy and what it is going for next." },
+  "speed": { "title": "Speed", "body": "Play at 1x, 2x or 4x. Everything runs faster while the game is open: income, calls, the calendar. Away time is always 1x." },
+  "menu": { "title": "Menu", "body": "Achievements, stats, how to play, credits and reset save." },
+  "costs": { "title": "The books", "body": "Real shop costs: payroll for every hired tech (the bench too), van and tool wear, and tax on profit. Costs are capped, so the shop never goes into debt." },
+  "calendar": { "title": "Calendar", "body": "An in-game day lasts a few real minutes. The season comes from the real month and changes the calls you get. Winter means frozen pipes." },
+  "clients": { "title": "Clients", "body": "Reputation wins new clients. Each client buys several services. A service bought by more clients pays more (shorter drives between jobs)." },
+  "shop": { "title": "Shop", "body": "Vans make every job faster. Gear makes every job pay more. Office staff run the place for you. Tiers unlock in order." },
+  "buylog": { "title": "Recent buys", "body": "The Service Manager's last 10 purchases." },
+  "inspector": { "title": "Fire inspector", "body": "Inspector Novak drops by a client. If you have techs working the services that client buys, you pass: reputation and a better review. Fail and you pay a small fine." },
+  "reviews": { "title": "Client reviews", "body": "Each client rates you out of 5 stars. Your average sets a reputation bonus (or penalty). Keep crews on every service your clients buy." },
+  "trades": { "title": "The trades", "body": "Extinguisher: NFPA 10 trained tech, ULC-listed service agency. Fire Alarm: CFAA-registered tech. Sprinkler: 427A fitter. Electrician: 309A, for emergency lighting. Repairs: any trade." }
+}

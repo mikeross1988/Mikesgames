@@ -59,6 +59,11 @@ footer button { background: none; border: 1px solid #444a5c; border-radius: 8px;
 #rush button:disabled { background: #2b2e39; color: #7c8194; }
 .board-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .board-head h2 { overflow-wrap: anywhere; }
+#gc.idle .rush-bar { display: none; }
+#gc.idle { display: flex; flex-direction: row; flex-wrap: wrap; align-items: center; gap: 8px; padding-top: 6px; padding-bottom: 6px; }
+#gc.idle .sec-head { flex: 0 0 auto; margin: 0; }
+#gc.idle .gc-line { flex: 1 1 150px; margin: 0; font-size: 12px; opacity: .8; }
+#gc.idle .info-btn { order: 3; }
 #sendall { min-height: 48px; min-width: 96px; border: 0; border-radius: 10px; background: #2f7d4f; display: flex; flex-direction: column; align-items: center; justify-content: center; font-weight: 700; padding: 4px 10px; line-height: 1.1; }
 #sendall:disabled { background: #2b2e39; color: #7c8194; }
 .btns button[data-act="send"] { background: #345fa8; }
@@ -98,30 +103,111 @@ body.mike-shake { animation: mike-shake 0.4s ease-in-out; }
 #buy-log.open { display: block; }
 #buy-log-list { margin: 0; padding-left: 1.1em; }
 #buy-log-list li { margin: 4px 0; overflow-wrap: anywhere; font-size: 0.85rem; color: #c9ccd6; }
+
+/* ---- v0.4 ---- */
+.hrow { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.hbtns { display: flex; gap: 6px; flex: none; }
+.hbtn { min-width: 44px; min-height: 44px; border: 1px solid #444a5c; border-radius: 10px; background: #2b2f3b; font-weight: 800; padding: 0 8px; }
+#speed.fast { background: #b8741a; border-color: #ffd24a; }
+.hsub { display: flex; gap: 10px; flex-wrap: wrap; font-size: 0.76rem; color: #9aa0b2; font-weight: 600; align-items: center; }
+#costs { border: 1px solid #5a3a3a; background: #2a2024; border-radius: 10px; padding: 0 10px; min-height: 40px; min-width: 40px; color: #ff9d8f; font-weight: 700; font-size: 0.76rem; }
+.info-btn { flex: none; min-width: 40px; min-height: 40px; border: 0; border-radius: 20px; background: transparent; color: #8fb4ff; font-size: 1.1rem; font-weight: 800; padding: 0; line-height: 1; }
+.sec-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.sec-head h2 { margin-bottom: 4px; }
+.picon { width: 40px; height: 40px; image-rendering: pixelated; image-rendering: crisp-edges; flex: none; }
+.trade { display: inline-block; font-size: 0.7rem; font-weight: 700; color: #ffd9a8; background: #3a2f22; border-radius: 6px; padding: 1px 6px; margin-top: 2px; }
+.svc { font-size: 0.95rem; letter-spacing: 1px; }
+.stars { color: #ffd24a; font-weight: 700; }
+#chatter { font-size: 0.78rem; color: #b9c0d4; background: #1a1c24; border: 1px solid #2c303c; border-radius: 10px; padding: 6px 10px; margin: 0 0 8px; min-height: 2.9em; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow-wrap: anywhere; }
+.rush-text { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; min-height: 2.5em; }
+.panel { display: none; background: #22252e; border: 1px solid #343846; border-radius: 12px; padding: 8px 10px; margin: 0 0 8px; flex-direction: column; gap: 6px; }
+.panel.active { display: flex; }
+#gc { display: flex; }
+#gc.offer { border-color: #7a5ab5; box-shadow: 0 0 0 2px rgba(122,90,181,0.35); }
+#gc .gc-head, #kyle .gc-head { font-weight: 800; font-size: 0.88rem; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+#gc .gc-line, #kyle .gc-line { font-size: 0.8rem; color: #c9ccd6; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+#kyle.active { border-color: #5ab5a5; }
+.btns button[data-act="gc-accept"] { background: #2f7d4f; }
+.btns button[data-act="gc-decline"], .btns button[data-act="kyle-fire"] { background: #6b3a3a; }
+.btns button[data-act="kyle-find"] { background: #345fa8; }
+.btns button[data-act="mike-talk"] { background: #345fa8; }
+.btns button[data-act="mike-send"] { background: #b8741a; }
+#mike-choice { display: none; }
+#mike-call.choosing #mike-choice { display: flex; }
+.mike-portrait img { width: 44px; height: 44px; image-rendering: pixelated; image-rendering: crisp-edges; display: block; }
+.mike-portrait { overflow: hidden; padding: 0; }
+#floats { position: fixed; inset: 0; pointer-events: none; z-index: 20; }
+#toast { pointer-events: none; }
+.overlay { position: fixed; inset: 0; z-index: 40; display: none; }
+#title { background: radial-gradient(circle at 50% 35%, #2b2f3b, #101218 70%); flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 24px; text-align: center; }
+#title.show { display: flex; }
+#title h2 { font-size: 1.6rem; color: #ff9d8f; margin: 0; text-transform: uppercase; letter-spacing: 0.05em; }
+#title img { width: 144px; height: 144px; image-rendering: pixelated; image-rendering: crisp-edges; }
+#title .tag { color: #c9ccd6; font-size: 0.9rem; max-width: 300px; }
+#title button { min-height: 56px; min-width: 200px; border: 0; border-radius: 12px; background: #d63a2f; font-weight: 800; font-size: 1.1rem; }
+#title .ver { color: #7c8194; font-size: 0.78rem; }
+#tut { inset: auto 0 0 0; z-index: 45; padding: 10px; padding-bottom: max(10px, env(safe-area-inset-bottom)); pointer-events: none; }
+#tut.show { display: block; }
+body.tutoring { padding-bottom: 55vh; } /* room to scroll bottom-of-page targets (Recent buys, Reset) above the bubble */
+#tut .tbox { pointer-events: auto; max-width: 520px; margin: 0 auto; background: #22252e; border: 2px solid #ffd24a; border-radius: 14px; padding: 10px; display: flex; gap: 10px; align-items: flex-start; box-shadow: 0 6px 24px rgba(0,0,0,0.6); }
+#tut img { width: 48px; height: 48px; image-rendering: pixelated; flex: none; }
+#tut .ttext { flex: 1; min-width: 0; }
+#tut .ttitle { font-weight: 800; color: #ffd24a; font-size: 0.85rem; }
+#tut .tline { font-size: 0.88rem; overflow-wrap: anywhere; margin: 2px 0 6px; }
+#tut .tbtns { display: flex; gap: 8px; justify-content: flex-end; }
+#tut .tbtns button { min-height: 44px; min-width: 76px; border: 0; border-radius: 10px; font-weight: 800; background: #3b4152; }
+#tut .tbtns button#tut-next { background: #2f7d4f; }
+.tut-hl { outline: 3px solid #ffd24a !important; outline-offset: 2px; border-radius: 10px; position: relative; z-index: 4; box-shadow: 0 0 0 9999px rgba(0,0,0,0.0); animation: tutpulse 1.2s ease-in-out infinite; }
+@keyframes tutpulse { 50% { outline-color: #ff8a3d; } }
+@media (prefers-reduced-motion: reduce) { .tut-hl { animation: none; } }
+#bubble { position: fixed; z-index: 35; display: none; max-width: min(300px, 86vw); background: #fff8e1; color: #1a1c24; border-radius: 12px; padding: 8px 10px; font-size: 0.85rem; font-weight: 600; box-shadow: 0 4px 16px rgba(0,0,0,0.5); pointer-events: none; }
+#bubble.show { display: flex; gap: 8px; align-items: center; }
+#bubble img { width: 32px; height: 32px; image-rendering: pixelated; flex: none; }
+#bubble::after { content: ''; position: absolute; left: var(--tail, 50%); width: 12px; height: 12px; background: #fff8e1; transform: translateX(-50%) rotate(45deg); }
+#bubble.below::after { top: -6px; }
+#bubble.above::after { bottom: -6px; }
+#sheet { z-index: 32; background: rgba(0,0,0,0.7); align-items: center; justify-content: center; padding: 14px; }
+#sheet.show { display: flex; }
+#sheet .box { background: #22252e; border: 2px solid #8fb4ff; border-radius: 14px; padding: 14px; max-width: 400px; width: 100%; max-height: 86vh; display: flex; flex-direction: column; overflow: hidden; }
+#sheet h3 { margin: 0 0 8px; }
+#sheet-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; font-size: 0.88rem; overflow-wrap: anywhere; white-space: pre-line; }
+#sheet-body .ach { padding: 6px 0; border-bottom: 1px solid #343846; }
+#sheet-body .ach.locked { opacity: 0.5; }
+.sheet-btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.sheet-btns button { flex: 1 1 40%; min-height: 48px; border: 0; border-radius: 10px; background: #3b4152; font-weight: 700; }
+#sheet-close { background: #2f7d4f !important; }
 </style>
 </head>
 <body>
 <header>
-  <h1>🧯 Fire Protection Idle</h1>
+  <div class="hrow"><h1>🧯 Fire Protection Idle</h1><div class="hbtns"><button id="speed" class="hbtn" type="button" aria-label="Game speed">1x</button><button id="menu-btn" class="hbtn" type="button" aria-label="Menu">☰</button></div></div>
   <div class="stats"><div id="cash" class="stat">$0</div><div id="rate" class="stat">$0/s</div></div>
   <div id="rep" class="stat rep">⭐ 0 rep</div>
-  <div id="mike-stat" class="stat">Days ruined: 0 (Fridays: 0)</div>
+  <div class="hsub"><span id="mike-stat" class="stat">Days ruined: 0 (Fridays: 0)</span><span id="calendar">Day 1 · Mon</span><button id="costs" type="button">🧾 costs</button></div>
 </header>
 <div id="toast"></div>
 <main>
-  <h2>Service map</h2>
+  <div class="sec-head"><h2>Service map</h2><button type="button" class="info-btn" data-info="calendar" aria-label="About the calendar">ⓘ</button></div>
   <canvas id="map" aria-label="Shop and client buildings with service vans"></canvas>
+  <div id="chatter" aria-live="polite">📞 Deb: Morning. Coffee's on. Panel's in trouble. Normal Monday.</div>
   <div id="rush"><div id="rush-text" class="rush-text"></div><div class="rush-bar"><i id="rush-bar"></i></div><div class="btns"><button type="button" data-act="rush" data-id="rush"><span class="btn-main">Take the call</span><span class="btn-sub"></span></button></div></div>
-  <div id="mike-call"><div class="mike-row"><div id="mike-portrait" class="mike-portrait" aria-hidden="true">👷<span>☕</span></div><div class="card-text"><div id="mike-title" class="mike-title"></div><div id="mike-line" class="mike-line"></div></div></div><div class="rush-bar"><i id="mike-bar"></i></div><div id="mike-rant" class="mike-rant"></div><div id="mike-morale" class="mike-morale"></div></div>
-  <div class="board-head"><h2>Dispatch board</h2><button id="sendall" type="button" data-act="sendall" data-id="all"><span class="btn-main">Send all</span><span class="btn-sub"></span></button></div>
+  <div id="mike-call"><div class="mike-row"><div id="mike-portrait" class="mike-portrait" aria-hidden="true"><img id="mike-img" alt=""></div><div class="card-text"><div id="mike-title" class="mike-title"></div><div id="mike-line" class="mike-line"></div></div></div><div class="rush-bar"><i id="mike-bar"></i></div><div id="mike-choice" class="btns"><button type="button" data-act="mike-talk" data-id="mike"><span class="btn-main">Talk the super through it</span><span class="btn-sub"></span></button><button type="button" data-act="mike-send" data-id="mike"><span class="btn-main">Send Mike</span><span class="btn-sub"></span></button></div><div id="mike-rant" class="mike-rant"></div><div id="mike-morale" class="mike-morale"></div></div>
+  <div id="gc" class="panel"><div class="sec-head"><div id="gc-head" class="gc-head">🏗️ GC projects</div><button type="button" class="info-btn" data-info="gc" aria-label="About GC projects">ⓘ</button></div><div id="gc-line" class="gc-line"></div><div class="rush-bar"><i id="gc-bar"></i></div><div id="gc-btns" class="btns"><button type="button" data-act="gc-accept" data-id="gc"><span class="btn-main">Accept</span><span class="btn-sub"></span></button><button type="button" data-act="gc-decline" data-id="gc"><span class="btn-main">Decline</span><span class="btn-sub"></span></button></div></div>
+  <div id="kyle" class="panel"><div class="sec-head"><div id="kyle-head" class="gc-head">👻 Kyle's gone again</div><button type="button" class="info-btn" data-info="kyle" aria-label="About Kyle">ⓘ</button></div><div id="kyle-line" class="gc-line"></div><div class="rush-bar"><i id="kyle-bar"></i></div><div class="btns"><button type="button" data-act="kyle-find" data-id="kyle"><span class="btn-main">Find him</span><span class="btn-sub"></span></button><button type="button" data-act="kyle-fire" data-id="kyle"><span class="btn-main">Fire him</span><span class="btn-sub"></span></button></div></div>
+  <div class="board-head"><div class="sec-head"><h2>Dispatch board</h2><button type="button" class="info-btn" data-info="trades" aria-label="About the trades">ⓘ</button></div><button id="sendall" type="button" data-act="sendall" data-id="all"><span class="btn-main">Send all</span><span class="btn-sub"></span></button></div>
   <div id="jobs" class="cards"></div>
-  <h2>Clients</h2>
+  <div class="sec-head"><h2>Clients</h2><button type="button" class="info-btn" data-info="clients" aria-label="About clients">ⓘ</button></div>
   <div id="clients" class="cards"></div>
-  <h2>Shop</h2>
+  <div class="sec-head"><h2>Shop</h2><button type="button" class="info-btn" data-info="shop" aria-label="About the shop">ⓘ</button></div>
   <div id="upgrades" class="cards"></div>
   <div id="buy-log-wrap"><button type="button" id="buy-log-toggle">Recent buys</button><div id="buy-log"><ul id="buy-log-list"></ul></div></div>
-  <footer><div>Fire Protection Idle v0.3.5.1 · saves on this phone</div><button id="reset" type="button">Reset save</button></footer>
+  <footer><div id="version">Fire Protection Idle v0.4.0 · saves on this phone</div><button id="reset" type="button">Reset save</button></footer>
 </main>
+<div id="floats"></div>
+<div id="title" class="overlay"><h2>Fire Protection Idle</h2><img id="title-img" alt="Mike, holding a coffee"><div class="tag" id="title-tag"></div><button id="title-go" type="button">Tap to start</button><div class="ver">v0.4.0</div></div>
+<div id="tut" class="overlay"><div class="tbox"><img id="tut-img" alt=""><div class="ttext"><div id="tut-title" class="ttitle"></div><div id="tut-line" class="tline"></div><div class="tbtns"><button id="tut-skip" type="button">Skip</button><button id="tut-next" type="button">Next</button></div></div></div></div>
+<div id="bubble"><img id="bubble-img" alt=""><span id="bubble-text"></span></div>
+<div id="sheet" class="overlay"><div class="box"><h3 id="sheet-title"></h3><div id="sheet-body"></div><div id="sheet-btns" class="sheet-btns"></div></div></div>
 <div id="modal"><div class="box"><h3 id="modal-title"></h3><p id="modal-body"></p><button id="modal-ok" type="button">Nice!</button></div></div>
 <script>
 __BUNDLE__

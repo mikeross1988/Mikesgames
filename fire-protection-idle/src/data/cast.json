@@ -1,0 +1,77 @@
+{
+  "cast": [
+    { "id": "deb", "name": "Deb", "role": "Dispatcher", "emoji": "📞" },
+    { "id": "ray", "name": "Ray", "role": "Service Manager", "emoji": "🧑‍💼" },
+    { "id": "linda", "name": "Linda", "role": "Accountant", "emoji": "🧮" },
+    { "id": "gord", "name": "Gord", "role": "Building Super", "emoji": "🔑" },
+    { "id": "kyle", "name": "Kyle", "role": "Apprentice", "emoji": "🧑‍🔧" },
+    { "id": "dale", "name": "Dale", "role": "GC", "emoji": "👷" },
+    { "id": "novak", "name": "Inspector Novak", "role": "Fire Inspector", "emoji": "📝" }
+  ],
+  "chatter": [
+    { "who": "deb", "line": "Unit 4, your 2 o'clock moved to 1:30. And now it's 2:15. Good luck." },
+    { "who": "deb", "line": "Super at the plaza says the alarm's 'doing the thing again.'" },
+    { "who": "deb", "line": "Who took the good clipboard? I'm not mad. I'm a little mad." },
+    { "who": "deb", "line": "Reminder: tags go ON the extinguisher, not in the van door." },
+    { "who": "deb", "line": "Kyle, call in. Kyle. Kyle? ...Somebody check the Tim's." },
+    { "who": "deb", "line": "Customer wants a tech who 'doesn't track snow in.' So, nobody." },
+    { "who": "ray", "line": "If the panel's in trouble, so are we. Pick up the pace." },
+    { "who": "ray", "line": "Paperwork is part of the job. The biggest part, apparently." },
+    { "who": "ray", "line": "No more 'quick looks.' Everything's a quick look until it's four hours." },
+    { "who": "ray", "line": "Whoever parked in the fire route at the hospital: really?" },
+    { "who": "linda", "line": "Receipts. Not photos of receipts on the dashboard. Receipts." },
+    { "who": "linda", "line": "Fuel card's at its limit. Again. Who's driving to Barrie?" },
+    { "who": "linda", "line": "I can see the payroll from here and it can see me." },
+    { "who": "linda", "line": "Somebody expensed 'coffee for the panel.' The panel doesn't drink coffee." },
+    { "who": "gord", "line": "Is the beeping bad? It's been beeping since August." },
+    { "who": "gord", "line": "I put a bucket over the smoke detector. For the paint fumes. Is that ok?" },
+    { "who": "gord", "line": "Who has the key to the sprinkler room? Not me. Maybe me." },
+    { "who": "gord", "line": "The pull station got pulled. By a kid. On purpose. During the drill." },
+    { "who": "kyle", "line": "Is a 'trouble' the yellow light or the orange light?" },
+    { "who": "kyle", "line": "On my way! (Sent from the drive-thru.)" },
+    { "who": "kyle", "line": "I tested all the bells. Twice. My ears are still testing them." },
+    { "who": "kyle", "line": "Question: why is the dry system wet?" },
+    { "who": "dale", "line": "Ceiling's closing Thursday. Can your guys do the devices Wednesday night?" },
+    { "who": "dale", "line": "The drawings are 'mostly' accurate. Mostly." },
+    { "who": "dale", "line": "Electrician moved your panel. Don't ask me where." },
+    { "who": "novak", "line": "Your logbook says monthly. Your logbook was last opened in spring." },
+    { "who": "novak", "line": "Lovely tags. Now show me the annual report." },
+    { "who": "novak", "line": "Exit sign over there points at a wall. Fix that, please." },
+    { "who": "deb", "line": "The truck with the ladder is somewhere. Truck, if you can hear me, come home." },
+    { "who": "ray", "line": "Good week, people. Don't ruin it. It's only Tuesday." }
+  ],
+  "kyle": {
+    "firstDelay": 180,
+    "minGap": 360,
+    "maxGap": 720,
+    "seconds": 60,
+    "findTaps": 3,
+    "wheres": [
+      "at the Tim Hortons drive-thru (line's 14 cars deep)",
+      "asleep in the van behind the plaza",
+      "at the wrong building, same street, very confident",
+      "on a 45-minute 'parts run' for one fitting",
+      "in the sprinkler room, door locked behind him",
+      "on the roof. Nobody knows why."
+    ],
+    "found": [
+      "Found him. He brought donuts. Hard to stay mad.",
+      "Found him. 'I was doing a walk-through.' Of the food court.",
+      "Found him. He says his phone was in airplane mode 'for focus.'",
+      "Found him. Somehow he's the only one who knows where the riser is."
+    ],
+    "wanderedBack": [
+      "Kyle wandered back. With a coffee for himself only.",
+      "Kyle's back. 'Did anyone need me?'",
+      "Kyle's back. He fixed the wrong thing, but fixed it well."
+    ],
+    "talkedOut": [
+      { "who": "deb", "line": "You can't fire him. He's the only one who can reset the old Simplex." },
+      { "who": "ray", "line": "Fire him and you're doing his ride-alongs. Still want to?" },
+      { "who": "linda", "line": "We just paid for his CFAA course. Fire him after the paperwork clears." },
+      { "who": "gord", "line": "Don't fire Kyle! He fixed my parking spot sign. Not fire code, but still." },
+      { "who": "kyle", "line": "Wait wait wait. I found the leak! ...It was me. But I found it." },
+      { "who": "deb", "line": "He's the only one who answers the phone on Fridays. Sort of." }
+    ]
+  }
+}

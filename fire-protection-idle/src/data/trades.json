@@ -1,0 +1,32 @@
+[
+  {
+    "id": "ext",
+    "name": "Extinguisher Tech",
+    "short": "Extinguisher",
+    "cred": "NFPA 10 trained tech, ULC-listed service agency"
+  },
+  {
+    "id": "fa",
+    "name": "Fire Alarm Tech",
+    "short": "Fire Alarm",
+    "cred": "CFAA-registered fire alarm technician"
+  },
+  {
+    "id": "spr",
+    "name": "Sprinkler Fitter",
+    "short": "Sprinkler",
+    "cred": "427A Sprinkler & Fire Protection Installer"
+  },
+  {
+    "id": "elec",
+    "name": "Electrician",
+    "short": "Electrician",
+    "cred": "309A Construction & Maintenance Electrician"
+  },
+  {
+    "id": "any",
+    "name": "Any trade",
+    "short": "Any trade",
+    "cred": "Whoever's closest with the right part"
+  }
+]

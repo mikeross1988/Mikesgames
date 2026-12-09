@@ -19,9 +19,11 @@ function blockedState(seed: number, managerLv: number, accLv: number, mid = fals
   if (mid) {
     G.addRep(s, G.clientRepNeeded('plaza'));
     s.jobs.extinguisher.techs = 8;
+    s.jobs.emlight_m.techs = 8; // v0.4: the corner store buys emergency-light checks too
     s.jobs.alarm.techs = 2;
   } else {
     s.jobs.extinguisher.techs = 3;
+    s.jobs.emlight_m.techs = 3;
   }
   s.jobs.extinguisher.out = 0;
   if (s.jobs.alarm) s.jobs.alarm.out = 0;
@@ -67,28 +69,31 @@ test('manager stall: cash does not stack with no purchase while something useful
   assert.deepEqual(cases, []);
 });
 
-test('manager status text for each state', () => {
+test('manager status text for each state (v0.4: last buy + next target; reserve is a sub-note)', () => {
   const s = G.newGame(T0, 1);
   assert.equal(G.managerStatus(s), 'Not hired yet');
 
   s.upgrades.manager = 1;
   s.cash = 1000;
   s.estClock = 48;
-  assert.equal(G.managerStatus(s), 'Next buy in 12s');
+  assert.match(G.managerStatus(s), /^Last: nothing yet · Next: .+\(\$.+\) in 12s$/);
 
   s.estClock = 0;
   s.jobs.extinguisher.techs = 3;
   s.jobs.extinguisher.out = 0;
-  s.cash = G.hireCost(s, 'extinguisher') * 1.5;
-  assert.match(G.managerStatus(s), /^Saving for: .+\(\$/);
+  s.jobs.emlight_m.techs = 3;
+  s.cash = 0;
+  assert.match(G.managerStatus(s), /Next: .+\(\$.+\) saving/);
 
   setCrew(s, 'extinguisher', 20);
   s.upgrades.accountant = 1;
   s.cash = 1e6;
-  assert.match(G.managerStatus(s), /^Keeping \$.+ reserve \(Accountant\)$/);
+  assert.match(G.managerNote(s), /^Keeping \$.+ reserve \(Accountant\)$/);
+  G.estimatorStep(s);
+  assert.match(G.managerStatus(s), /^Last: .+ · Next: /);
 
   for (const j of G.JOBS) { s.jobs[j.id].unlocked = true; s.jobs[j.id].techs = G.BALANCE.maxTechsPerJob; s.jobs[j.id].out = 0; }
-  for (const u of G.UPGRADES) if (u.kind === 'speed' || u.kind === 'value') s.upgrades[u.id] = u.maxLevel;
+  for (const u of G.UPGRADES) s.upgrades[u.id] = u.maxLevel;
   s.cash = 1e12;
   assert.equal(G.managerStatus(s), 'Nothing left to buy');
 });
@@ -102,7 +107,7 @@ test('buy log is capped at 10; old v3 saves still load', () => {
   assert.ok(s.buyLog.length <= 10, 'log cap ' + s.buyLog.length);
   assert.equal(s.buyLog.length, 10);
   const raw = JSON.parse(serialize(s));
-  assert.equal(raw.v, 3);
+  assert.equal(raw.v, 4); // v0.4 save version
   assert.equal(raw.buyLog.length, 10);
   const l = deserialize(serialize(s), T0);
   assert.equal(l.ok, true);

@@ -4,7 +4,7 @@ Games by Mike, a fire protection technician in Ontario, built with a team of Gro
 
 ## Games
 
-### [Fire Protection Idle](fire-protection-idle/) (v0.3.5.1)
+### [Fire Protection Idle](fire-protection-idle/) (v0.4.0.1)
 An idle game about running a fire inspection and service shop: tag extinguishers, verify fire alarms, run sprinkler and pump tests, hire techs and send service vans out to client buildings.
 - **Engine:** TypeScript, built into one HTML file.
 - **Folder:** [`fire-protection-idle/`](fire-protection-idle/)

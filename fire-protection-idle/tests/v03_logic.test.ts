@@ -20,7 +20,7 @@ test('A: renamed jobs and staff', () => {
   assert.equal(job('nfpa25q').name, 'NFPA 25 Quarterly Inspection');
   assert.equal(job('nfpa25a').name, 'NFPA 25 Annual Inspection');
   assert.equal(job('pump').name, 'Fire Pump Run');
-  assert.match(job('alarm').name, /Fire Alarm Verification/); assert.match(job('alarm').tag, /S537/);
+  assert.match(job('alarm').name, /Fire Alarm/); assert.match(job('alarm').tag, /CFAA/); // v0.4: S537 verification is a GC project
   assert.match(job('annual').name, /Annual Fire Alarm Inspection/); assert.match(job('annual').tag, /S536/);
   assert.match(job('nfpa25q').tag, /NFPA 25/); assert.match(job('nfpa25a').tag, /NFPA 25/);
   assert.equal(up('manager').name, 'Service Manager');
@@ -30,7 +30,7 @@ test('A: renamed jobs and staff', () => {
 });
 
 test('A: save v3; a v2 save keeps progress (names changed, ids kept stable so nothing is lost)', () => {
-  assert.equal(SAVE_VERSION, 3);
+  assert.equal(SAVE_VERSION, 4); // v0.4
   const v2 = JSON.stringify({
     v: 2, cash: 5555, totalEarned: 70000, lastSeen: T0 - 1000, rng: 9,
     jobs: { extinguisher: { unlocked: true, techs: 9, out: 8 }, alarm: { unlocked: true, techs: 4, out: 4 }, annual: { unlocked: true, techs: 2, out: 1 },
@@ -51,7 +51,7 @@ test('A: save v3; a v2 save keeps progress (names changed, ids kept stable so no
   assert.ok(s.rep >= G.clientRepNeeded('school'), 'reputation credited for what v2 already unlocked');
   assert.equal(s.jobs.nfpa25a.unlocked, false);
   assert.equal(s.jobs.pump.unlocked, false);
-  assert.equal(JSON.parse(serialize(s)).v, 3);
+  assert.equal(JSON.parse(serialize(s)).v, 4);
 });
 test('A: v3 round trip keeps reputation and tier upgrades', () => {
   const s = G.newGame(T0, 3);
@@ -60,16 +60,16 @@ test('A: v3 round trip keeps reputation and tier upgrades', () => {
   assert.equal(l.state.rep, 12345);
   assert.equal(l.state.upgrades.pickup, 1);
   const raw = JSON.parse(serialize(s)); raw.rep = -5;
-  assert.equal(deserialize(JSON.stringify(raw), T0).state.rep, 0);
+  assert.equal(deserialize(JSON.stringify(raw), T0).state.rep, G.clientDef('plaza')!.rep, 'bad rep is clamped, then floored to the clients it already has (v0.4)');
 });
 
 // ================= B. reputation =================
-test('B: data: every job belongs to exactly one client; client ladder rises smoothly', () => {
+test('B: data: every job has a home client, bigger clients bring bigger contracts in order; client ladder rises smoothly', () => {
   const cIds = (clients as any[]).map((c) => c.id);
-  assert.equal(clients.length, jobs.length, 'one client opens each job type');
+  // v0.4: clients buy several services (see trades.test.ts); each job still has the client that first brings it.
   for (const j of jobs as any[]) assert.ok(cIds.includes(j.client), j.id + ' client');
-  assert.equal(new Set((jobs as any[]).map((j) => j.client)).size, jobs.length);
-  (jobs as any[]).forEach((j, i) => assert.equal(j.client, cIds[i], 'bigger clients unlock bigger contracts, in order'));
+  assert.equal(new Set((jobs as any[]).map((j) => j.client)).size, clients.length, 'every client brings new work');
+  for (let i = 1; i < jobs.length; i++) assert.ok(cIds.indexOf(jobs[i].client) >= cIds.indexOf(jobs[i - 1].client), 'bigger clients unlock bigger contracts, in order');
   assert.equal(clients[0].rep, 0);
   for (let i = 2; i < clients.length; i++) {
     const r = clients[i].rep / clients[i - 1].rep;
@@ -130,7 +130,7 @@ test('B: rush call gives reputation too', () => {
 });
 
 // ================= C. upgrade tiers =================
-const KINDS = ['speed', 'value', 'tap', 'auto', 'rep', 'budget'];
+const KINDS = ['speed', 'value', 'tap', 'auto', 'rep', 'budget', 'autotap'];
 test('C: upgrade data is valid: unique ids, known kinds, groups, tier chains, rising costs', () => {
   const ids = (upgrades as any[]).map((u) => u.id);
   assert.equal(new Set(ids).size, ids.length);
@@ -138,7 +138,7 @@ test('C: upgrade data is valid: unique ids, known kinds, groups, tier chains, ri
     assert.ok(KINDS.includes(u.kind), u.id + ' kind');
     assert.ok(['vans', 'tools', 'office'].includes(u.group), u.id + ' group');
     assert.ok(u.maxLevel >= 1 && u.baseCost > 0 && u.growth >= 1, u.id);
-    assert.ok(u.kind === 'auto' || (u.perLevel > 1 && u.perLevel <= 2), u.id + ' perLevel');
+    assert.ok(u.kind === 'auto' || u.kind === 'autotap' || (u.perLevel > 1 && u.perLevel <= 2), u.id + ' perLevel'); // staff count levels
     if (u.requires) {
       const p = up(u.requires);
       assert.ok(p, u.id + ' requires a real upgrade');
@@ -211,7 +211,8 @@ test('C+: without an accountant the manager uses a simple rule: best value per d
 test('C+: manager (no accountant) buys a shop upgrade when it is clearly the best value', () => {
   const s = fresh();
   s.upgrades.manager = 1;
-  setCrew(s, 'extinguisher', 120); // big crew: one more tech is weak, +25% speed for everyone is strong
+  setCrew(s, 'extinguisher', 120); // big crews: one more tech is weak, +25% speed for everyone is strong
+  setCrew(s, 'emlight_m', 120);
   s.cash = 1e4;
   const a = G.estimatorStep(s)!;
   assert.ok(a, 'bought something');

@@ -29,12 +29,13 @@ test("Kelly's case: 2h offline at estimator L1 with an early 2-tech crew stays w
   const s = kellyEarly();
   const rate = G.incomeRate(s);
   assert.ok(rate > 0);
-  const techsBefore = s.jobs.extinguisher.techs;
+  const allTechs = () => G.JOBS.reduce((n, j) => n + s.jobs[j.id].techs, 0); // v0.4: hires can go to Em. Lights too
+  const techsBefore = allTechs();
   const r = G.applyElapsed(s, T0 + 2 * 3600 * 1000);
   const n = hired(r);
   assert.equal(r.seconds, 2 * 3600);
   assert.ok(n <= capAt(1), `hires ${n} over the L1 cap of ${capAt(1)} (Kelly saw 120)`);
-  assert.equal(s.jobs.extinguisher.techs, techsBefore + n);
+  assert.equal(allTechs(), techsBefore + n);
   // Count-from-return: no compounding. Earnings are just the rate you left with, for the time you were gone.
   const expected = rate * r.seconds;
   assert.ok(Math.abs(r.earned - expected) < 1e-6, `compounded: earned $${r.earned} vs $${expected} (2h of current income)`);

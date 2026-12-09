@@ -1,4 +1,5 @@
 import test from 'node:test';
+import projectsData from '../src/data/projects.json' with { type: 'json' };
 import assert from 'node:assert/strict';
 import * as G from '../src/logic/game.ts';
 import { setCrew } from './helpers.ts';
@@ -10,17 +11,15 @@ const T0 = 1_700_000_000_000;
 const fresh = () => { const s = G.newGame(T0, 11); s.cash = 0; return s; };
 
 // ---------- 3. annual inspection job (S536) separate from verification (S537) ----------
-test('data: Annual Fire Alarm Inspection (S536) exists and is separate from Verification (S537)', () => {
+test('data: Annual Fire Alarm Inspection (S536) is a job; S537 verification is a one-off GC project (v0.4)', () => {
   const annual = jobs.find((j: any) => j.id === 'annual');
-  const verify = jobs.find((j: any) => j.id === 'alarm');
-  assert.ok(annual && verify);
+  const alarm = jobs.find((j: any) => j.id === 'alarm');
+  assert.ok(annual && alarm);
   assert.match(annual.name, /Annual Fire Alarm Inspection/);
   assert.match(annual.tag, /S536/);
-  assert.match(verify.name, /Verification/);
-  assert.match(verify.tag, /S537/);
-  assert.doesNotMatch(verify.tag, /S536/);
-  assert.equal(jobs.length, 7);
-  assert.deepEqual(jobs.map((j: any) => j.id), ['extinguisher', 'alarm', 'annual', 'sprinkler', 'nfpa25q', 'nfpa25a', 'pump']);
+  assert.doesNotMatch(JSON.stringify(jobs), /S537/, 'verification is not recurring work');
+  assert.ok(projectsData.some((p: any) => /S537/.test(p.name)));
+  assert.deepEqual(jobs.map((j: any) => j.id), ['extinguisher', 'emlight_m', 'alarm', 'repairs', 'annual', 'emlight_a', 'sprinkler', 'nfpa25q', 'nfpa25a', 'pump']);
 });
 test('data: job ladder is smooth (no cost wall): each step is bounded and increasing', () => {
   for (let i = 1; i < jobs.length; i++) {
@@ -47,7 +46,8 @@ test('dispatch: only techs sent out earn; recall stops income; counts are bounde
   assert.equal(G.incomeRate(s), 0);
   assert.equal(G.dispatch(s, 'extinguisher', 2), 2);
   assert.equal(s.jobs.extinguisher.out, 2);
-  assert.ok(Math.abs(G.incomeRate(s) - 2) < 1e-9);
+  assert.ok(Math.abs(G.books(s).gross - 2) < 1e-9); // v0.4: gross billing; the bank gets it less costs
+  assert.ok(G.incomeRate(s) > 0 && G.incomeRate(s) < 2);
   assert.equal(G.dispatch(s, 'extinguisher', 5), 1, 'cannot send more than are waiting');
   assert.equal(G.dispatch(s, 'extinguisher'), 0);
   assert.equal(G.recall(s, 'extinguisher', 2), 2);
@@ -185,19 +185,22 @@ test('clients: new game has only the starter; reputation unlocks; bonuses apply'
   assert.equal(s.cash, 0, 'no cash spent');
   const plaza = clients.find((c: any) => c.id === 'plaza')!;
   assert.equal(plaza.effect!.kind, 'value');
-  assert.ok(Math.abs(G.incomeRate(s) - base * plaza.effect!.mult) < 1e-9);
+  const svc = 1 + G.BALANCE.clientServiceBonus; // plaza buys extinguisher work too (v0.4)
+  assert.ok(Math.abs(G.incomeRate(s) - base * plaza.effect!.mult * svc) < 1e-9);
   G.addRep(s, G.clientRepNeeded('school'));
   const school = clients.find((c: any) => c.id === 'school')!;
   assert.equal(school.effect!.kind, 'speed');
-  assert.ok(Math.abs(G.incomeRate(s) - base * plaza.effect!.mult * school.effect!.mult) < 1e-9);
+  const svc2 = 1 + 2 * G.BALANCE.clientServiceBonus;
+  assert.ok(Math.abs(G.incomeRate(s) - base * plaza.effect!.mult * school.effect!.mult * svc2) < 1e-9);
 });
 test('clients: hospital boosts rush bonus', () => {
   const s = fresh(); setCrew(s, 'extinguisher', 20);
-  const b0 = G.rushBonus(s, 'extinguisher');
   s.clients.hospital = true;
   const hosp = clients.find((c: any) => c.id === 'hospital')!;
   assert.equal(hosp.effect!.kind, 'rush');
-  assert.ok(Math.abs(G.rushBonus(s, 'extinguisher') - b0 * hosp.effect!.mult) < 1e-6);
+  const R = G.BALANCE.rush;
+  const plain = Math.max(G.tapValue(s, 'extinguisher') * R.bonusTaps, G.incomeRate(s) * R.bonusIncomeSeconds);
+  assert.ok(Math.abs(G.rushBonus(s, 'extinguisher') - plain * hosp.effect!.mult) < 1e-6);
 });
 
 // ---------- 4d. while-you-were-away log ----------

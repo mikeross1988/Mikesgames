@@ -67,5 +67,38 @@
     "Saturday. Super's at the building. Panel's been in trouble since Thursday.",
     "Could've been an email. I'm rolling anyway.",
     "Weekday dispatch. If the bells were ringing I'd already hear them."
-  ]
+  ],
+  "choiceSeconds": 8,
+  "talk": {
+    "fixChance": 0.5,
+    "repJobs": 3,
+    "fixed": [
+      "Talked Gord to the silence button. Crisis over.",
+      "Super found the trouble was a smoke head under a bag. Sorted.",
+      "'Is the light green now?' It is. Mike stays put.",
+      "Walked the super through a reset. Panel's normal. Mike's still in the van eating."
+    ],
+    "notFixed": [
+      "Super pressed every button. Mike's rolling.",
+      "'I think I made it worse?' Mike's on the way.",
+      "Super hung up to 'check something.' Sending Mike."
+    ]
+  },
+  "signature": {
+    "chance": 0.07,
+    "seconds": 60,
+    "incomeSeconds": 150,
+    "titles": [
+      "Ground fault hunt: whole panel's in trouble",
+      "Ground fault on the alarm loop. Somewhere. In 40 floors.",
+      "Ground fault hunt at the hospital. Meter's out."
+    ],
+    "quips": [
+      "Ground fault. My favourite. Bring the meter and a sandwich.",
+      "This is the part of the job they don't put on the brochure.",
+      "Every junction box. One at a time. Don't wait up.",
+      "Found it last time behind a vending machine. Starting there."
+    ],
+    "done": "Mike found the ground fault. In a junction box nobody's opened since 1994."
+  }
 }

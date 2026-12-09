@@ -5,72 +5,128 @@
     "icon": "🏪",
     "rep": 0,
     "effect": null,
-    "bonusText": "Your first client"
+    "bonusText": "Your first client",
+    "services": [
+      "extinguisher",
+      "emlight_m"
+    ]
   },
   {
     "id": "plaza",
     "name": "Strip Plaza",
     "icon": "🏬",
-    "rep": 3000,
+    "rep": 4200,
     "effect": {
       "kind": "value",
       "mult": 1.05
     },
-    "bonusText": "All jobs pay +5%"
+    "bonusText": "All jobs pay +5%",
+    "services": [
+      "extinguisher",
+      "emlight_m",
+      "alarm",
+      "repairs"
+    ]
   },
   {
     "id": "school",
     "name": "School",
     "icon": "🏫",
-    "rep": 48000,
+    "rep": 67200,
     "effect": {
       "kind": "speed",
       "mult": 1.05
     },
-    "bonusText": "All jobs +5% faster"
+    "bonusText": "All jobs +5% faster",
+    "services": [
+      "extinguisher",
+      "emlight_m",
+      "alarm",
+      "repairs",
+      "annual",
+      "emlight_a"
+    ]
   },
   {
     "id": "office",
     "name": "Office Tower",
     "icon": "🏢",
-    "rep": 768000,
+    "rep": 1075200,
     "effect": {
       "kind": "value",
       "mult": 1.05
     },
-    "bonusText": "All jobs pay +5%"
+    "bonusText": "All jobs pay +5%",
+    "services": [
+      "extinguisher",
+      "emlight_m",
+      "emlight_a",
+      "alarm",
+      "annual",
+      "repairs",
+      "sprinkler"
+    ]
   },
   {
     "id": "factory",
     "name": "Factory",
     "icon": "🏭",
-    "rep": 12000000,
+    "rep": 16800000,
     "effect": {
       "kind": "value",
       "mult": 1.1
     },
-    "bonusText": "All jobs pay +10%"
+    "bonusText": "All jobs pay +10%",
+    "services": [
+      "extinguisher",
+      "emlight_m",
+      "alarm",
+      "annual",
+      "repairs",
+      "sprinkler",
+      "nfpa25q"
+    ]
   },
   {
     "id": "hospital",
     "name": "Hospital",
     "icon": "🏥",
-    "rep": 190000000,
+    "rep": 266000000,
     "effect": {
       "kind": "rush",
       "mult": 2
     },
-    "bonusText": "Rush call bonus x2"
+    "bonusText": "Rush call bonus x2",
+    "services": [
+      "extinguisher",
+      "emlight_m",
+      "emlight_a",
+      "alarm",
+      "annual",
+      "repairs",
+      "sprinkler",
+      "nfpa25q",
+      "nfpa25a"
+    ]
   },
   {
     "id": "industrial",
     "name": "Industrial Park",
     "icon": "🏗️",
-    "rep": 3000000000,
+    "rep": 4200000000,
     "effect": {
       "kind": "speed",
       "mult": 1.1
     },
-    "bonusText": "All jobs +10% faster"
+    "bonusText": "All jobs +10% faster",
+    "services": [
+      "extinguisher",
+      "alarm",
+      "repairs",
+      "sprinkler",
+      "nfpa25q",
+      "nfpa25a",
+      "pump"
+    ]
   }
 ]

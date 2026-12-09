@@ -59,6 +59,11 @@ footer button { background: none; border: 1px solid #444a5c; border-radius: 8px;
 #rush button:disabled { background: #2b2e39; color: #7c8194; }
 .board-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .board-head h2 { overflow-wrap: anywhere; }
+#gc.idle .rush-bar { display: none; }
+#gc.idle { display: flex; flex-direction: row; flex-wrap: wrap; align-items: center; gap: 8px; padding-top: 6px; padding-bottom: 6px; }
+#gc.idle .sec-head { flex: 0 0 auto; margin: 0; }
+#gc.idle .gc-line { flex: 1 1 150px; margin: 0; font-size: 12px; opacity: .8; }
+#gc.idle .info-btn { order: 3; }
 #sendall { min-height: 48px; min-width: 96px; border: 0; border-radius: 10px; background: #2f7d4f; display: flex; flex-direction: column; align-items: center; justify-content: center; font-weight: 700; padding: 4px 10px; line-height: 1.1; }
 #sendall:disabled { background: #2b2e39; color: #7c8194; }
 .btns button[data-act="send"] { background: #345fa8; }
@@ -98,36 +103,117 @@ body.mike-shake { animation: mike-shake 0.4s ease-in-out; }
 #buy-log.open { display: block; }
 #buy-log-list { margin: 0; padding-left: 1.1em; }
 #buy-log-list li { margin: 4px 0; overflow-wrap: anywhere; font-size: 0.85rem; color: #c9ccd6; }
+
+/* ---- v0.4 ---- */
+.hrow { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.hbtns { display: flex; gap: 6px; flex: none; }
+.hbtn { min-width: 44px; min-height: 44px; border: 1px solid #444a5c; border-radius: 10px; background: #2b2f3b; font-weight: 800; padding: 0 8px; }
+#speed.fast { background: #b8741a; border-color: #ffd24a; }
+.hsub { display: flex; gap: 10px; flex-wrap: wrap; font-size: 0.76rem; color: #9aa0b2; font-weight: 600; align-items: center; }
+#costs { border: 1px solid #5a3a3a; background: #2a2024; border-radius: 10px; padding: 0 10px; min-height: 40px; min-width: 40px; color: #ff9d8f; font-weight: 700; font-size: 0.76rem; }
+.info-btn { flex: none; min-width: 40px; min-height: 40px; border: 0; border-radius: 20px; background: transparent; color: #8fb4ff; font-size: 1.1rem; font-weight: 800; padding: 0; line-height: 1; }
+.sec-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.sec-head h2 { margin-bottom: 4px; }
+.picon { width: 40px; height: 40px; image-rendering: pixelated; image-rendering: crisp-edges; flex: none; }
+.trade { display: inline-block; font-size: 0.7rem; font-weight: 700; color: #ffd9a8; background: #3a2f22; border-radius: 6px; padding: 1px 6px; margin-top: 2px; }
+.svc { font-size: 0.95rem; letter-spacing: 1px; }
+.stars { color: #ffd24a; font-weight: 700; }
+#chatter { font-size: 0.78rem; color: #b9c0d4; background: #1a1c24; border: 1px solid #2c303c; border-radius: 10px; padding: 6px 10px; margin: 0 0 8px; min-height: 2.9em; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow-wrap: anywhere; }
+.rush-text { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; min-height: 2.5em; }
+.panel { display: none; background: #22252e; border: 1px solid #343846; border-radius: 12px; padding: 8px 10px; margin: 0 0 8px; flex-direction: column; gap: 6px; }
+.panel.active { display: flex; }
+#gc { display: flex; }
+#gc.offer { border-color: #7a5ab5; box-shadow: 0 0 0 2px rgba(122,90,181,0.35); }
+#gc .gc-head, #kyle .gc-head { font-weight: 800; font-size: 0.88rem; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+#gc .gc-line, #kyle .gc-line { font-size: 0.8rem; color: #c9ccd6; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+#kyle.active { border-color: #5ab5a5; }
+.btns button[data-act="gc-accept"] { background: #2f7d4f; }
+.btns button[data-act="gc-decline"], .btns button[data-act="kyle-fire"] { background: #6b3a3a; }
+.btns button[data-act="kyle-find"] { background: #345fa8; }
+.btns button[data-act="mike-talk"] { background: #345fa8; }
+.btns button[data-act="mike-send"] { background: #b8741a; }
+#mike-choice { display: none; }
+#mike-call.choosing #mike-choice { display: flex; }
+.mike-portrait img { width: 44px; height: 44px; image-rendering: pixelated; image-rendering: crisp-edges; display: block; }
+.mike-portrait { overflow: hidden; padding: 0; }
+#floats { position: fixed; inset: 0; pointer-events: none; z-index: 20; }
+#toast { pointer-events: none; }
+.overlay { position: fixed; inset: 0; z-index: 40; display: none; }
+#title { background: radial-gradient(circle at 50% 35%, #2b2f3b, #101218 70%); flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 24px; text-align: center; }
+#title.show { display: flex; }
+#title h2 { font-size: 1.6rem; color: #ff9d8f; margin: 0; text-transform: uppercase; letter-spacing: 0.05em; }
+#title img { width: 144px; height: 144px; image-rendering: pixelated; image-rendering: crisp-edges; }
+#title .tag { color: #c9ccd6; font-size: 0.9rem; max-width: 300px; }
+#title button { min-height: 56px; min-width: 200px; border: 0; border-radius: 12px; background: #d63a2f; font-weight: 800; font-size: 1.1rem; }
+#title .ver { color: #7c8194; font-size: 0.78rem; }
+#tut { inset: auto 0 0 0; z-index: 45; padding: 10px; padding-bottom: max(10px, env(safe-area-inset-bottom)); pointer-events: none; }
+#tut.show { display: block; }
+body.tutoring { padding-bottom: 55vh; } /* room to scroll bottom-of-page targets (Recent buys, Reset) above the bubble */
+#tut .tbox { pointer-events: auto; max-width: 520px; margin: 0 auto; background: #22252e; border: 2px solid #ffd24a; border-radius: 14px; padding: 10px; display: flex; gap: 10px; align-items: flex-start; box-shadow: 0 6px 24px rgba(0,0,0,0.6); }
+#tut img { width: 48px; height: 48px; image-rendering: pixelated; flex: none; }
+#tut .ttext { flex: 1; min-width: 0; }
+#tut .ttitle { font-weight: 800; color: #ffd24a; font-size: 0.85rem; }
+#tut .tline { font-size: 0.88rem; overflow-wrap: anywhere; margin: 2px 0 6px; }
+#tut .tbtns { display: flex; gap: 8px; justify-content: flex-end; }
+#tut .tbtns button { min-height: 44px; min-width: 76px; border: 0; border-radius: 10px; font-weight: 800; background: #3b4152; }
+#tut .tbtns button#tut-next { background: #2f7d4f; }
+.tut-hl { outline: 3px solid #ffd24a !important; outline-offset: 2px; border-radius: 10px; position: relative; z-index: 4; box-shadow: 0 0 0 9999px rgba(0,0,0,0.0); animation: tutpulse 1.2s ease-in-out infinite; }
+@keyframes tutpulse { 50% { outline-color: #ff8a3d; } }
+@media (prefers-reduced-motion: reduce) { .tut-hl { animation: none; } }
+#bubble { position: fixed; z-index: 35; display: none; max-width: min(300px, 86vw); background: #fff8e1; color: #1a1c24; border-radius: 12px; padding: 8px 10px; font-size: 0.85rem; font-weight: 600; box-shadow: 0 4px 16px rgba(0,0,0,0.5); pointer-events: none; }
+#bubble.show { display: flex; gap: 8px; align-items: center; }
+#bubble img { width: 32px; height: 32px; image-rendering: pixelated; flex: none; }
+#bubble::after { content: ''; position: absolute; left: var(--tail, 50%); width: 12px; height: 12px; background: #fff8e1; transform: translateX(-50%) rotate(45deg); }
+#bubble.below::after { top: -6px; }
+#bubble.above::after { bottom: -6px; }
+#sheet { z-index: 32; background: rgba(0,0,0,0.7); align-items: center; justify-content: center; padding: 14px; }
+#sheet.show { display: flex; }
+#sheet .box { background: #22252e; border: 2px solid #8fb4ff; border-radius: 14px; padding: 14px; max-width: 400px; width: 100%; max-height: 86vh; display: flex; flex-direction: column; overflow: hidden; }
+#sheet h3 { margin: 0 0 8px; }
+#sheet-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; font-size: 0.88rem; overflow-wrap: anywhere; white-space: pre-line; }
+#sheet-body .ach { padding: 6px 0; border-bottom: 1px solid #343846; }
+#sheet-body .ach.locked { opacity: 0.5; }
+.sheet-btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.sheet-btns button { flex: 1 1 40%; min-height: 48px; border: 0; border-radius: 10px; background: #3b4152; font-weight: 700; }
+#sheet-close { background: #2f7d4f !important; }
 </style>
 </head>
 <body>
 <header>
-  <h1>🧯 Fire Protection Idle</h1>
+  <div class="hrow"><h1>🧯 Fire Protection Idle</h1><div class="hbtns"><button id="speed" class="hbtn" type="button" aria-label="Game speed">1x</button><button id="menu-btn" class="hbtn" type="button" aria-label="Menu">☰</button></div></div>
   <div class="stats"><div id="cash" class="stat">$0</div><div id="rate" class="stat">$0/s</div></div>
   <div id="rep" class="stat rep">⭐ 0 rep</div>
-  <div id="mike-stat" class="stat">Days ruined: 0 (Fridays: 0)</div>
+  <div class="hsub"><span id="mike-stat" class="stat">Days ruined: 0 (Fridays: 0)</span><span id="calendar">Day 1 · Mon</span><button id="costs" type="button">🧾 costs</button></div>
 </header>
 <div id="toast"></div>
 <main>
-  <h2>Service map</h2>
+  <div class="sec-head"><h2>Service map</h2><button type="button" class="info-btn" data-info="calendar" aria-label="About the calendar">ⓘ</button></div>
   <canvas id="map" aria-label="Shop and client buildings with service vans"></canvas>
+  <div id="chatter" aria-live="polite">📞 Deb: Morning. Coffee's on. Panel's in trouble. Normal Monday.</div>
   <div id="rush"><div id="rush-text" class="rush-text"></div><div class="rush-bar"><i id="rush-bar"></i></div><div class="btns"><button type="button" data-act="rush" data-id="rush"><span class="btn-main">Take the call</span><span class="btn-sub"></span></button></div></div>
-  <div id="mike-call"><div class="mike-row"><div id="mike-portrait" class="mike-portrait" aria-hidden="true">👷<span>☕</span></div><div class="card-text"><div id="mike-title" class="mike-title"></div><div id="mike-line" class="mike-line"></div></div></div><div class="rush-bar"><i id="mike-bar"></i></div><div id="mike-rant" class="mike-rant"></div><div id="mike-morale" class="mike-morale"></div></div>
-  <div class="board-head"><h2>Dispatch board</h2><button id="sendall" type="button" data-act="sendall" data-id="all"><span class="btn-main">Send all</span><span class="btn-sub"></span></button></div>
+  <div id="mike-call"><div class="mike-row"><div id="mike-portrait" class="mike-portrait" aria-hidden="true"><img id="mike-img" alt=""></div><div class="card-text"><div id="mike-title" class="mike-title"></div><div id="mike-line" class="mike-line"></div></div></div><div class="rush-bar"><i id="mike-bar"></i></div><div id="mike-choice" class="btns"><button type="button" data-act="mike-talk" data-id="mike"><span class="btn-main">Talk the super through it</span><span class="btn-sub"></span></button><button type="button" data-act="mike-send" data-id="mike"><span class="btn-main">Send Mike</span><span class="btn-sub"></span></button></div><div id="mike-rant" class="mike-rant"></div><div id="mike-morale" class="mike-morale"></div></div>
+  <div id="gc" class="panel"><div class="sec-head"><div id="gc-head" class="gc-head">🏗️ GC projects</div><button type="button" class="info-btn" data-info="gc" aria-label="About GC projects">ⓘ</button></div><div id="gc-line" class="gc-line"></div><div class="rush-bar"><i id="gc-bar"></i></div><div id="gc-btns" class="btns"><button type="button" data-act="gc-accept" data-id="gc"><span class="btn-main">Accept</span><span class="btn-sub"></span></button><button type="button" data-act="gc-decline" data-id="gc"><span class="btn-main">Decline</span><span class="btn-sub"></span></button></div></div>
+  <div id="kyle" class="panel"><div class="sec-head"><div id="kyle-head" class="gc-head">👻 Kyle's gone again</div><button type="button" class="info-btn" data-info="kyle" aria-label="About Kyle">ⓘ</button></div><div id="kyle-line" class="gc-line"></div><div class="rush-bar"><i id="kyle-bar"></i></div><div class="btns"><button type="button" data-act="kyle-find" data-id="kyle"><span class="btn-main">Find him</span><span class="btn-sub"></span></button><button type="button" data-act="kyle-fire" data-id="kyle"><span class="btn-main">Fire him</span><span class="btn-sub"></span></button></div></div>
+  <div class="board-head"><div class="sec-head"><h2>Dispatch board</h2><button type="button" class="info-btn" data-info="trades" aria-label="About the trades">ⓘ</button></div><button id="sendall" type="button" data-act="sendall" data-id="all"><span class="btn-main">Send all</span><span class="btn-sub"></span></button></div>
   <div id="jobs" class="cards"></div>
-  <h2>Clients</h2>
+  <div class="sec-head"><h2>Clients</h2><button type="button" class="info-btn" data-info="clients" aria-label="About clients">ⓘ</button></div>
   <div id="clients" class="cards"></div>
-  <h2>Shop</h2>
+  <div class="sec-head"><h2>Shop</h2><button type="button" class="info-btn" data-info="shop" aria-label="About the shop">ⓘ</button></div>
   <div id="upgrades" class="cards"></div>
   <div id="buy-log-wrap"><button type="button" id="buy-log-toggle">Recent buys</button><div id="buy-log"><ul id="buy-log-list"></ul></div></div>
-  <footer><div>Fire Protection Idle v0.3.5.1 · saves on this phone</div><button id="reset" type="button">Reset save</button></footer>
+  <footer><div id="version">Fire Protection Idle v0.4.0 · saves on this phone</div><button id="reset" type="button">Reset save</button></footer>
 </main>
+<div id="floats"></div>
+<div id="title" class="overlay"><h2>Fire Protection Idle</h2><img id="title-img" alt="Mike, holding a coffee"><div class="tag" id="title-tag"></div><button id="title-go" type="button">Tap to start</button><div class="ver">v0.4.0</div></div>
+<div id="tut" class="overlay"><div class="tbox"><img id="tut-img" alt=""><div class="ttext"><div id="tut-title" class="ttitle"></div><div id="tut-line" class="tline"></div><div class="tbtns"><button id="tut-skip" type="button">Skip</button><button id="tut-next" type="button">Next</button></div></div></div></div>
+<div id="bubble"><img id="bubble-img" alt=""><span id="bubble-text"></span></div>
+<div id="sheet" class="overlay"><div class="box"><h3 id="sheet-title"></h3><div id="sheet-body"></div><div id="sheet-btns" class="sheet-btns"></div></div></div>
 <div id="modal"><div class="box"><h3 id="modal-title"></h3><p id="modal-body"></p><button id="modal-ok" type="button">Nice!</button></div></div>
 <script>
 (() => {
   // src/data/balance.json
   var balance_default = {
-    saveVersion: 3,
+    saveVersion: 4,
     saveKey: "fireChiefIdle.save",
     startCash: 15,
     offlineCapHours: 8,
@@ -153,7 +239,8 @@ body.mike-shake { animation: mike-shake 0.4s ease-in-out; }
       baseSeconds: 60,
       spendFraction: 0.5,
       offlineHireCapPerLevel: 3,
-      waitSeconds: 90
+      waitSeconds: 90,
+      saveUpSeconds: 180
     },
     accountant: {
       levels: [
@@ -171,7 +258,28 @@ body.mike-shake { animation: mike-shake 0.4s ease-in-out; }
         }
       ]
     },
-    offlineRepEfficiency: 0.25
+    offlineRepEfficiency: 0.12,
+    clientServiceBonus: 0.15,
+    projects: {
+      firstDelay: 120,
+      minGap: 150,
+      maxGap: 300,
+      offerSeconds: 30
+    },
+    costs: {
+      payrollShare: 0.22,
+      wearShare: 0.04,
+      taxRate: 0.13,
+      maxCostShare: 0.7
+    },
+    coordinator: {
+      tapsPerSecond: 0.5
+    },
+    speeds: [
+      1,
+      2,
+      4
+    ]
   };
 
   // src/data/jobs.json
@@ -179,8 +287,10 @@ body.mike-shake { animation: mike-shake 0.4s ease-in-out; }
     {
       id: "extinguisher",
       name: "Inspect/Swap Extinguisher",
-      icon: "\u{1F9EF}",
-      tag: "NFPA 10 monthly/annual",
+      icon: "icon_extinguisher",
+      emoji: "\u{1F9EF}",
+      trade: "ext",
+      tag: "NFPA 10 monthly/annual \xB7 tag & swap",
       baseValue: 3,
       baseSeconds: 3,
       hireBase: 12,
@@ -189,21 +299,53 @@ body.mike-shake { animation: mike-shake 0.4s ease-in-out; }
       short: "Extinguishers"
     },
     {
+      id: "emlight_m",
+      name: "Emergency Light Check",
+      icon: "icon_emlight",
+      emoji: "\u{1F4A1}",
+      trade: "elec",
+      tag: "Monthly lights & exit signs (Fire Code 6.7)",
+      baseValue: 6,
+      baseSeconds: 4,
+      hireBase: 40,
+      rep: 1.5,
+      client: "corner",
+      short: "Em. Lights"
+    },
+    {
       id: "alarm",
-      name: "Fire Alarm Verification",
-      icon: "\u{1F514}",
-      tag: "CAN/ULC-S537 verification",
+      name: "Fire Alarm Monthly Test",
+      icon: "icon_pull",
+      emoji: "\u{1F514}",
+      trade: "fa",
+      tag: "Pull stations, bells & panel check (CFAA tech)",
       baseValue: 30,
       baseSeconds: 6,
       hireBase: 150,
       rep: 3,
       client: "plaza",
-      short: "Alarm Verification"
+      short: "Alarm Tests"
+    },
+    {
+      id: "repairs",
+      name: "Deficiency Repairs",
+      icon: "icon_repairs",
+      emoji: "\u{1F527}",
+      trade: "any",
+      tag: "Fix what the inspection found \xB7 any trade",
+      baseValue: 90,
+      baseSeconds: 7,
+      hireBase: 600,
+      rep: 4,
+      client: "plaza",
+      short: "Repairs"
     },
     {
       id: "annual",
       name: "Annual Fire Alarm Inspection",
-      icon: "\u{1F4CB}",
+      icon: "icon_panel",
+      emoji: "\u{1F4CB}",
+      trade: "fa",
       tag: "CAN/ULC-S536 annual inspection",
       baseValue: 162,
       baseSeconds: 9,
@@ -213,9 +355,25 @@ body.mike-shake { animation: mike-shake 0.4s ease-in-out; }
       short: "Annual Alarm"
     },
     {
+      id: "emlight_a",
+      name: "Emergency Lighting Annual Test",
+      icon: "icon_exit",
+      emoji: "\u{1F6AA}",
+      trade: "elec",
+      tag: "Full-duration battery test \xB7 309A electrician",
+      baseValue: 400,
+      baseSeconds: 10,
+      hireBase: 6e3,
+      rep: 12,
+      client: "school",
+      short: "Em. Light Annual"
+    },
+    {
       id: "sprinkler",
       name: "Sprinkler Inspection",
-      icon: "\u{1F6BF}",
+      icon: "icon_sprinkler",
+      emoji: "\u{1F4A7}",
+      trade: "spr",
       tag: "NFPA 25 monthly gauges & valves",
       baseValue: 720,
       baseSeconds: 12,
@@ -227,7 +385,9 @@ body.mike-shake { animation: mike-shake 0.4s ease-in-out; }
     {
       id: "nfpa25q",
       name: "NFPA 25 Quarterly Inspection",
-      icon: "\u{1F5D3}\uFE0F",
+      icon: "icon_gauge",
+      emoji: "\u{1F5D3}\uFE0F",
+      trade: "spr",
       tag: "NFPA 25 quarterly: alarms, drains, FDC",
       baseValue: 2700,
       baseSeconds: 15,
@@ -239,7 +399,9 @@ body.mike-shake { animation: mike-shake 0.4s ease-in-out; }
     {
       id: "nfpa25a",
       name: "NFPA 25 Annual Inspection",
-      icon: "\u{1F4D1}",
+      icon: "icon_valve",
+      emoji: "\u{1F4D1}",
+      trade: "spr",
       tag: "NFPA 25 annual: trip test & flow",
       baseValue: 1e4,
       baseSeconds: 20,
@@ -251,7 +413,9 @@ body.mike-shake { animation: mike-shake 0.4s ease-in-out; }
     {
       id: "pump",
       name: "Fire Pump Run",
-      icon: "\u2699\uFE0F",
+      icon: "icon_pump",
+      emoji: "\u2699\uFE0F",
+      trade: "spr",
       tag: "NFPA 25 weekly/annual pump test",
       baseValue: 33600,
       baseSeconds: 24,
@@ -394,12 +558,24 @@ body.mike-shake { animation: mike-shake 0.4s ease-in-out; }
       id: "hands",
       name: "Dispatcher",
       icon: "\u{1F4DE}",
-      desc: "Books extra jobs: taps pay +50% per level",
+      desc: "Books extra jobs: YOUR taps pay +50% per level",
       kind: "tap",
       perLevel: 1.5,
       baseCost: 100,
       growth: 3.5,
       maxLevel: 30,
+      group: "office"
+    },
+    {
+      id: "coordinator",
+      name: "Service Coordinator",
+      icon: "\u{1F4CB}",
+      desc: "Books small jobs all day: auto-taps your best job",
+      kind: "autotap",
+      perLevel: 1,
+      baseCost: 800,
+      growth: 4,
+      maxLevel: 10,
       group: "office"
     },
     {
@@ -448,73 +624,129 @@ body.mike-shake { animation: mike-shake 0.4s ease-in-out; }
       icon: "\u{1F3EA}",
       rep: 0,
       effect: null,
-      bonusText: "Your first client"
+      bonusText: "Your first client",
+      services: [
+        "extinguisher",
+        "emlight_m"
+      ]
     },
     {
       id: "plaza",
       name: "Strip Plaza",
       icon: "\u{1F3EC}",
-      rep: 3e3,
+      rep: 4200,
       effect: {
         kind: "value",
         mult: 1.05
       },
-      bonusText: "All jobs pay +5%"
+      bonusText: "All jobs pay +5%",
+      services: [
+        "extinguisher",
+        "emlight_m",
+        "alarm",
+        "repairs"
+      ]
     },
     {
       id: "school",
       name: "School",
       icon: "\u{1F3EB}",
-      rep: 48e3,
+      rep: 67200,
       effect: {
         kind: "speed",
         mult: 1.05
       },
-      bonusText: "All jobs +5% faster"
+      bonusText: "All jobs +5% faster",
+      services: [
+        "extinguisher",
+        "emlight_m",
+        "alarm",
+        "repairs",
+        "annual",
+        "emlight_a"
+      ]
     },
     {
       id: "office",
       name: "Office Tower",
       icon: "\u{1F3E2}",
-      rep: 768e3,
+      rep: 1075200,
       effect: {
         kind: "value",
         mult: 1.05
       },
-      bonusText: "All jobs pay +5%"
+      bonusText: "All jobs pay +5%",
+      services: [
+        "extinguisher",
+        "emlight_m",
+        "emlight_a",
+        "alarm",
+        "annual",
+        "repairs",
+        "sprinkler"
+      ]
     },
     {
       id: "factory",
       name: "Factory",
       icon: "\u{1F3ED}",
-      rep: 12e6,
+      rep: 168e5,
       effect: {
         kind: "value",
         mult: 1.1
       },
-      bonusText: "All jobs pay +10%"
+      bonusText: "All jobs pay +10%",
+      services: [
+        "extinguisher",
+        "emlight_m",
+        "alarm",
+        "annual",
+        "repairs",
+        "sprinkler",
+        "nfpa25q"
+      ]
     },
     {
       id: "hospital",
       name: "Hospital",
       icon: "\u{1F3E5}",
-      rep: 19e7,
+      rep: 266e6,
       effect: {
         kind: "rush",
         mult: 2
       },
-      bonusText: "Rush call bonus x2"
+      bonusText: "Rush call bonus x2",
+      services: [
+        "extinguisher",
+        "emlight_m",
+        "emlight_a",
+        "alarm",
+        "annual",
+        "repairs",
+        "sprinkler",
+        "nfpa25q",
+        "nfpa25a"
+      ]
     },
     {
       id: "industrial",
       name: "Industrial Park",
       icon: "\u{1F3D7}\uFE0F",
-      rep: 3e9,
+      rep: 42e8,
       effect: {
         kind: "speed",
         mult: 1.1
       },
-      bonusText: "All jobs +10% faster"
+      bonusText: "All jobs +10% faster",
+      services: [
+        "extinguisher",
+        "alarm",
+        "repairs",
+        "sprinkler",
+        "nfpa25q",
+        "nfpa25a",
+        "pump"
+      ]
     }
   ];
 
@@ -588,7 +820,40 @@ body.mike-shake { animation: mike-shake 0.4s ease-in-out; }
       "Saturday. Super's at the building. Panel's been in trouble since Thursday.",
       "Could've been an email. I'm rolling anyway.",
       "Weekday dispatch. If the bells were ringing I'd already hear them."
-    ]
+    ],
+    choiceSeconds: 8,
+    talk: {
+      fixChance: 0.5,
+      repJobs: 3,
+      fixed: [
+        "Talked Gord to the silence button. Crisis over.",
+        "Super found the trouble was a smoke head under a bag. Sorted.",
+        "'Is the light green now?' It is. Mike stays put.",
+        "Walked the super through a reset. Panel's normal. Mike's still in the van eating."
+      ],
+      notFixed: [
+        "Super pressed every button. Mike's rolling.",
+        "'I think I made it worse?' Mike's on the way.",
+        "Super hung up to 'check something.' Sending Mike."
+      ]
+    },
+    signature: {
+      chance: 0.07,
+      seconds: 60,
+      incomeSeconds: 150,
+      titles: [
+        "Ground fault hunt: whole panel's in trouble",
+        "Ground fault on the alarm loop. Somewhere. In 40 floors.",
+        "Ground fault hunt at the hospital. Meter's out."
+      ],
+      quips: [
+        "Ground fault. My favourite. Bring the meter and a sandwich.",
+        "This is the part of the job they don't put on the brochure.",
+        "Every junction box. One at a time. Don't wait up.",
+        "Found it last time behind a vending machine. Starting there."
+      ],
+      done: "Mike found the ground fault. In a junction box nobody's opened since 1994."
+    }
   };
 
   // src/data/calls.json
@@ -675,6 +940,152 @@ body.mike-shake { animation: mike-shake 0.4s ease-in-out; }
     }
   };
 
+  // src/data/calendar.json
+  var calendar_default = {
+    dayMinutes: 8,
+    startDow: 1,
+    days: ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"],
+    stacked: { gapMult: 0.7, callChanceAdd: 0.1, rantChanceAdd: 0.15 },
+    seasonTitleChance: 0.35,
+    seasons: {
+      winter: { months: [12, 1, 2], label: "\u2744\uFE0F Winter", rushGapMult: 0.85, titles: ["Dry valve tripped: frozen pipe in the loading dock", "Heat tape failed in the sprinkler room", "Snowbank buried the FDC again", "Frozen drum drip. Water everywhere.", "Plow hit the hydrant. Of course."] },
+      spring: { months: [3, 4, 5], label: "\u{1F331} Spring", rushGapMult: 1, titles: ["Spring melt: water in the sprinkler room", "Spring cleaning dust set off the smokes", "Roofers cut the alarm wire. Again."] },
+      summer: { months: [6, 7, 8], label: "\u2600\uFE0F Summer", rushGapMult: 1.15, titles: ["Heat wave: panel room is 40 degrees", "Construction dust in every smoke detector", "Kids pulled the station at the splash pad building"] },
+      fall: { months: [9, 10, 11], label: "\u{1F342} Fall", rushGapMult: 0.95, titles: ["Back-to-school drill. Panel's not happy.", "Leaves clogged the dry system drain", "Halloween fog machine set off the detectors"] }
+    }
+  };
+
+  // src/data/cast.json
+  var cast_default = {
+    cast: [
+      { id: "deb", name: "Deb", role: "Dispatcher", emoji: "\u{1F4DE}" },
+      { id: "ray", name: "Ray", role: "Service Manager", emoji: "\u{1F9D1}\u200D\u{1F4BC}" },
+      { id: "linda", name: "Linda", role: "Accountant", emoji: "\u{1F9EE}" },
+      { id: "gord", name: "Gord", role: "Building Super", emoji: "\u{1F511}" },
+      { id: "kyle", name: "Kyle", role: "Apprentice", emoji: "\u{1F9D1}\u200D\u{1F527}" },
+      { id: "dale", name: "Dale", role: "GC", emoji: "\u{1F477}" },
+      { id: "novak", name: "Inspector Novak", role: "Fire Inspector", emoji: "\u{1F4DD}" }
+    ],
+    chatter: [
+      { who: "deb", line: "Unit 4, your 2 o'clock moved to 1:30. And now it's 2:15. Good luck." },
+      { who: "deb", line: "Super at the plaza says the alarm's 'doing the thing again.'" },
+      { who: "deb", line: "Who took the good clipboard? I'm not mad. I'm a little mad." },
+      { who: "deb", line: "Reminder: tags go ON the extinguisher, not in the van door." },
+      { who: "deb", line: "Kyle, call in. Kyle. Kyle? ...Somebody check the Tim's." },
+      { who: "deb", line: "Customer wants a tech who 'doesn't track snow in.' So, nobody." },
+      { who: "ray", line: "If the panel's in trouble, so are we. Pick up the pace." },
+      { who: "ray", line: "Paperwork is part of the job. The biggest part, apparently." },
+      { who: "ray", line: "No more 'quick looks.' Everything's a quick look until it's four hours." },
+      { who: "ray", line: "Whoever parked in the fire route at the hospital: really?" },
+      { who: "linda", line: "Receipts. Not photos of receipts on the dashboard. Receipts." },
+      { who: "linda", line: "Fuel card's at its limit. Again. Who's driving to Barrie?" },
+      { who: "linda", line: "I can see the payroll from here and it can see me." },
+      { who: "linda", line: "Somebody expensed 'coffee for the panel.' The panel doesn't drink coffee." },
+      { who: "gord", line: "Is the beeping bad? It's been beeping since August." },
+      { who: "gord", line: "I put a bucket over the smoke detector. For the paint fumes. Is that ok?" },
+      { who: "gord", line: "Who has the key to the sprinkler room? Not me. Maybe me." },
+      { who: "gord", line: "The pull station got pulled. By a kid. On purpose. During the drill." },
+      { who: "kyle", line: "Is a 'trouble' the yellow light or the orange light?" },
+      { who: "kyle", line: "On my way! (Sent from the drive-thru.)" },
+      { who: "kyle", line: "I tested all the bells. Twice. My ears are still testing them." },
+      { who: "kyle", line: "Question: why is the dry system wet?" },
+      { who: "dale", line: "Ceiling's closing Thursday. Can your guys do the devices Wednesday night?" },
+      { who: "dale", line: "The drawings are 'mostly' accurate. Mostly." },
+      { who: "dale", line: "Electrician moved your panel. Don't ask me where." },
+      { who: "novak", line: "Your logbook says monthly. Your logbook was last opened in spring." },
+      { who: "novak", line: "Lovely tags. Now show me the annual report." },
+      { who: "novak", line: "Exit sign over there points at a wall. Fix that, please." },
+      { who: "deb", line: "The truck with the ladder is somewhere. Truck, if you can hear me, come home." },
+      { who: "ray", line: "Good week, people. Don't ruin it. It's only Tuesday." }
+    ],
+    kyle: {
+      firstDelay: 180,
+      minGap: 360,
+      maxGap: 720,
+      seconds: 60,
+      findTaps: 3,
+      wheres: [
+        "at the Tim Hortons drive-thru (line's 14 cars deep)",
+        "asleep in the van behind the plaza",
+        "at the wrong building, same street, very confident",
+        "on a 45-minute 'parts run' for one fitting",
+        "in the sprinkler room, door locked behind him",
+        "on the roof. Nobody knows why."
+      ],
+      found: [
+        "Found him. He brought donuts. Hard to stay mad.",
+        "Found him. 'I was doing a walk-through.' Of the food court.",
+        "Found him. He says his phone was in airplane mode 'for focus.'",
+        "Found him. Somehow he's the only one who knows where the riser is."
+      ],
+      wanderedBack: [
+        "Kyle wandered back. With a coffee for himself only.",
+        "Kyle's back. 'Did anyone need me?'",
+        "Kyle's back. He fixed the wrong thing, but fixed it well."
+      ],
+      talkedOut: [
+        { who: "deb", line: "You can't fire him. He's the only one who can reset the old Simplex." },
+        { who: "ray", line: "Fire him and you're doing his ride-alongs. Still want to?" },
+        { who: "linda", line: "We just paid for his CFAA course. Fire him after the paperwork clears." },
+        { who: "gord", line: "Don't fire Kyle! He fixed my parking spot sign. Not fire code, but still." },
+        { who: "kyle", line: "Wait wait wait. I found the leak! ...It was me. But I found it." },
+        { who: "deb", line: "He's the only one who answers the phone on Fridays. Sort of." }
+      ]
+    }
+  };
+
+  // src/data/events.json
+  var events_default = {
+    inspector: {
+      firstDelay: 240,
+      minGap: 300,
+      maxGap: 600,
+      basePass: 0.3,
+      passRepJobs: 15,
+      fineIncomeSeconds: 30,
+      fineCashShare: 0.05,
+      passStar: 0.5,
+      failStar: 1,
+      pass: ["Logbook's up to date. Tags are current. Novak almost smiled.", "Inspector Novak: 'Clean. Annual report on file. Carry on.'", "Passed. Novak only found one exit sign to complain about.", "Novak signed off. Gord is weirdly proud."],
+      fail: ["Novak found an extinguisher behind a pallet. Fine issued.", "No annual report on file. Novak wrote a ticket.", "Exit sign out, emergency light dead. Order to comply.", "Logbook last signed in spring. Novak is not amused."]
+    },
+    reviews: {
+      firstDelay: 150,
+      minGap: 200,
+      maxGap: 420,
+      starRepBonus: 0.05,
+      minMult: 0.85,
+      maxMult: 1.05,
+      weightNew: 0.35,
+      quotes: {
+        "1": ["One star. The tech left a ladder in the lobby. For a week.", "One star. Alarm went off during our open house. 'Testing,' apparently."],
+        "2": ["Two stars. Showed up. Eventually.", "Two stars. Did the job, tracked slush through the whole office."],
+        "3": ["Three stars. Fine. Nothing caught fire. Nothing got fixed either.", "Three stars. Polite tech. Paperwork went missing."],
+        "4": ["Four stars. Quick, tidy, tags on everything.", "Four stars. Tech explained the panel to our super. Twice. Patiently."],
+        "5": ["Five stars. In and out, report in my inbox before lunch.", "Five stars. They found the problem the last company missed for three years."]
+      }
+    },
+    achievements: [
+      { id: "coffee", name: "Coffee First", desc: "Did one job by hand.", stat: "taps", min: 1 },
+      { id: "carpal", name: "Carpal Tunnel", desc: "1,000 jobs by hand. Your thumb filed a grievance.", stat: "taps", min: 1e3 },
+      { id: "trouble", name: "It's Always a Trouble", desc: "Mike ruined a day.", stat: "daysRuined", min: 1 },
+      { id: "tgif", name: "TGIF? No.", desc: "Three Fridays ruined.", stat: "fridaysRuined", min: 3 },
+      { id: "cantfire", name: "You Can't Fire Kyle", desc: "Tried to fire Kyle.", stat: "kyleFireAttempts", min: 1 },
+      { id: "hr", name: "HR Has Concerns", desc: "Tried to fire Kyle ten times.", stat: "kyleFireAttempts", min: 10 },
+      { id: "search", name: "Search Party", desc: "Found Kyle five times.", stat: "kyleFound", min: 5 },
+      { id: "whisperer", name: "Silence Button Whisperer", desc: "Talked three supers through it.", stat: "talkFixed", min: 3 },
+      { id: "archaeo", name: "Junction Box Archaeologist", desc: "Mike found a ground fault.", stat: "sigDone", min: 1 },
+      { id: "logbook", name: "Logbook? What Logbook?", desc: "Failed an inspection.", stat: "inspFail", min: 1 },
+      { id: "novak", name: "Novak Approves", desc: "Passed five inspections.", stat: "inspPass", min: 5 },
+      { id: "nonotes", name: "Five Stars, No Notes", desc: "A client rated you 5 stars.", stat: "maxStars", min: 5 },
+      { id: "rushhour", name: "Rush Hour", desc: "Took 25 rush calls.", stat: "rushDone", min: 25 },
+      { id: "bench", name: "Bench Warmers", desc: "50 techs waiting in the shop at once. Payroll noticed.", stat: "idle", min: 50 },
+      { id: "subbed", name: "Sub-Contracted", desc: "Finished three GC projects.", stat: "gcDone", min: 3 },
+      { id: "ludicrous", name: "Ludicrous Speed", desc: "Played at 4x.", stat: "speed4", min: 1 },
+      { id: "fleetweek", name: "Fleet Week", desc: "Bought the Van Fleet. Somebody's still gonna lose the keys.", stat: "upg:fleet", min: 1 }
+    ]
+  };
+
   // src/logic/format.ts
   var NAMED = ["", "K", "M", "B", "T", "Qa", "Qi", "Sx", "Sp", "Oc", "No", "Dc"];
   function suffix(tier) {
@@ -708,18 +1119,22 @@ body.mike-shake { animation: mike-shake 0.4s ease-in-out; }
   var CLIENTS = clients_default;
   var MIKE = mike_default;
   var CALLS = calls_default;
+  var CAST = cast_default;
   var jobDef = (id) => JOBS.find((j) => j.id === id);
   var upgradeDef = (id) => UPGRADES.find((u) => u.id === id);
   var clientDef = (id) => CLIENTS.find((c) => c.id === id);
   function newGame(nowMs, seed = 1) {
     const jobs = {};
-    const firstClients = new Set(CLIENTS.filter((c) => c.rep <= 0).map((c) => c.id));
-    for (const j of JOBS) jobs[j.id] = { unlocked: firstClients.has(j.client), techs: 0, out: 0 };
+    const firstJobs = new Set(CLIENTS.filter((c) => c.rep <= 0).flatMap((c) => c.services));
+    for (const j of JOBS) jobs[j.id] = { unlocked: firstJobs.has(j.id), techs: 0, out: 0 };
     const upgrades = {};
     for (const u of UPGRADES) upgrades[u.id] = 0;
     const clients = {};
     for (const c of CLIENTS) clients[c.id] = c.rep <= 0;
-    return { cash: balance_default.startCash, rep: 0, totalEarned: 0, lastSeen: nowMs, rng: seed >>> 0, jobs, upgrades, clients, estClock: 0, rushIn: balance_default.rush.firstDelay, rush: null, daysRuined: 0, fridaysRuined: 0, mikeIn: mike_default.firstDelay, mike: null, managerWait: 0, buyLog: [] };
+    return { cash: balance_default.startCash, rep: 0, totalEarned: 0, lastSeen: nowMs, rng: seed >>> 0, jobs, upgrades, clients, estClock: 0, rushIn: balance_default.rush.firstDelay, rush: null, daysRuined: 0, fridaysRuined: 0, mikeIn: mike_default.firstDelay, mike: null, managerWait: 0, buyLog: [], gcIn: balance_default.projects.firstDelay, gcOffer: null, gc: null, gameClock: 0, kyleIn: cast_default.kyle.firstDelay, kyle: null, kyleFireAttempts: 0, chatLast: -1, speed: 1, inspIn: events_default.inspector.firstDelay, reviewIn: events_default.reviews.firstDelay, stars: {}, stats: newStats(), ach: [], tutorial: 0, seen: [] };
+  }
+  function newStats() {
+    return { taps: 0, rushDone: 0, gcDone: 0, kyleFound: 0, talkFixed: 0, sigDone: 0, inspPass: 0, inspFail: 0, reviews: 0, speed4: 0 };
   }
   function nextRand(s) {
     s.rng = s.rng + 1831565813 >>> 0;
@@ -732,7 +1147,14 @@ body.mike-shake { animation: mike-shake 0.4s ease-in-out; }
   var clientMult = (s, kind) => CLIENTS.reduce((m, c) => s.clients[c.id] && c.effect && c.effect.kind === kind ? m * c.effect.mult : m, 1);
   var speedMult = (s) => upgradeMult(s, "speed") * clientMult(s, "speed");
   var valueMult = (s) => upgradeMult(s, "value") * clientMult(s, "value");
-  var repMult = (s) => upgradeMult(s, "rep");
+  function avgStars(s) {
+    const open = CLIENTS.filter((c) => s.clients[c.id]);
+    if (!open.length) return 4;
+    return open.reduce((n, c) => n + (s.stars && s.stars[c.id] != null ? s.stars[c.id] : 4), 0) / open.length;
+  }
+  var RV = events_default.reviews;
+  var reviewMult = (s) => Math.max(RV.minMult, Math.min(RV.maxMult, 1 + (avgStars(s) - 4) * RV.starRepBonus));
+  var repMult = (s) => upgradeMult(s, "rep") * reviewMult(s);
   var clientRepNeeded = (id) => {
     var _a, _b;
     return (_b = (_a = clientDef(id)) == null ? void 0 : _a.rep) != null ? _b : Infinity;
@@ -744,7 +1166,9 @@ body.mike-shake { animation: mike-shake 0.4s ease-in-out; }
       s.clients[c.id] = true;
       opened.push(c.id);
     }
-    for (const j of JOBS) if (s.clients[j.client]) s.jobs[j.id].unlocked = true;
+    for (const c of CLIENTS) if (s.clients[c.id]) {
+      for (const id of c.services) if (s.jobs[id]) s.jobs[id].unlocked = true;
+    }
     return opened;
   }
   function addRep(s, amount) {
@@ -752,13 +1176,20 @@ body.mike-shake { animation: mike-shake 0.4s ease-in-out; }
     return checkUnlocks(s);
   }
   var mikeBusyOn = (s, id) => s.mike && s.mike.pulledJob === id ? 1 : 0;
+  var gcBusyOn = (s, id) => s.gc ? s.gc.pulled[id] || 0 : 0;
+  var kyleBusyOn = (s, id) => s.kyle && s.kyle.job === id ? 1 : 0;
   var workingOut = (s, id) => {
     var _a;
-    return Math.max(0, (((_a = s.jobs[id]) == null ? void 0 : _a.out) || 0) - mikeBusyOn(s, id));
+    return Math.max(0, (((_a = s.jobs[id]) == null ? void 0 : _a.out) || 0) - mikeBusyOn(s, id) - gcBusyOn(s, id) - kyleBusyOn(s, id));
   };
+  var jobClients = (s, id) => CLIENTS.reduce((n, c) => s.clients[c.id] && c.services.includes(id) ? n + 1 : n, 0);
+  var serviceMult = (s, id) => 1 + balance_default.clientServiceBonus * Math.max(0, jobClients(s, id) - 1);
   function repRate(s) {
+    var _a, _b;
     const sp = speedMult(s), rm = repMult(s);
-    return JOBS.reduce((sum, j) => {
+    const lv = s.upgrades.coordinator || 0;
+    const coord = lv > 0 ? ((_b = (_a = jobDef(bestTapJob(s))) == null ? void 0 : _a.rep) != null ? _b : 0) * rm * lv * balance_default.coordinator.tapsPerSecond : 0;
+    return coord + JOBS.reduce((sum, j) => {
       const st = s.jobs[j.id];
       return st.unlocked ? sum + workingOut(s, j.id) * j.rep * sp * rm / j.baseSeconds : sum;
     }, 0);
@@ -774,17 +1205,54 @@ body.mike-shake { animation: mike-shake 0.4s ease-in-out; }
   function jobRatePerTech(s, id) {
     const j = jobDef(id);
     if (!j) return 0;
-    return j.baseValue / j.baseSeconds * speedMult(s) * valueMult(s);
+    return j.baseValue / j.baseSeconds * speedMult(s) * valueMult(s) * serviceMult(s, id);
   }
   function jobRate(s, id) {
     const st = s.jobs[id];
     if (!st || !st.unlocked) return 0;
     return jobRatePerTech(s, id) * workingOut(s, id);
   }
+  function coordinatorTapValue(s) {
+    var _a;
+    const id = bestTapJob(s), j = jobDef(id);
+    return j && ((_a = s.jobs[id]) == null ? void 0 : _a.unlocked) ? j.baseValue * valueMult(s) : 0;
+  }
+  function coordinatorRate(s) {
+    const lv = s.upgrades.coordinator || 0;
+    return lv > 0 ? coordinatorTapValue(s) * lv * balance_default.coordinator.tapsPerSecond : 0;
+  }
+  var grossRate = (s) => JOBS.reduce((sum, j) => sum + jobRate(s, j.id), 0) + coordinatorRate(s);
+  function books(s) {
+    const gross = grossRate(s), C = balance_default.costs;
+    let payroll = 0;
+    for (const j of JOBS) if (s.jobs[j.id].unlocked) payroll += s.jobs[j.id].techs * jobRatePerTech(s, j.id) * C.payrollShare;
+    let wear = gross * C.wearShare;
+    const cap = gross * C.maxCostShare;
+    if (payroll + wear > cap) {
+      const k = cap / (payroll + wear);
+      payroll *= k;
+      wear *= k;
+    }
+    const tax = Math.max(0, gross - payroll - wear) * C.taxRate;
+    return { gross, payroll, wear, tax, net: Math.max(0, gross - payroll - wear - tax) };
+  }
   function incomeRate(s) {
-    return JOBS.reduce((sum, j) => sum + jobRate(s, j.id), 0);
+    return books(s).net;
+  }
+  var SPEEDS = balance_default.speeds;
+  function setSpeed(s, v) {
+    s.speed = SPEEDS.includes(v) ? v : 1;
+    if (s.speed === 4) s.stats.speed4++;
   }
   var unlockedClients = (s) => CLIENTS.filter((c) => s.clients[c.id]).map((c) => c.id);
+  function bestTapJob(s) {
+    let best = JOBS[0].id, v = -1;
+    for (const j of JOBS) if (s.jobs[j.id].unlocked && j.baseValue > v) {
+      v = j.baseValue;
+      best = j.id;
+    }
+    return best;
+  }
   function tapValue(s, id) {
     var _a;
     const j = jobDef(id);
@@ -796,6 +1264,7 @@ body.mike-shake { animation: mike-shake 0.4s ease-in-out; }
     if (v <= 0) return { earned: 0, emergency: false };
     const emergency = nextRand(s) < balance_default.emergencyChance;
     const earned = addCash(s, v * (emergency ? balance_default.emergencyMultiplier : 1));
+    s.stats.taps++;
     addRep(s, jobDef(id).rep * repMult(s));
     return { earned, emergency };
   }
@@ -866,21 +1335,42 @@ body.mike-shake { animation: mike-shake 0.4s ease-in-out; }
     const r = accountantRule(s);
     return r ? incomeRate(s) * r.reserveSeconds : 0;
   }
+  var workShare = () => (1 - balance_default.costs.payrollShare - balance_default.costs.wearShare) * (1 - balance_default.costs.taxRate);
+  function upgradeGain(s, u, rate) {
+    const nf = workShare();
+    switch (u.kind) {
+      case "speed":
+      case "value":
+        return rate * (u.perLevel - 1);
+      case "tap":
+        return 0;
+      // the Dispatcher boosts YOUR taps only; the manager cannot tap
+      case "autotap":
+        return coordinatorTapValue(s) * balance_default.coordinator.tapsPerSecond * nf;
+      case "rep":
+        return rate * (u.perLevel - 1) * 0.3;
+      // reputation opens clients sooner: worth something
+      case "auto":
+        return rate * 0.03;
+      case "budget":
+        return rate * 0.01;
+    }
+    return 0;
+  }
   function managerOptions(cash, s) {
     const rate = incomeRate(s);
     const out = [];
     for (const j of JOBS) {
       if (!s.jobs[j.id].unlocked) continue;
       const c = hireCost(s, j.id);
-      if (c <= cash) out.push({ kind: "hire", id: j.id, cost: c, score: jobRatePerTech(s, j.id) / c, label: `Hire ${j.short}` });
+      if (c <= cash) out.push({ kind: "hire", id: j.id, cost: c, score: jobRatePerTech(s, j.id) * workShare() / c, label: `Hire ${j.short}` });
     }
     for (const u of UPGRADES) {
-      if (u.kind !== "speed" && u.kind !== "value") continue;
       if (!upgradeAvailable(s, u.id)) continue;
-      const c = upgradeCost(s, u.id);
-      if (c <= cash) out.push({ kind: "upgrade", id: u.id, cost: c, score: rate * (u.perLevel - 1) / c, label: `Buy ${u.name}` });
+      const c = upgradeCost(s, u.id), gain = upgradeGain(s, u, rate);
+      if (c <= cash && gain > 0) out.push({ kind: "upgrade", id: u.id, cost: c, score: gain / c, label: `Buy ${u.name}` });
     }
-    return out.sort((a, b) => b.score - a.score);
+    return out.sort((a, b) => b.score - a.score || a.cost - b.cost);
   }
   function spendableCash(s) {
     const rule = accountantRule(s);
@@ -890,6 +1380,15 @@ body.mike-shake { animation: mike-shake 0.4s ease-in-out; }
     const rule = accountantRule(s);
     return spendableCash(s) * (rule ? rule.spendFraction : balance_default.estimator.spendFraction);
   }
+  function managerPlan(s) {
+    const all = managerOptions(balance_default.maxCash, s);
+    if (!all.length) return { target: null, saving: false };
+    const top = all[0], spend = spendableCash(s);
+    if (top.cost <= spend) return { target: top, saving: false };
+    if (top.kind === "upgrade" && top.cost <= spend + incomeRate(s) * balance_default.estimator.saveUpSeconds) return { target: top, saving: true };
+    const can = managerOptions(spend, s)[0];
+    return can ? { target: can, saving: false } : { target: top, saving: true };
+  }
   function doManagerBuy(s, o, rule) {
     if (o.kind === "hire") {
       hire(s, o.id);
@@ -897,40 +1396,43 @@ body.mike-shake { animation: mike-shake 0.4s ease-in-out; }
     } else buyUpgrade(s, o.id);
     const short = o.label.replace(/^(Hire|Buy) /, "") + ", $" + fmt(o.cost);
     s.buyLog = [{ text: short, cost: o.cost }, ...s.buyLog || []].slice(0, 10);
+    s.managerWait = 0;
     return { kind: o.kind, id: o.id, job: o.kind === "hire" ? o.id : void 0, cost: o.cost, reason: `${o.label}: ${rule ? "best return" : "best value"}` };
   }
   function estimatorStep(s) {
     const rule = accountantRule(s);
+    const plan = managerPlan(s);
+    const wait = s.managerWait || 0;
+    const spend = spendableCash(s);
+    if (plan.target && !plan.saving && plan.target.kind === "upgrade" && plan.target.cost <= spend) return doManagerBuy(s, plan.target, rule);
+    if (plan.saving && wait < balance_default.estimator.saveUpSeconds) return null;
     const bestBudget = managerOptions(managerBudget(s), s)[0];
-    if (bestBudget) {
-      s.managerWait = 0;
-      return doManagerBuy(s, bestBudget, rule);
-    }
-    const bestSpendable = managerOptions(spendableCash(s), s)[0];
-    if (bestSpendable && (s.managerWait || 0) >= balance_default.estimator.waitSeconds) {
-      s.managerWait = 0;
-      return doManagerBuy(s, bestSpendable, rule);
-    }
+    if (bestBudget) return doManagerBuy(s, bestBudget, rule);
+    const bestSpendable = managerOptions(spend, s)[0];
+    if (bestSpendable && wait >= balance_default.estimator.waitSeconds) return doManagerBuy(s, bestSpendable, rule);
     return null;
   }
   function managerStatus(s) {
     if (!(s.upgrades.manager > 0)) return "Not hired yet";
-    const all = managerOptions(balance_default.maxCash, s);
-    if (!all.length) return "Nothing left to buy";
-    const spendable = spendableCash(s);
-    const bestSpendable = managerOptions(spendable, s)[0];
-    const bestBudget = managerOptions(managerBudget(s), s)[0];
-    if (!bestBudget) {
-      const target = bestSpendable || all[0];
-      return `Saving for: ${target.label} ($${fmt(target.cost)})`;
+    const plan = managerPlan(s);
+    if (!plan.target) return "Nothing left to buy";
+    const last = s.buyLog && s.buyLog[0] ? s.buyLog[0].text.replace(/, \$.*$/, "") : "nothing yet";
+    const t = plan.target;
+    let when = "";
+    if (plan.saving) {
+      const need = t.cost - spendableCash(s), rate = incomeRate(s);
+      when = rate > 0 ? ` saving, ~${fmtDuration(need / rate)}` : " saving";
+    } else {
+      const left = Math.max(0, Math.ceil(estimatorInterval(s) - (s.estClock || 0)));
+      when = ` in ${left}s`;
     }
-    const reserve = managerReserve(s);
-    if (accountantRule(s) && reserve > 0) return `Keeping $${fmt(reserve)} reserve (Accountant)`;
-    const every = estimatorInterval(s);
-    const left = Math.max(0, Math.ceil(every - (s.estClock || 0)));
-    return `Next buy in ${left}s`;
+    return `Last: ${last} \xB7 Next: ${t.label.replace(/^(Hire|Buy) /, "")} ($${fmt(t.cost)})${when}`;
   }
-  var emptyReport = () => ({ earned: 0, spent: 0, byJob: {}, hires: {}, buys: [], repGained: 0, unlocked: [] });
+  function managerNote(s) {
+    const reserve = managerReserve(s);
+    return s.upgrades.manager > 0 && accountantRule(s) && reserve > 0 ? `Keeping $${fmt(reserve)} reserve (Accountant)` : "";
+  }
+  var emptyReport = () => ({ costs: { payroll: 0, wear: 0, tax: 0 }, earned: 0, spent: 0, byJob: {}, hires: {}, buys: [], repGained: 0, unlocked: [] });
   function noteBuy(rep, a) {
     if (a.kind === "hire") rep.hires[a.id] = (rep.hires[a.id] || 0) + 1;
     rep.buys.push(a);
@@ -939,13 +1441,25 @@ body.mike-shake { animation: mike-shake 0.4s ease-in-out; }
   function earnChunk(s, dt, rep, repEff = 1) {
     if (!(dt > 0)) return;
     const rr = repRate(s) * dt * repEff;
+    const b = books(s);
+    const nf = b.gross > 0 ? b.net / b.gross : 0;
+    rep.costs.payroll += b.payroll * dt;
+    rep.costs.wear += b.wear * dt;
+    rep.costs.tax += b.tax * dt;
     for (const j of JOBS) {
       const r = jobRate(s, j.id);
       if (r > 0) {
-        const got = addCash(s, r * dt);
+        const got = addCash(s, r * dt * nf);
         rep.byJob[j.id] = (rep.byJob[j.id] || 0) + got;
         rep.earned += got;
       }
+    }
+    const cr = coordinatorRate(s);
+    if (cr > 0) {
+      const id = bestTapJob(s);
+      const got = addCash(s, cr * dt * nf);
+      rep.byJob[id] = (rep.byJob[id] || 0) + got;
+      rep.earned += got;
     }
     if (rr > 0) {
       const r0 = s.rep;
@@ -971,7 +1485,7 @@ body.mike-shake { animation: mike-shake 0.4s ease-in-out; }
         s.estClock = 0;
         const a = estimatorStep(s);
         if (a) noteBuy(rep, a);
-        else if (managerOptions(spendableCash(s), s)[0]) s.managerWait = (s.managerWait || 0) + every;
+        else if (managerPlan(s).target) s.managerWait = (s.managerWait || 0) + every;
         else s.managerWait = 0;
       }
     }
@@ -984,6 +1498,7 @@ body.mike-shake { animation: mike-shake 0.4s ease-in-out; }
     if (!(rawSec > 0)) return { ...emptyReport(), seconds: 0, capped: false };
     const cap = balance_default.offlineCapHours * 3600;
     const seconds = Math.min(rawSec, cap);
+    tickCalendar(s, rawSec);
     if (seconds < balance_default.offlinePopupMinSeconds) {
       const rep2 = simulate(s, seconds * balance_default.offlineEfficiency);
       return { ...rep2, seconds, capped: rawSec > cap };
@@ -1004,8 +1519,10 @@ body.mike-shake { animation: mike-shake 0.4s ease-in-out; }
     const buys = r.buys || [];
     if (r.earned <= 0 && !buys.length && !(r.repGained > 0)) return [lines[0]];
     const jobs = JOBS.filter((j) => (r.byJob[j.id] || 0) > 0).sort((a, b) => r.byJob[b.id] - r.byJob[a.id]).slice(0, 3);
-    for (const j of jobs) lines.push(`${j.icon} ${j.name}: +$${fmt(r.byJob[j.id])}`);
+    for (const j of jobs) lines.push(`${j.emoji} ${j.name}: +$${fmt(r.byJob[j.id])}`);
     if (r.repGained > 0) lines.push(`\u2B50 Reputation +${fmt(r.repGained)}`);
+    const c = r.costs;
+    if (c && c.payroll + c.wear + c.tax > 0) lines.push(`\u{1F9FE} Costs: $${fmt(c.payroll)} payroll, $${fmt(c.wear + c.tax)} tax+wear`);
     const opened = (r.unlocked || []).map((id) => {
       var _a, _b;
       return (_b = (_a = clientDef(id)) == null ? void 0 : _a.name) != null ? _b : id;
@@ -1018,19 +1535,19 @@ body.mike-shake { animation: mike-shake 0.4s ease-in-out; }
     for (const [reason, n] of [...counts].slice(0, 3)) lines.push(`\u2022 ${reason}${n > 1 ? " x" + n : ""}`);
     return lines.map((l) => l.length > 46 ? l.slice(0, 45) + "\u2026" : l);
   }
-  var gap = (s) => balance_default.rush.minGap + nextRand(s) * (balance_default.rush.maxGap - balance_default.rush.minGap);
+  var gap = (s, nowMs) => (balance_default.rush.minGap + nextRand(s) * (balance_default.rush.maxGap - balance_default.rush.minGap)) * (nowMs != null && Number.isFinite(nowMs) ? seasonOf(nowMs).rushGapMult : 1);
   function rushBonus(s, job) {
     const byTap = tapValue(s, job) * balance_default.rush.bonusTaps;
     const byIncome = incomeRate(s) * balance_default.rush.bonusIncomeSeconds;
     return Math.max(byTap, byIncome) * clientMult(s, "rush");
   }
-  function tickRush(s, dt) {
+  function tickRush(s, dt, nowMs) {
     if (!(dt > 0) || !Number.isFinite(dt)) return;
     if (s.rush) {
       s.rush.left -= dt;
       if (s.rush.left <= 0) {
         s.rush = null;
-        s.rushIn = gap(s);
+        s.rushIn = gap(s, nowMs);
       }
       return;
     }
@@ -1038,7 +1555,9 @@ body.mike-shake { animation: mike-shake 0.4s ease-in-out; }
     if (s.rushIn <= 0) {
       const open = JOBS.filter((j) => s.jobs[j.id].unlocked);
       const job = open[Math.min(open.length - 1, Math.floor(nextRand(s) * open.length))].id;
-      s.rush = { job, left: balance_default.rush.timeLimit, need: balance_default.rush.taps, taps: 0, title: rushTitle(s, job) };
+      const season = nowMs != null && Number.isFinite(nowMs) ? seasonOf(nowMs) : null;
+      const title = season && nextRand(s) < calendar_default.seasonTitleChance ? pickLine(s, season.titles) : rushTitle(s, job);
+      s.rush = { job, left: balance_default.rush.timeLimit, need: balance_default.rush.taps, taps: 0, title };
     }
   }
   function rushRespond(s) {
@@ -1049,12 +1568,34 @@ body.mike-shake { animation: mike-shake 0.4s ease-in-out; }
     addRep(s, jobDef(s.rush.job).rep * balance_default.rush.bonusRepJobs * repMult(s));
     s.rush = null;
     s.rushIn = gap(s);
+    s.stats.rushDone++;
     return { done: true, bonus };
   }
   var isFriday = (nowMs) => new Date(nowMs).getDay() === 5;
-  var mikeRule = (nowMs) => isFriday(nowMs) ? MIKE.friday : MIKE.weekday;
+  function tickCalendar(s, dt) {
+    if (dt > 0 && Number.isFinite(dt)) s.gameClock = Math.min((s.gameClock || 0) + dt, 1e15);
+  }
+  function gameDay(s) {
+    const day = Math.floor((s.gameClock || 0) / (calendar_default.dayMinutes * 60));
+    const dow = (calendar_default.startDow + day) % 7;
+    return { day, dow, name: calendar_default.days[dow], left: calendar_default.dayMinutes * 60 - (s.gameClock || 0) % (calendar_default.dayMinutes * 60) };
+  }
+  var fridayLevel = (s, nowMs) => (isFriday(nowMs) ? 1 : 0) + (gameDay(s).dow === 5 ? 1 : 0);
+  function mikeRuleFor(s, nowMs) {
+    const lv = fridayLevel(s, nowMs);
+    if (lv === 0) return MIKE.weekday;
+    if (lv === 1) return MIKE.friday;
+    const f = MIKE.friday, k = calendar_default.stacked;
+    return { minGap: f.minGap * k.gapMult, maxGap: f.maxGap * k.gapMult, callChance: Math.min(1, f.callChance + k.callChanceAdd), rantChance: Math.min(1, f.rantChance + k.rantChanceAdd) };
+  }
+  function seasonOf(nowMs) {
+    const m = new Date(nowMs).getMonth() + 1;
+    const all = calendar_default.seasons;
+    for (const [id, v] of Object.entries(all)) if (v.months.includes(m)) return { id, ...v };
+    return { id: "winter", ...all.winter };
+  }
   var mikeGap = (s, nowMs) => {
-    const r = mikeRule(nowMs);
+    const r = mikeRuleFor(s, nowMs);
     return r.minGap + nextRand(s) * (r.maxGap - r.minGap);
   };
   function pickLine(s, lines) {
@@ -1077,9 +1618,18 @@ body.mike-shake { animation: mike-shake 0.4s ease-in-out; }
     return pickLine(s, MIKE.titles);
   }
   function startMike(s, nowMs) {
-    const rule = mikeRule(nowMs);
+    const rule = mikeRuleFor(s, nowMs);
+    if (nextRand(s) < MIKE.signature.chance) {
+      let pulledJob2 = null;
+      for (const j of JOBS) if (s.jobs[j.id].out > 0) {
+        pulledJob2 = j.id;
+        break;
+      }
+      const d = MIKE.signature.seconds;
+      return { tech: "Mike", title: pickLine(s, MIKE.signature.titles), quip: pickLine(s, MIKE.signature.quips), callback: MIKE.signature.done, rant: null, left: d, duration: d, pulledJob: pulledJob2, stormed: false, rantAt: d, payout: Math.max(MIKE.payout, incomeRate(s) * MIKE.signature.incomeSeconds), signature: true, choice: "send", choiceLeft: 0 };
+    }
     const title = mikeCallTitle(s);
-    const quip = pickLine(s, isFriday(nowMs) ? MIKE.quips : MIKE.weekdayQuips);
+    const quip = pickLine(s, fridayLevel(s, nowMs) > 0 ? MIKE.quips : MIKE.weekdayQuips);
     const callback = pickLine(s, MIKE.callbacks);
     const rants = !!(nextRand(s) < rule.rantChance);
     const rant = rants ? pickLine(s, MIKE.rants) : null;
@@ -1090,12 +1640,36 @@ body.mike-shake { animation: mike-shake 0.4s ease-in-out; }
       break;
     }
     const duration = MIKE.durationSeconds;
-    return { tech: "Mike", title, quip, callback, rant, left: duration, duration, pulledJob, stormed, rantAt: duration * MIKE.rantAtFraction, payout: MIKE.payout };
+    return { tech: "Mike", title, quip, callback, rant, left: duration, duration, pulledJob, stormed, rantAt: duration * MIKE.rantAtFraction, payout: MIKE.payout, choice: null, choiceLeft: MIKE.choiceSeconds };
+  }
+  function mikeChoose(s, pick, nowMs = 0) {
+    var _a, _b;
+    const m = s.mike;
+    if (!m || m.choice) return { line: "", fixed: false };
+    if (pick === "send") {
+      m.choice = "send";
+      return { line: m.quip, fixed: false };
+    }
+    m.choice = "talk";
+    if (nextRand(s) < MIKE.talk.fixChance) {
+      const line = pickLine(s, MIKE.talk.fixed);
+      addRep(s, ((_b = (_a = jobDef(bestTapJob(s))) == null ? void 0 : _a.rep) != null ? _b : 1) * MIKE.talk.repJobs * repMult(s));
+      s.mike = null;
+      s.mikeIn = mikeGap(s, nowMs);
+      s.stats.talkFixed++;
+      return { line, fixed: true };
+    }
+    m.choice = "send";
+    return { line: pickLine(s, MIKE.talk.notFixed), fixed: false };
   }
   function tickMike(s, dt, nowMs) {
     const out = () => ({ spawned: false, rantStarted: false, ended: null, call: s.mike });
     if (!(dt > 0) || !Number.isFinite(dt) || !Number.isFinite(nowMs)) return out();
     if (s.mike) {
+      if (s.mike.choice == null) {
+        s.mike.choiceLeft -= dt;
+        if (s.mike.choiceLeft <= 0) s.mike.choice = "send";
+      }
       const prevLeft = s.mike.left;
       s.mike.left -= dt;
       let rantStarted = false;
@@ -1114,6 +1688,7 @@ body.mike-shake { animation: mike-shake 0.4s ease-in-out; }
       if (s.mike.left <= 0) {
         const ended = s.mike;
         if (ended.payout > 0) addCash(s, ended.payout);
+        if (ended.signature) s.stats.sigDone++;
         if (ended.stormed && ended.pulledJob) recall(s, ended.pulledJob, 1);
         s.mike = null;
         s.mikeIn = mikeGap(s, nowMs);
@@ -1124,18 +1699,344 @@ body.mike-shake { animation: mike-shake 0.4s ease-in-out; }
     s.mikeIn -= dt;
     if (s.mikeIn > 0) return out();
     s.mikeIn = mikeGap(s, nowMs);
-    if (nextRand(s) >= mikeRule(nowMs).callChance) return out();
+    if (nextRand(s) >= mikeRuleFor(s, nowMs).callChance) return out();
     s.mike = startMike(s, nowMs);
     s.daysRuined++;
-    if (isFriday(nowMs)) s.fridaysRuined++;
+    if (fridayLevel(s, nowMs) > 0) s.fridaysRuined++;
     return { spawned: true, rantStarted: false, ended: null, call: s.mike };
+  }
+
+  // src/data/projects.json
+  var projects_default = [
+    {
+      id: "s537_plaza",
+      name: "S537 verification: plaza tenant reno",
+      trade: "fa",
+      client: "plaza",
+      techs: 2,
+      seconds: 60,
+      payIncomeSeconds: 90,
+      payTaps: 30,
+      repJobs: 25,
+      gc: "Dale (GC)",
+      pitch: "Tenant added six devices. Need the S537 done before the fire inspector Friday."
+    },
+    {
+      id: "ext_newbuild",
+      name: "Extinguisher layout: new build handover",
+      trade: "ext",
+      client: "corner",
+      techs: 2,
+      seconds: 45,
+      payIncomeSeconds: 60,
+      payTaps: 30,
+      repJobs: 20,
+      gc: "Dale (GC)",
+      pitch: "Building's done. Ish. Need forty extinguishers hung and tagged by Monday."
+    },
+    {
+      id: "emlight_retrofit",
+      name: "Emergency lighting retrofit",
+      trade: "elec",
+      client: "school",
+      techs: 2,
+      seconds: 75,
+      payIncomeSeconds: 100,
+      payTaps: 30,
+      repJobs: 25,
+      gc: "Priya (GC)",
+      pitch: "Swapping every exit sign to LED over the March break. Can your 309A guys do it?"
+    },
+    {
+      id: "s537_panel",
+      name: "S537 verification: new panel",
+      trade: "fa",
+      client: "school",
+      techs: 3,
+      seconds: 90,
+      payIncomeSeconds: 130,
+      payTaps: 40,
+      repJobs: 30,
+      gc: "Priya (GC)",
+      pitch: "Old panel's out, new one's in. Nobody's tested a single device. You know the drill."
+    },
+    {
+      id: "hydro_tiein",
+      name: "Sprinkler tie-in + hydrostatic test",
+      trade: "spr",
+      client: "office",
+      techs: 2,
+      seconds: 90,
+      payIncomeSeconds: 140,
+      payTaps: 40,
+      repJobs: 30,
+      gc: "Big Steve (GC)",
+      pitch: "New floor tied into the riser. Need a 200 psi hydro for two hours and a signed sheet."
+    },
+    {
+      id: "pump_accept",
+      name: "Fire pump acceptance test",
+      trade: "spr",
+      client: "industrial",
+      techs: 3,
+      seconds: 120,
+      payIncomeSeconds: 180,
+      payTaps: 50,
+      repJobs: 40,
+      gc: "Big Steve (GC)",
+      pitch: "Brand new 1500 gpm pump. Engineer, inspector and the owner all watching. No pressure. Well, lots."
+    }
+  ];
+
+  // src/logic/projects.ts
+  var PROJECTS = projects_default;
+  var PB = BALANCE.projects;
+  var gap2 = (s) => PB.minGap + nextRand(s) * (PB.maxGap - PB.minGap);
+  var tradeJobs = (s, trade) => JOBS.filter((j) => j.trade === trade && s.jobs[j.id].unlocked);
+  function tradeTechs(s, trade) {
+    return tradeJobs(s, trade).reduce((n, j) => n + s.jobs[j.id].techs - (s.mike && s.mike.pulledJob === j.id ? 1 : 0), 0);
+  }
+  function available(s) {
+    return PROJECTS.filter((p) => s.clients[p.client] && tradeJobs(s, p.trade).length > 0);
+  }
+  function makeOffer(s, id) {
+    const p = PROJECTS.find((x) => x.id === id);
+    if (!p) return null;
+    const jobs = tradeJobs(s, p.trade);
+    const best = jobs.length ? jobs.reduce((a, b) => b.baseValue > a.baseValue ? b : a) : JOBS[0];
+    const pay = Math.max(incomeRate(s) * p.payIncomeSeconds, tapValue(s, best.id) * p.payTaps, 1);
+    const rep = best.rep * p.repJobs * repMult(s);
+    return { id: p.id, name: p.name, trade: p.trade, client: p.client, techs: p.techs, seconds: p.seconds, pay, rep, gc: p.gc, pitch: p.pitch, left: PB.offerSeconds };
+  }
+  function canAccept(s) {
+    const o = s.gcOffer;
+    return !!o && !s.gc && tradeTechs(s, o.trade) >= o.techs;
+  }
+  function acceptProject(s) {
+    if (!canAccept(s)) return false;
+    const o = s.gcOffer;
+    let need = o.techs;
+    const pulled = {};
+    const jobs = tradeJobs(s, o.trade);
+    for (const j of jobs) {
+      if (need <= 0) break;
+      const k = Math.min(need, idleTechs(s, j.id));
+      if (k > 0) {
+        dispatch(s, j.id, k);
+        pulled[j.id] = (pulled[j.id] || 0) + k;
+        need -= k;
+      }
+    }
+    for (const j of jobs) {
+      if (need <= 0) break;
+      const free = s.jobs[j.id].out - (pulled[j.id] || 0) - (s.mike && s.mike.pulledJob === j.id ? 1 : 0);
+      const k = Math.min(need, Math.max(0, free));
+      if (k > 0) {
+        pulled[j.id] = (pulled[j.id] || 0) + k;
+        need -= k;
+      }
+    }
+    if (need > 0) return false;
+    s.gc = { offer: o, left: o.seconds, pulled };
+    s.gcOffer = null;
+    return true;
+  }
+  function declineProject(s) {
+    s.gcOffer = null;
+    s.gcIn = gap2(s);
+  }
+  function tickProjects(s, dt) {
+    const out = { offered: null, done: null, expired: false };
+    if (!(dt > 0) || !Number.isFinite(dt)) return out;
+    if (s.gc) {
+      s.gc.left -= dt;
+      if (s.gc.left <= 0) {
+        const o = s.gc.offer;
+        s.gc = null;
+        const pay = addCash(s, o.pay);
+        addRep(s, o.rep);
+        s.gcIn = gap2(s);
+        s.stats.gcDone++;
+        out.done = { name: o.name, pay, rep: o.rep };
+      }
+      return out;
+    }
+    if (s.gcOffer) {
+      s.gcOffer.left -= dt;
+      if (s.gcOffer.left <= 0) {
+        s.gcOffer = null;
+        s.gcIn = gap2(s);
+        out.expired = true;
+      }
+      return out;
+    }
+    s.gcIn -= dt;
+    if (s.gcIn > 0) return out;
+    const av = available(s);
+    if (!av.length) {
+      s.gcIn = gap2(s);
+      return out;
+    }
+    const p = av[Math.min(av.length - 1, Math.floor(nextRand(s) * av.length))];
+    s.gcOffer = makeOffer(s, p.id);
+    out.offered = s.gcOffer;
+    return out;
+  }
+
+  // src/logic/cast.ts
+  var K = CAST.kyle;
+  var castBy = Object.fromEntries(CAST.cast.map((c) => [c.id, c]));
+  function nextChatter(s) {
+    const lines = CAST.chatter;
+    let i = Math.min(lines.length - 1, Math.floor(nextRand(s) * lines.length));
+    if (i === s.chatLast) i = (i + 1) % lines.length;
+    s.chatLast = i;
+    const c = castBy[lines[i].who];
+    return { who: c.id, name: c.name, emoji: c.emoji, line: lines[i].line };
+  }
+  var kyleGap = (s) => K.minGap + nextRand(s) * (K.maxGap - K.minGap);
+  function tickKyle(s, dt) {
+    const out = { vanished: false, back: null };
+    if (!(dt > 0) || !Number.isFinite(dt)) return out;
+    if (s.kyle) {
+      s.kyle.left -= dt;
+      if (s.kyle.left <= 0) {
+        s.kyle = null;
+        s.kyleIn = kyleGap(s);
+        out.back = pickLine(s, K.wanderedBack);
+      }
+      return out;
+    }
+    s.kyleIn -= dt;
+    if (s.kyleIn > 0) return out;
+    s.kyleIn = kyleGap(s);
+    const job = JOBS.find((j) => {
+      var _a, _b;
+      return s.jobs[j.id].out - (((_a = s.mike) == null ? void 0 : _a.pulledJob) === j.id ? 1 : 0) - (((_b = s.gc) == null ? void 0 : _b.pulled[j.id]) || 0) > 0;
+    });
+    if (!job) return out;
+    s.kyle = { job: job.id, left: K.seconds, taps: 0, need: K.findTaps, where: pickLine(s, K.wheres) };
+    out.vanished = true;
+    return out;
+  }
+  function findKyle(s) {
+    if (!s.kyle) return { found: false, line: "" };
+    s.kyle.taps++;
+    if (s.kyle.taps < s.kyle.need) return { found: false, line: `Checking\u2026 ${s.kyle.taps}/${s.kyle.need}` };
+    s.kyle = null;
+    s.kyleIn = kyleGap(s);
+    s.stats.kyleFound++;
+    return { found: true, line: pickLine(s, K.found) };
+  }
+  function fireKyle(s) {
+    s.kyleFireAttempts = (s.kyleFireAttempts || 0) + 1;
+    const t = K.talkedOut[Math.min(K.talkedOut.length - 1, Math.floor(nextRand(s) * K.talkedOut.length))];
+    const c = castBy[t.who];
+    return { fired: false, line: `${c.emoji} ${c.name}: ${t.line}`, who: t.who };
+  }
+
+  // src/logic/events.ts
+  var IN = events_default.inspector;
+  var RV2 = events_default.reviews;
+  var ACHIEVEMENTS = events_default.achievements;
+  var stars = (s, id) => s.stars && s.stars[id] != null ? s.stars[id] : 4;
+  var setStars = (s, id, v) => {
+    s.stars[id] = Math.round(Math.max(1, Math.min(5, v)) * 10) / 10;
+  };
+  function coverage(s, client) {
+    const c = clientDef(client);
+    if (!c) return 0;
+    const svc = c.services.filter((id) => {
+      var _a;
+      return (_a = s.jobs[id]) == null ? void 0 : _a.unlocked;
+    });
+    if (!svc.length) return 0;
+    return svc.filter((id) => jobRate(s, id) > 0).length / svc.length;
+  }
+  var pickClient = (s) => {
+    const open = unlockedClients(s);
+    return open[Math.min(open.length - 1, Math.floor(nextRand(s) * open.length))];
+  };
+  function visit(s, client, passed) {
+    if (passed) {
+      const best = jobDef(bestTapJob(s));
+      const rep = best.rep * IN.passRepJobs * repMult(s);
+      addRep(s, rep);
+      setStars(s, client, stars(s, client) + IN.passStar);
+      s.stats.inspPass++;
+      return { client, passed, fine: 0, rep, line: pickLine(s, IN.pass) };
+    }
+    const fine = Math.max(0, Math.min(s.cash * IN.fineCashShare, incomeRate(s) * IN.fineIncomeSeconds));
+    s.cash = Math.max(0, s.cash - fine);
+    setStars(s, client, stars(s, client) - IN.failStar);
+    s.stats.inspFail++;
+    return { client, passed, fine, rep: 0, line: pickLine(s, IN.fail) };
+  }
+  function tickInspector(s, dt) {
+    if (!(dt > 0) || !Number.isFinite(dt)) return { visit: null };
+    s.inspIn -= dt;
+    if (s.inspIn > 0) return { visit: null };
+    s.inspIn = IN.minGap + nextRand(s) * (IN.maxGap - IN.minGap);
+    const c = pickClient(s);
+    const p = IN.basePass + (1 - IN.basePass) * coverage(s, c);
+    return { visit: visit(s, c, nextRand(s) < p) };
+  }
+  function tickReviews(s, dt) {
+    if (!(dt > 0) || !Number.isFinite(dt)) return { review: null };
+    s.reviewIn -= dt;
+    if (s.reviewIn > 0) return { review: null };
+    s.reviewIn = RV2.minGap + nextRand(s) * (RV2.maxGap - RV2.minGap);
+    const c = pickClient(s);
+    const st = Math.max(1, Math.min(5, Math.round(1 + 4 * coverage(s, c) + (nextRand(s) - 0.5))));
+    setStars(s, c, stars(s, c) * (1 - RV2.weightNew) + st * RV2.weightNew);
+    s.stats.reviews++;
+    return { review: { client: c, stars: st, quote: pickLine(s, RV2.quotes[String(st)]) } };
+  }
+  function statValue(s, stat) {
+    if (stat.startsWith("upg:")) return s.upgrades[stat.slice(4)] || 0;
+    if (stat === "daysRuined" || stat === "fridaysRuined" || stat === "kyleFireAttempts") return s[stat] || 0;
+    if (stat === "maxStars") return Math.max(0, ...unlockedClients(s).map((id) => stars(s, id)));
+    if (stat === "idle") return JOBS.reduce((n, j) => n + Math.max(0, idleTechs(s, j.id)), 0);
+    return s.stats[stat] || 0;
+  }
+  function checkAchievements(s) {
+    const got = [];
+    for (const a of ACHIEVEMENTS) if (!s.ach.includes(a.id) && statValue(s, a.stat) >= a.min) {
+      s.ach.push(a.id);
+      got.push(a);
+    }
+    return got;
+  }
+
+  // src/logic/loop.ts
+  function frame(s, nowMs) {
+    const r = applyElapsed(s, nowMs);
+    const away = r.seconds >= BALANCE.offlinePopupMinSeconds && (r.earned > 0 || r.spent > 0);
+    const f = { away, elapsed: r, buys: (r.buys || []).slice(), ach: [] };
+    if (!away && r.seconds < 5) {
+      const extra = r.seconds * (s.speed - 1);
+      if (extra > 0) {
+        const x = simulate(s, extra * BALANCE.offlineEfficiency);
+        tickCalendar(s, extra);
+        f.buys.push(...x.buys);
+      }
+      const dt = r.seconds * s.speed;
+      tickRush(s, dt, nowMs);
+      f.mike = tickMike(s, dt, nowMs);
+      f.pj = tickProjects(s, dt);
+      f.ky = tickKyle(s, dt);
+      f.iv = tickInspector(s, dt);
+      f.rv = tickReviews(s, dt);
+    }
+    f.ach = checkAchievements(s);
+    return f;
   }
 
   // src/logic/save.ts
   var SAVE_VERSION = balance_default.saveVersion;
   var SAVE_KEY = balance_default.saveKey;
   function serialize(s) {
-    return JSON.stringify({ v: SAVE_VERSION, cash: s.cash, rep: s.rep, totalEarned: s.totalEarned, lastSeen: s.lastSeen, rng: s.rng, jobs: s.jobs, upgrades: s.upgrades, clients: s.clients, estClock: s.estClock, rushIn: s.rushIn, daysRuined: s.daysRuined, fridaysRuined: s.fridaysRuined, mikeIn: s.mikeIn, managerWait: s.managerWait, buyLog: s.buyLog });
+    return JSON.stringify({ v: SAVE_VERSION, cash: s.cash, rep: s.rep, totalEarned: s.totalEarned, lastSeen: s.lastSeen, rng: s.rng, jobs: s.jobs, upgrades: s.upgrades, clients: s.clients, estClock: s.estClock, rushIn: s.rushIn, daysRuined: s.daysRuined, fridaysRuined: s.fridaysRuined, mikeIn: s.mikeIn, managerWait: s.managerWait, buyLog: s.buyLog, gcIn: s.gcIn, gcPulled: s.gc ? s.gc.pulled : void 0, gameClock: s.gameClock, kyleIn: s.kyleIn, kyleFireAttempts: s.kyleFireAttempts, speed: s.speed, inspIn: s.inspIn, reviewIn: s.reviewIn, stars: s.stars, stats: s.stats, ach: s.ach, tutorial: s.tutorial, seen: s.seen });
   }
   var num = (x, lo, hi, dflt) => typeof x === "number" && Number.isFinite(x) ? Math.min(hi, Math.max(lo, x)) : dflt;
   function deserialize(raw, nowMs) {
@@ -1150,7 +2051,7 @@ body.mike-shake { animation: mike-shake 0.4s ease-in-out; }
     }
     if (!d || typeof d !== "object" || Array.isArray(d)) return fresh();
     const ver = d.v;
-    if (ver !== 1 && ver !== 2 && ver !== 3) return fresh();
+    if (ver !== 1 && ver !== 2 && ver !== 3 && ver !== 4) return fresh();
     if (typeof d.jobs !== "object" || !d.jobs || typeof d.upgrades !== "object" || !d.upgrades) return fresh();
     const s = newGame(nowMs, 1);
     s.cash = num(d.cash, 0, balance_default.maxCash, 0);
@@ -1164,6 +2065,8 @@ body.mike-shake { animation: mike-shake 0.4s ease-in-out; }
         const techs = Math.floor(num(sj.techs, 0, balance_default.maxTechsPerJob, 0));
         s.jobs[j.id].techs = techs;
         s.jobs[j.id].out = ver === 1 ? techs : Math.floor(num(sj.out, 0, techs, 0));
+        const pulled = d.gcPulled && typeof d.gcPulled === "object" ? Math.floor(num(d.gcPulled[j.id], 0, techs, 0)) : 0;
+        s.jobs[j.id].out = Math.max(0, s.jobs[j.id].out - pulled);
       }
     }
     const legacy = { manager: "estimator" };
@@ -1177,17 +2080,253 @@ body.mike-shake { animation: mike-shake 0.4s ease-in-out; }
       s.estClock = num(d.estClock, 0, 3600, 0);
       s.rushIn = num(d.rushIn, 0, 1e3, balance_default.rush.firstDelay);
     }
-    if (ver === 3) s.rep = num(d.rep, 0, balance_default.maxCash, 0);
-    else s.rep = Math.max(0, ...CLIENTS.filter((c) => s.clients[c.id]).map((c) => c.rep));
+    if (ver >= 3) s.rep = num(d.rep, 0, balance_default.maxCash, 0);
+    s.rep = Math.max(s.rep, ...CLIENTS.filter((c) => s.clients[c.id]).map((c) => c.rep));
     s.fridaysRuined = Math.floor(num(d.fridaysRuined, 0, 1e12, 0));
     s.daysRuined = Math.floor(num(d.daysRuined, 0, 1e12, s.fridaysRuined));
     s.mikeIn = num(d.mikeIn, 0, 1e4, MIKE.firstDelay);
     s.managerWait = num(d.managerWait, 0, 1e6, 0);
+    s.gcIn = num(d.gcIn, 0, 1e4, balance_default.projects.firstDelay);
+    s.gameClock = num(d.gameClock, 0, 1e15, 0);
+    s.kyleIn = num(d.kyleIn, 0, 1e4, s.kyleIn);
+    s.kyleFireAttempts = Math.floor(num(d.kyleFireAttempts, 0, 1e12, 0));
+    s.speed = [1, 2, 4].includes(d.speed) ? d.speed : 1;
+    s.inspIn = num(d.inspIn, 0, 1e4, s.inspIn);
+    s.reviewIn = num(d.reviewIn, 0, 1e4, s.reviewIn);
+    if (d.stars && typeof d.stars === "object") {
+      for (const c of CLIENTS) if (typeof d.stars[c.id] === "number") s.stars[c.id] = num(d.stars[c.id], 1, 5, 4);
+    }
+    if (d.stats && typeof d.stats === "object") for (const k of Object.keys(s.stats)) s.stats[k] = Math.floor(num(d.stats[k], 0, 1e15, 0));
+    if (ver < 4) {
+      s.tutorial = -1;
+      s.seen = [...UPGRADES.filter((u) => s.upgrades[u.id] > 0).map((u) => u.id), ...JOBS.filter((j) => s.jobs[j.id].techs > 0).map((j) => "hire:" + j.id)];
+    } else {
+      s.tutorial = typeof d.tutorial === "number" && Number.isFinite(d.tutorial) ? Math.max(-1, Math.min(100, Math.floor(d.tutorial))) : -1;
+      s.seen = Array.isArray(d.seen) ? d.seen.filter((x) => typeof x === "string").slice(0, 200) : [];
+    }
+    s.ach = Array.isArray(d.ach) ? d.ach.filter((x) => typeof x === "string").slice(0, 100) : [];
     const log = Array.isArray(d.buyLog) ? d.buyLog : [];
     s.buyLog = log.filter((e) => e && typeof e.text === "string" && typeof e.cost === "number" && Number.isFinite(e.cost)).slice(0, 10).map((e) => ({ text: String(e.text).slice(0, 80), cost: Math.max(0, e.cost) }));
     checkUnlocks(s);
     return { ok: true, state: s };
   }
+
+  // src/logic/fx.ts
+  var MAX_FLOATS = 6;
+  var MERGE_MS = 450;
+  var LIFE_MS = 900;
+  function addFloat(list, f, now2) {
+    const live = list.filter((q) => now2 - q.t0 < LIFE_MS);
+    const last = live.length ? live[live.length - 1] : null;
+    const same = live.find((q) => q.key === f.key && now2 - q.t0 < MERGE_MS);
+    if (same && Number.isFinite(f.amount)) {
+      same.amount += f.amount;
+      same.count++;
+      same.t0 = now2;
+      same.hot = same.hot || f.hot;
+      void last;
+      return live;
+    }
+    live.push({ ...f, t0: now2, count: 1 });
+    return live.slice(-MAX_FLOATS);
+  }
+  var liveFloats = (list, now2) => list.filter((q) => now2 - q.t0 < LIFE_MS);
+  var floatText = (f) => (f.amount > 0 ? f.prefix + fmt(f.amount) : f.prefix) + (f.count > 1 ? ` \xD7${f.count}` : "");
+
+  // src/render/isoart.ts
+  var ISO_ATLAS = "data:image/png;base64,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";
+  var ISO_RECTS = { "b_office": [0, 0, 52, 87], "b_hospital": [53, 0, 45, 66], "b_shop": [99, 0, 55, 50], "b_factory": [155, 0, 53, 49], "b_industrial": [0, 88, 58, 48], "b_school": [59, 88, 55, 48], "b_corner": [115, 88, 39, 35], "b_plaza": [155, 88, 60, 34], "van_ne": [216, 88, 30, 24], "van_sw": [0, 137, 26, 24] };
+  var ICONS = { "icon_emlight": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAADjUlEQVR42u2XXWgcVRTHf7OzszPLpM2SsEnT0mprk7jEFkpiItUmRWvjSxIUW2hfhBoEqWzYhMR+mlZFTWqxD32QvvhgUaQPCoL4gS8WCj75VGgbW8q2PrjYZbLturO7mVwf4t5ms7O7k2whIB44cOce7pz/Pfd/zzlX0fx+VlN8rLL8D2A5BBAAqqoC4DiOstioqqpY/L3UXksExK5nd4rhQ69h52zSmTTpTFoCAsTA4JAYiUalbYm9pgiIY0ePAPDO6VMQa5QGO2djBk0xEo0C8MHUh672qpHQ/H5XNXRdPN/XKyZPnhDO/JxwRurF/JxPqhV9XCTv3BJvj4+XtTvzc8LQdVHOh+b3Vz6CiePH5Vg5e590NikVIKcZAPydeYBy9j7Cl5Na8y1wHIcLn15Y3Wuo6/pDMoytwdQbpBbEMHRpV+YDUr2KUiUVi2NHj2Db2RKS8ck9jIDBwOAQ2zoiJST1nfuNgNYGoNQCQIJoDIc5/NZhOWkGTQD27O1n184ekklrAWQhMgGjqvOqAFRVFY7jADAai8lwT02fkTwBeP+905w4OSmTFMD0mWkmxieqJqVKAMSr+/aTzWblxLaOCF07thPZshmAp3qe46Ox1/Gta+eZnj10Pt3OzI04t+MzdEda5br1WyNlQbgCUFVVXPrycwCaN3QAkJy9C8DWpgUC1q3bAED8dpzO7q6qZDODpiuIigT44tI3HNz3b8Kqqwdg8/YdAMzciAPQ2d0lxykrQUvLxqJ/pDPZouPyDOCV/QcZGBzis4tfLSSdfJ6ApgGQfzDLd9//ULKmqblFjoeH3+T8+XPM3LxVdJ29ckCMxmIlkw0NIQCGXj5AKGRgWTZNZuniQoYEyGcXatKWJx5zvRWe+oEC+5NJq2g+FDIqrrMsG01XWL+x+ZH0A66SSJfOhUIPAQby9srLcWo2ydr6Bmw767q7SjuXvDBXWAsMQ+fPvyxPUSjnJGUlaitGuXzek/Olx5CyEtL5738kVn4EAU3j6rXrAHQ82S7JWIkDRbtW1rC2PvhoInD12nVG3jgEQGvbJtcbsNS5l2PwVYtAIfkAXPz6W4JmnSsJU7OZEuc1NaWN4TDWvV/of6mfy1d+LbG3tm0q+v54aqqsk96+vmUDUMZGx0ShvIYaw+ze3cuPP/3M3hdfcHU4eepdKrV35XoDTw1J4UHiVlAW9wBeHyPLBfDffhv+A5jpagqlnAfmAAAAAElFTkSuQmCC", "icon_extinguisher": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAC1ElEQVR42t2Xz0tUURTHP+/d+6Y3i1HI0tJNWmplUZQOaqLQIpKaphRa9A/UIlAIgiChRbRwIc0m+kEEEbSJXERbySjTaFnRDwcDHcnUoDFQZu6b22KaaSZlnNHRiR48uO/ee+75vnO+93vPNSwhKORj5ntB221rIaW23bbOZr7Ml2MhpbYsyX1DgQtAcToLOyMPKdAAvfLPD1/CAsBRyljTCNhuW5/T85Qr8Ih4Ns87IivHOXNASKkTbyLPVy73sKXnGgBnfMfp+u3XdtvaJcysOJBVCoSU2u9rZ3wiBMCP8BydHR3s3VPHKX8n06UlOFVVeJxo0saq28nm/qdEnJixKgAJ52/ffyAYHMNRCoCGhgN4vQ3JeTdv3Y3P1zEArhoOZ0+eoPjREwBjNRHQNbXVCedGApSjFDW11QB8+vh5kRMh46xcjg8ZAQgpdVtrC0OvhlmYX0hbqFdq7REm9WWlWONTeE1z2XCvmISxSCTt2yVM/dOMm+7z+djotle8k1ayDXVAao5W7wIgNDgEVVW8DM9yKDStc42CzFXtHrrgsLcx2VfU0gpABTDa10dlROlcdGA5Euqa2mq+jAaJODFDSKmP6Qj7U2zCZoxyBZMSBlSMd2zISYhkJpVrbmpk8PkLnJSwthgGR6KpGmNQXLebirZmvt57QGVE5YeE0ahK6HmyL7W9bsexkHLJ9j9bDxQcQEKKCwbAMcz8AZgIhbAsWZgUOEoZweAYzU2NZHu2/58knAiFCgcgkYZtO7Ynz/d1j4CjFNPfZijyeDLOCw0O8X1+IWe1zKomtN22jkYVfl87W8vLKblze2n5vnCRkZERBgaeGXkFkFpi+X3teOsb6erqThsPBK7z+s0wj/sz14Crupi4hKkDUlNfVsqmopK0sZnwLNb4FAeFJJ/1wKIoOErRbeu0y8icE2NSwo2oIOLE1i4CqZxYqv/vwnXNAOTz+QV5TRBdKjXyWAAAAABJRU5ErkJggg==", "icon_gauge": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAC80lEQVR42u1XT0gUYRT/jX7oYdlrBAv7t23/OLMYLgQRnRb1VMkGe7CkIIW9iixiGyGWyRyEBFMQLQQPSd4lOvXvUqbsDKsmRRehS4cOayqjXxfnc2admZ3ZCbv0wXfY/d773u/93vveewP8X/94cU4VQv4AJYSYnm99++roTuLUsCSXsN2XMxY6R5CZUyghxDYQW0LpoI++K39hhjNvJBix0Nt8AABovxPD3acyPn3f5lwDCPkDdH2jjIm2FszsNUJRFBSHCoayY+I4A5LNtSL3/KMtEJae7+5U6PvudhoNR+js9CSdnZ6k0XCE7u5UdFt7ng766EAsRNfEDpoO+mhdxlUjYiKou7zasNFeXJinIX+AiokgXRM7aDQcMQXRYHagKApWerswVTnW7e65bQv81a4sCCGY2WvEq2ebUBQFjgCkgz66vlHGWa4JADBY6GfxtVoCn4LAp5gOAGRzrch7OJixYAjg5yHBdl9Ol+2SXKppXLtUtjJzq87rgPaJDRb6a1Iv8Cn2OrxeL/tfkktHwA6cAdDG7OGoiDFx3JCBarq1QKsZcZQDWgaKQ4Wa9BslqCSXdHpmiUjqrRGJeBI3rl9DPBmzlFMUBWjmYNY/TAH8oPt4fUVAZlQ0pLc4VMBGedMyPwQ+BbWKOq4DN99uGsZb4FMs5iNjj2u+iOIFXldLbAHQdrK8h2NJKPApPBp5AK/Xa+m5JJeQiCex3CPgTAO1bNOmDBBC0PlhHdlcK4u56vm9+8Mn5C8nz59gYOnFmqX3tvqBmAjS3Z0KDfkDbC8uzLOaX92Q1B4yEAvRaDhCQ/4Add2O8x6OMdE5L7HsJoSw56VmuToTTFUo7AwmnF0mVIPLlxKGMksrss6w3fGMcxoS1eO8R6/q1HDdQ6kKRFvd6jHsuhJKcgnDt+JHv/bxcrWprnsa3Mz0g09GkLuYdPVdUBcAqwnnVBn4tfXZNYC6c0AdQo79+Hus2P5S0la8Uw8BIQQTbS1Y+n3oypE/kk2bmImpGyIAAAAASUVORK5CYII=", "icon_pump": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAFUElEQVR42u2Xa2xTZRjHf23P2q1ry9r1DFoJLHIzwQScgTgc6AevODCIKZlkzo2IioSQjA2XQQC3BURZYCILIQ6WZUHMioEg6AcSgUUk1JAACRcpOCIDuo6lIKUbp338MHYYlwEDjB/kSU5yLm/e/3P5P//3OfDE/u9meBybeDJU6bmPaULHpbCh9/vzoTbDIznQG+D2DTNtVmmwCeNOXwBgi9fLZ2YrluhVlindy5Zowp9/R++KpdwP3Olyy8Dcedidbl6fMI6mH3fBjho5H2ozeDJUWdYVBYTzS+axd0MTCxJGfpMIxk/yABhUXA7PPEfBo6S3Pi1VzpQUSCwakYN5WVKfliqqwy7hUIuoDruU2yxSbrOI0+UWp8stmTarvj4WjUgosFNuz2K/THXYpT4tVQqTTDpQLBrRAT0Zqpxt65BwqEXCoRaZu363OF1uOdvWIbFoRM6UFEhQNctDc0B12KWMOO2JOOvMdpIVAzFNeLV4DQDFU7Jo2N8KQM5oDxNGeRgzagTbzVcZnO8DILFpMzmGAfckZJ8lKLdZJKiaJaia5WBelhQmmeRMSYEcOHxMKv0BqfQH9HTHohGZu363TCyuFafLrUcfVM13LYNyP/Ci6GX92fhBHq5Nm/FaFPZuaGK808vwSfmcuhjlq11/6Ovys70snTacVzrCJDZVALCtU4HkfnaBJXqVkYrC08kJiMdJbNqM98hRFjsGMsnlgpU1+IoKya7bxbtvvcn7k4YBMHXh2lv2ab6eRLrxIclX7bBKps0q1Q6rBFWznKj7Qq5dOCn1aakyOckoQdUs4VCLjC2q0Enpq2qUcKhFnC63VDus+h79Aq92WKU+LVW/VIddr+WJui8kFo3I+GSTBFWzXLtwUobkzpGzbR1S6Q+IJ0MVp8stY4sqxJOh9r8FPRmq3nKhwE4JqmZRHXbpacegapYzJQWyb1CKZNq6M+N0ufX281U1ysTi2gcC7rMyH/9+lIaXZ3EidzpPtbSx1aqhJN/Jot0pGq0mE4rWySD3AGYu38K+NfM5unExJbGrqA77PZ24KwljmvDR6iaaN1aRUwg/r15BXXsXOG+SahIwON/H+PVb2WrVAFj14RsoWiezE10AHOnUyAV2OOzSdvmK4YEzkHzjEJm6cC35v3xL+msTAdBisVvW/dXwPQDeeByAOV1XKCNOutHEolNHKF1WyqI0E7nXovQoZr86oNxmkd4y3JuUQdWsy3J9Wqpk2qyyb1CKrv0H87L0DpicZJSzbR26OPUpxZ4MVWKa6NGsM9v1b6sT125xMCfpOts6Fb5MTgXg14LJeJbVcG6o2i06N+y7rk663lvKpdB5AF7IfpF9a+brkmzofezaJ/iYOmU6pe9k8fywIXotWzs1dqRYASgjznJMzE500drZXfvayCXODVVpvp4EQHtCWI4JTbFQvOEnLoQj5Iz2sHXPoVvAdQc8GaoMz/+cT6e9ROmKbhVr3ljFmFEj7oj8pKaRbjTxtkWj+XoSvuOHCIwdw+mYkfaEUKF0O1q7fS8r6vxc3FFDX8NMnxnIz/bSsL+VwdLOqtJZpCbi+nQz35jCYi1KeyLOSOVmqhckuvn89c4DrKjzc65pJQB9sf++HOix2u17+eaHPRzfUIqmWPT3i7Uo6UYD840pAMxcvgWAxrIZJCuG/h+79xrJnC63TCyulUp/QJwut4RDLVLpD4jqsEulPyC+qkZxutxyP9F5pKm3Z8IZkjtHxhZVSKU/IAcOHxNfVeMjjVuG/mTi2cIKxowcSX62F4CG/a00ls3Qx/B//b/gbpE+tlo/sf/K/gEWj7bjf96weQAAAABJRU5ErkJggg==", "icon_repairs": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAADnklEQVR42u1WXWgTaRQ9SZWEYWY6wwcSfBChUGMjG4NRZBZ0Kf6Eli5WsuKWSqmkLhLtQ6UIIlQt9cUi/REktA87dKXdWshqUXRXcHcf1kGQCMraXQymIv4XmyibjJheH2SGdNv8Nuy+eGFgGL57v3vPuefeAT7b/2yWfAckkZHxPpuYsRQS1PCxV8zh+Zs3lpKzk0RGeipJeipJvuYgZSaTy0fzKqSnkqR5FXLIck6fZfkCthzpRsOO7dj21VYAgHZ5jPIhsbaxHmPrN6MjNoWZlG5ZEkeSyGhv8BjpqSR1dg+QrzmYsyoDgeR0LG/1AGDNxbnB+7WREAZ/mETjzi0AgFTamjPos2QST0+cxvmVq5GZhCSyBTTOiyRwPLV1dmExrg83NyB8/fe8iM0mZiwHn8bw6t591Db58ehuBA5ZpmjrAZo+2pFbBZLI6MXLJ2g50o1rIyHMJmYsksjo+NnzAIAbv/5m9EFWRQgcT/Wt7UjoK9B2SwUA1Db5AQAPwlfg+/uv7GqSREa9w+P0x+271Nk9QJLI6MKlm6YKfM1BEjg+K68OWZ53vi7QR5pXmff8G90FCGz+ei+kykq0t+zBhi/WYOK6hpGLEwCAS8O9uLpBQSD654LulkRGvn3foWHHdkz+/Atm43Fol8eQ/qCjYpkN2WaJZTEUjCRMp3gcJ6YiAABP27eIDI1iV/SBOWQkkVFbZxcad27BgDoOACaFJU1CgeMpM2sASH/QcW5VFcQKK2qb/PhpZBwdsSm8ty7Hl7tbsO8bv4lUrh4pehRnGrPbaLiqBgBQ174fkaFR1N+/g43+wCf0KisLrrxkEzie+qtdpDrdFG09QGGXh5jdVvCoLos5ZJlUp5tUp5vmJi+Q5lWI2W3/zeUCx9PJmnXE7DY6WbOOwi4P6aFBUp3ugkbvkozZbaR5FYqd6aH+ahcJHE+q020mUQoS1mIqP7vaibWN9Yh8P2F+P/Q4ikR6DpGhUWzqCmK4qgZlR0ISGYVdHor39JjcZ17ikGUKuzykeZXy9wSz20h1uil25tPlBv/Z1KF5FdJDg9Rf7Vp6EsZuz6w83y4wzumhQVOiJXd7IZVnU0nY5TF9i04is9tVp9vs+GJpM5IoCglJZCVVnq0nMpt3sUm5qAzFCiue/3gFANAbi5X0Y/n2n3eWU48fIpGew+uH0+ZCKwiBukAf1QX6yiIlgeNJ8yokcHzhu8Ihy2VdLOWO99nKah8BJkoTlryandEAAAAASUVORK5CYII=", "icon_valve": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAACgElEQVR42uWXvWsUURTFf2/mzczOZvaj2cK4yZZbCDYLRgUxJhYBBSGGNJpSwWAipLIUgmCdTq0ErfyAFCkF/wBFLAOChMSwMsKg2ZCwG3MtsrPuBjQzk2y28MKFmeHNnMt799xzRmml6GUYURaVc66Uc674li2AFEsDMjY6LOWcK4D4li2zmZRU0BK7Aq3UP3N6akIC25G8QtKWliXHk6uXL0ngV1u55HiilZJJMyNaKTnom+0ZZZHMZV1JW1oCvyp5hcxlXTmVT7dAB/dA2zNyASpKD/SDfLJsCo06FTQlI8W1+U0APjxyWNjYZtzwKPbtsLCxDRC5sXSURadHhym8fcei3cd5aQB1eGABkFcmZFK82qjxfcuMBQ5E24EwiqUBWVtZ7Xhma5P6zq/YwLFYEMbayqoCVDnn8uX9Is8eKkYuXkgMHruA9vAGzxzNIIjTse3MuDd7X9KWloTvt9I4TPHNs+/+JOz5KP5b2NrsbQE9P4L/dwfOjTg0gs+9mQPTUxOilZLAr8pc1o2tfonUcL8efFz/Bl9X4GSJQqN+vKN4vxhVognq0RXQDjjW2GWZBoAkLUAlMKXSD5ztNCCJjyFRAb5lH38PjBte6Io7ZRkhdMXF0oB0hYZ5hQS2I5NmRsLrwK9KYDstIxo657g0jKz/IUja0iGQDClL8gpZcrx2Z9ydOTBuePJmt0YFza3HTwE4MXOXO/VN1vecM5mcy/KPra6ZUgHwLXvvrtmEAIVGHa/JxBrxutqI0/neAXTPJiBDpB2wtSkvjRQAN+q1DqCfCC9sr3UUsSkZx4hOmpk/DGiyYEZdkSFlJRYllfT3/PbN6wLw5PnrQ/3f/wa7dv2gavHNwAAAAABJRU5ErkJggg==", "mike_annoyed": "data:image/png;base64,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", "mike_neutral": "data:image/png;base64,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", "mike_rant": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADAAAAAwCAYAAABXAvmHAAAJ+ElEQVR42tWYf1BU1xXHPwuoQ0bdJcsSYtFd8AdUiCEBImPCLimgFENSGqZpEwzBJqaRqRRNpkl0bGo0JrUJ0Uo7mlTEH3SmY4YYIhGBKSyJI8XNoGGnEAmwQqzyc4lMCFR9/ePxru/Bgm3Eht4Z5i3v3Xff/Z7zPd9z7tFN8/Lm/3l43aqFq+y1Ump6jlS4v0jq6u2UUtNzpFvxHd1ke6DKXiuFRwRr7jkbWnG1fEHKw4mYbg/QTVkAVfZaCSA8IhhnQyvKbwWEMuKtSycNhM9kLdTV2ympNzraC+p7Xb2d0mR5wmsyLa+28nhDmVO4v0iaMgD27DtM6QcVhEcE8+auIo9zlPsKvY5XnZo6FLrQ/CXEy7/TH1qqodF4XrnQ/OXUioF9774HQMrDiR55v2/vRtat30pyfCz1zqapoUJdvZ3Sa9vzefmlbJwNrRqLu1q+wBwyXwPEkzKFRwTflLTelAdWr9nGhnWPsywsjs6hS8T5mYhechsAbe2dWOYGXA904PTZr6np6wIg8q4EVj/96Lgx8z/LA6npOZK9vBCAOD8TNX1dHHt2BQCz5popLi8DIK/aRVqILwDFLYNYkzJptB/nXGeT7jtVoZIjO3X9/W4dQPSS29i184+s3FNGRWOjmJNX7eJoSRmWuQHCK/sy59705ie1Fsq1mVm/ZRuRl+tpftqb98/1ERxnBeDYsyvwO/Me67dsIzEsjFybmZqcDVNLhdKSZNoEx1kZntHJbu9BABLDwljy+CrN3MSwMB744MzUycQAxeVl2LdlAzD9vnRW7injbNFBVu4pE3Naa+y8/tdPxwCaEgDyql2cHjIAcLboILk2MxWNjeTazLy1eaMAGet1J7MjH5p6xZwcyGbprc0byat2yXSaM5vWC1+RazNztuggALX33gMtdqYcAPVoPrSJppo63mgJZHfqRULjYsh/RwagSO6kjWle3pP25+9nlJ6JCpK2/eheafDsR+L6TFSQ5O9nlBYHLpYWBy6WbMHLpcn65qQdaJaZEySn20Gcnwl/vwGh923tndR/M00uodf+lPRXj2LyDQLgpKtSNyUopNcbRG3/i5hhnjgxCC0u1YxBcm1mrJv2smzhI/R3dQBw6TFJ+smX6VR//J7uO1Gh1PQc6dJjkhRuiBL3Tg8ZyLWZxV9aiC9xfiYSw8Jki1lkpXK6HbQ3wpGlVdzMgd/n225cqf35SL5njImAcgd51S5ybWax4VlJKwiOs2L92VqsSZliboC9A3OiN7rQVNLvWsrMmeukgQEdJUd26m4ZgOf8V0kd8bfLGx8Z79TZxO8XjEvY0XNW/K8krNYaO7d9vVCzVufQJWqK+7i8ebk4naU/tJR9ZqPkqugm+oxON6kAbA88KiVdOMB82695feSDbw/uZFGPH9akTOzlhcxMexLrwD2cqGsgMQyG2uWCblP1kOyhUeP+GDgOJMfHAnDkw1pSzLcgBvR6g/Svdjf3x0D9rEiS42NJjo/FK8hfo+2lxQfkg86gHKRNNXUsyNgq5vTUNWjW9U7I4njVKeGBguX9PHIkknXuRJaZE6RJAaDXGySFu14Zb7Jy+MSYOY9PS5VPWoYo7OWFzFkUgbv1lKiDFIBOtwPpdKl479j05cIY9c4mpKYSESN6U5BG3b41AEVhnG4HAL88ORtAnGvTQnzZklmqmV//WSU7/hk9Zo0CYx+rvT6n0X4cQFjfHDKfp+YNkl4bL6jmYzEQbohiYUCo9K0B6PUGaTR3Fb5GhoeiC01lxw+GxTNlrgIiYMYdWJMyBXiAuDR/Eq/dR6WlT1jf1fIFgR+/wezAIDFPoZvJd2JP3NADo3mrWE7xgC40FV1oKpF3JYwBEWZNFvSxJmVifTELV0U3ryQcGPd7V9rc9NQ1YIyJ8Bj4NyWj1w5tgB/+RXiBYTnbtuUXUH1GR2p6juw5UxAnzx2Fcoegz4JgA9AvYumw/TIXR4J3l/Ewj5xKBBo0RvBkvP/YA+rgvdFC5kR/9HrD9dK6q0NsXAnIjQtlsJbsLKjaTmR4qDBE7fmZE3o+3BA1Lo28bhS8akqMyLqQvbb8Aq5WFqALTdX2i0ZkNCXtSb662MHBNePnpOT4WGKTHhRx4ok2elPQf+cBJfIVK4xeNNDkx7qctTwan8x9gcnkRadgeGqp4LvJNwhjTAQDAzoevL1Z8+7VygJWuzJuGHNKDBhjIoQi/UcA9HqDpGxgvCB6+dpuDE/J5URG5s/FVQGhNwWJjWQv7EBqKhEa/0ndSJsxZy3mkPlj8sp43+wa7PBIIx9P1DHGRGg4qLhwt9ccci/XM2NVIZ+p3hn++xHyolM4/ZuDLNi/CB+LAaPlekyMpthr2/NZvSaHoyWlhF8rGfNcUSH1MPkG0Tl0aWIVUuu+Wgmaz5+ic+gSf3p+jej12Ldl88SJfsH1Ob3vw5p4bcPXfGjMB60vZhHXtFsAa8vvxhI6sfXVxnXikJRGmkcK9dQ10FPXwJU2t+b8at8qb14p0Kwb82mvPkR79SH2/Go5ANG/XSW0PKiqV7yr0EfT0wxNpbF5UIiBOgd4GuOB81FbPyXtSQYGritGeFcUTreD5kObmDFXru+Va2uNHeumvaIrNwsgOFDI6PeDV0D83VC1XUORq5UFsppVFBCWnUVbGRr5nSiwFXUb09xVNP9Km1ucmBQeSqdLKXo/T9OcUmikeAPgdeenvLu9VLj6ee8K5s2Sc4RMlQI5B4waUlMJropuEtr8PMr3aBBOtwOPFLrS5ubkuaOCPsq4HLRE9HTUm39r80YWZGxlQcZWoivKeXHN2xoRmDdLTlquim6R7BQ1UquSq6Ibc6K/Vm1GRENNJyUhjk5qwgNqnVWrkPnBcEJ7q8Uzpe+/fss2ce/Zt09wUt+Ee3+tAFCwvF/Db0t2liYWXBXdWLKzxPNFhceYa8vw6IXRcaH2gs+Nkonrbw2Uul2qhf0pbnGQZ8vAmpTJVtsMAk1+uPfWjllHoY2SsT+pk6tRdTxYsrO4WllAxY9XAn4es6+aTqPBeN2oElW/7HQ7cLodpIX4UmDsI8n1PZ77vYNvClp4wbhkDLeVYcnOor0RUY1e65Bp450gx0R7owyswNh3XV1UeWQiNZqwGnW6HYTXjeivqqZ/uP8CAP9o/Yy7mcMrCQdob4QdPX6a9y8usmBRWVoUcyP3vLgOsvb8TKZHzeTVtmz+4PozRmQaq7+rUEudD3yUxqwThyYOlBeVa3+/W7cr5ndy8PS8wPQoC1vmKScxf2js1pbeHd3EeHV7zAHKeVhUs5RARRsXF1lE1lVykCdVUtPIR91dduKQxu88yxYHCJoNw442mDfC5/iXOF+8QdN1833pGEMHMzWblZpKuNbRjUp9NSX5h+cMcOdhnJ+7CJhxB2HWZE1yVXtDGf8G9WF+FZLWg4gAAAAASUVORK5CYII=", "mike_smug": "data:image/png;base64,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", "icon_exit": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAA8ElEQVR42mNgGAWjYCgDHh6B/zw8Av8HzPJpsxb9nzZrEUWOYEE2kFIHkaL+y5cPjAwMDAyMMM1JF4roGoLzDPoYvnz5wAgPgS1HjgxIVLIQo+hcwDIGBgYGBqMNUVjlPxx5hiEmYCNFPQcQA+71HICzlUociNbHRIolsJCgJmAixVKjDVFkOQKfHiZCGtHjHVc6wAfwOZyJGI3kWArzAAzjCgmiQ4Cc4DfaEAXHuEKPidTgJzcN4ApFJnoUNviikIlUTeSmB6qUAwNWFBMCAjZSKCFDbDE8uEIAW4VCD8BIrQYJqQDWIBkFo2AUDDgAABtPXOp/34ipAAAAAElFTkSuQmCC", "icon_panel": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAA1UlEQVR42mNgGOmAEZsgD4/Af1pY9uXLBwz7WLBZ/rkhg4GBgYHh+pINVLF424sPDAwMDAwNDAL/0R3BNNBRMOAOYCGkwOPHL4os2MHBRpkDGBgYGKL2ZRFt4TKnacMsCsjxFdUdQCgKKHHggIfA4E8DhLLRkA8BohxQtcaIoWqNEYqY5gwIRhETE2HQFBMZhuVAW8g5DLHrGZjqrr96M0zTwPcF6xi+L1hHNn/opwHOhCCK+KNRMPSjYMBDAKNgMnDCXmRf2EcfB5Bj0aCNggHvmo0CACE1WtC9P9oPAAAAAElFTkSuQmCC", "icon_pull": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAyklEQVR42mNgGOmAkZACHh6B/5RY8OXLB7x2sBCy/HNDBgMDAwPD9SUbSLJ424sPDAwMDAwNDAL/8TmCaaCjgIUUxVIHjhCl7pmDDdFmkhwCczR08NKkggGPApIdkHLjCl6apmmAlLgdvlEwoNkQuYDBBbwkBGjrAHwJjpysOPSigIGBgYF/Ts/AOoDUimn4RQHOSmkoJsKhGQXkVr1UcQCpJR1NQgBbQiS3phy6iRDZx5S0E1gocT01GigEHdDbs2B4lwMD3jUbBQCp+DprUV1+RgAAAABJRU5ErkJggg==", "icon_sprinkler": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAABO0lEQVR42mNgGGDASI4mHh6B/9jEv3z5wEhzB/DwCPx/cjCOgYGBgeHmuWMocs6Fd0h2BAs5ITBr6gaqRQFZDkjLDsAaAgyrPtHHASMzBJBTPr4QgKkjNjEykpryiQUy9ouIcgTRIYAR3FjAweOvSI4CpoEuCYkOAXJ8R1XAwyPw/8PZvP8nZ5v85+ERwIpPzjb535Uk9x9XUU3VKDilIsHwuSGD4ZSKBEMDDwfZHqMoDVxfQnmBRJEDNGMC6OeAL18+MMrYL2JQN7Ji2NuvgiG/t1+F4eDxVwxNqz6RVCMOeDYc2g6geyJETgfYCipS439oFcXo4HM2D5xty8BDdlFNtgOoVTcwktr0hoEnB+PgVTQs/gmlH6IdQEoDhJh2Ar4mOws9Gp5k5wJYsFKDJrnXBEsD1KJHwaAFAA1RrHEhv5/4AAAAAElFTkSuQmCC" };
+
+  // src/data/trades.json
+  var trades_default = [
+    {
+      id: "ext",
+      name: "Extinguisher Tech",
+      short: "Extinguisher",
+      cred: "NFPA 10 trained tech, ULC-listed service agency"
+    },
+    {
+      id: "fa",
+      name: "Fire Alarm Tech",
+      short: "Fire Alarm",
+      cred: "CFAA-registered fire alarm technician"
+    },
+    {
+      id: "spr",
+      name: "Sprinkler Fitter",
+      short: "Sprinkler",
+      cred: "427A Sprinkler & Fire Protection Installer"
+    },
+    {
+      id: "elec",
+      name: "Electrician",
+      short: "Electrician",
+      cred: "309A Construction & Maintenance Electrician"
+    },
+    {
+      id: "any",
+      name: "Any trade",
+      short: "Any trade",
+      cred: "Whoever's closest with the right part"
+    }
+  ];
+
+  // src/data/info.json
+  var info_default = {
+    tap: { title: "Inspect (tap)", body: "Do one job yourself, right now. Pays cash and reputation every tap. Now and then it turns into a rush job that pays 5x." },
+    hire: { title: "Hire tech", body: "Adds a tech to this job's crew. They wait in the shop until you send them out. Every hire costs a bit more than the last. Hired techs draw payroll, even on the bench." },
+    send: { title: "Send out", body: "Puts a waiting tech in a van. Only techs out on the road earn money and reputation." },
+    sendall: { title: "Send all", body: "Sends every waiting tech out at once." },
+    rush: { title: "Rush calls", body: "Somebody needs a tech NOW. Tap Take the call a few times before the timer runs out for a big bonus. Rush calls only come in while you are playing." },
+    mike: { title: "Mike's radio", body: "Nuisance calls. Talk the super through it (might fix it and keep Mike in the shop) or send Mike, who takes a van and a tech with him. Fridays are worse. Real Fridays and in-game Fridays stack." },
+    gc: { title: "GC projects", body: "One-off jobs from general contractors: S537 verifications, retrofits, acceptance tests. Accept to tie up techs of one trade for a while. They come back with a lump sum and reputation." },
+    kyle: { title: "Kyle (apprentice)", body: "Kyle wanders off with a van now and then. Find him to get his crew working again. You can try to fire him. Somebody always talks you out of it." },
+    manager: { title: "Service Manager", body: "Hires, sends out and buys shop and office items by best return, even while you are away. Saves up for a big item when it is a few minutes away. Shows the last buy and what it is going for next." },
+    speed: { title: "Speed", body: "Play at 1x, 2x or 4x. Everything runs faster while the game is open: income, calls, the calendar. Away time is always 1x." },
+    menu: { title: "Menu", body: "Achievements, stats, how to play, credits and reset save." },
+    costs: { title: "The books", body: "Real shop costs: payroll for every hired tech (the bench too), van and tool wear, and tax on profit. Costs are capped, so the shop never goes into debt." },
+    calendar: { title: "Calendar", body: "An in-game day lasts a few real minutes. The season comes from the real month and changes the calls you get. Winter means frozen pipes." },
+    clients: { title: "Clients", body: "Reputation wins new clients. Each client buys several services. A service bought by more clients pays more (shorter drives between jobs)." },
+    shop: { title: "Shop", body: "Vans make every job faster. Gear makes every job pay more. Office staff run the place for you. Tiers unlock in order." },
+    buylog: { title: "Recent buys", body: "The Service Manager's last 10 purchases." },
+    inspector: { title: "Fire inspector", body: "Inspector Novak drops by a client. If you have techs working the services that client buys, you pass: reputation and a better review. Fail and you pay a small fine." },
+    reviews: { title: "Client reviews", body: "Each client rates you out of 5 stars. Your average sets a reputation bonus (or penalty). Keep crews on every service your clients buy." },
+    trades: { title: "The trades", body: "Extinguisher: NFPA 10 trained tech, ULC-listed service agency. Fire Alarm: CFAA-registered tech. Sprinkler: 427A fitter. Electrician: 309A, for emergency lighting. Repairs: any trade." }
+  };
+
+  // src/data/lines.json
+  var lines_default = {
+    firstBuy: {
+      truck: "Fixed the check-engine light. With tape.",
+      pickup: "Smells like Timmies already.",
+      cargo: "Finally, no more cylinders rolling around on the off-ramp.",
+      sprinter: "Stand-up headroom. My back says thanks. My wallet doesn't.",
+      fleet: "Fleet's here. Somebody's still gonna lose the keys.",
+      tools: "Shiny tools. Give it a week.",
+      kit: "A real kit. No more borrowing the plumber's wrench.",
+      gauges: "Calibrated. Unlike the guy who installed this system.",
+      flowkit: "Pitot gauge and everything. Try not to soak the client's car.",
+      digital: "Fancy software. Watch it need an update mid-inspection.",
+      hands: "Great. Now someone answers the phone so I don't have to.",
+      admin: "Filing system. Not 'the dashboard of the van'. Huh.",
+      manager: "Finally someone to blame.",
+      accountant: "Great. Now someone's counting my coffees.",
+      "hire:extinguisher": "First hire. Kid's mounting extinguishers like he's hanging a picture. Close enough.",
+      "hire:alarm": "Somebody else gets to explain why the alarm's going off. Nice.",
+      "hire:annual": "S536 guy. Speaks fluent trouble signal.",
+      "hire:sprinkler": "He'll find the closed valve. Everybody always finds a closed valve.",
+      "hire:nfpa25q": "Checks the FDC. Finds a pop can in it. Every time.",
+      "hire:nfpa25a": "Trip test day. Somebody tell the hospital it's just us.",
+      "hire:pump": "Pump guy. He'll sit in a hot pump room for an hour and love it.",
+      coordinator: "A coordinator. Books the little jobs so I don't have to pretend to.",
+      "hire:emlight_m": "Light checker. Push the test button, wait, write 'OK'. Living the dream.",
+      "hire:repairs": "Repair guy. Fixes what the inspection found. Mostly.",
+      "hire:emlight_a": "Ninety-minute battery test. Bring a chair. And a book."
+    },
+    tutorial: [
+      {
+        sel: '#jobs [data-act="tap"]',
+        title: "Inspect",
+        line: "Tap it. Job gets done. Wow. Riveting stuff."
+      },
+      {
+        sel: '#jobs [data-act="hire"]',
+        title: "Hire tech",
+        line: "Hire a tech. More bodies, more coffee runs. Your money."
+      },
+      {
+        sel: '#jobs [data-act="send"]',
+        title: "Send out",
+        line: "Send a tech out. They'll take their sweet time, same as I would."
+      },
+      {
+        sel: "#sendall",
+        title: "Send all",
+        line: "Send all. Everybody out. Finally, some quiet."
+      },
+      {
+        sel: ".info-btn",
+        title: "The little i",
+        line: "The little i. Tells you what stuff does. I never read it either."
+      },
+      {
+        sel: "#rush",
+        title: "Rush calls",
+        line: "Rush call. Someone pulled a station for fun again. Grab it if you want the cash."
+      },
+      {
+        sel: "#mike-stat, #mike-call",
+        title: "Mike's radio",
+        line: "That's me on the radio. Ignore me. Everybody else does. When I call, you pick: talk the super through it, or send me."
+      },
+      {
+        sel: "#gc",
+        title: "GC projects",
+        line: "GC projects. Dale wants it done yesterday. Accept or decline. Pays well though."
+      },
+      {
+        sel: "#chatter, #kyle",
+        title: "Dispatch radio",
+        line: "Dispatch radio. Deb, Ray, Linda... and Kyle, when he's not lost. Find him or fire him. You won't fire him."
+      },
+      {
+        sel: "#clients",
+        title: "Clients",
+        line: "New client. Another building with a dead extinguisher behind a pallet. Great."
+      },
+      {
+        sel: '#upgrades [data-act="upgrade"]',
+        title: "Shop",
+        line: "Upgrades. Buy 'em or don't, I get paid either way. ...Actually, I don't."
+      },
+      {
+        sel: '#upgrades .card[data-id="manager"]',
+        title: "Service Manager",
+        line: "Get a Service Manager and the shop runs itself. Then I can nap in the van."
+      },
+      {
+        sel: "#buy-log-toggle",
+        title: "Recent buys",
+        line: "Recent buys. In case you forget where all the #@%! money went."
+      },
+      {
+        sel: "#speed",
+        title: "Speed",
+        line: "Speed button. 4x. Like me on a Friday, heading home."
+      },
+      {
+        sel: "#calendar",
+        title: "Calendar",
+        line: "Calendar. In-game Fridays count. Real Fridays count. Both at once? Pray."
+      },
+      {
+        sel: "#costs",
+        title: "The books",
+        line: "The books. Payroll, wear, tax. Linda's watching. Linda's always watching."
+      },
+      {
+        sel: "#menu-btn",
+        title: "Menu",
+        line: "Menu. Achievements, stats, credits, and this tutorial again if you forget everything."
+      },
+      {
+        sel: "#reset",
+        title: "Reset save",
+        line: "Reset save wipes everything. Don't. Or do. I'm not your boss... wait, I am."
+      },
+      {
+        sel: "header",
+        title: "Done",
+        line: "Hit 'Got it'. You don't got it. Just hit it. That's it. That's the whole job. Now leave me alone, I've got a #@%! panel in trouble."
+      }
+    ],
+    title: {
+      tag: "Extinguishers, alarms, sprinklers. Tags and paperwork. No sirens.",
+      start: "Tap to start",
+      continue: "Tap to continue"
+    }
+  };
 
   // src/render/ui.ts
   var $ = (id) => document.getElementById(id);
@@ -1197,6 +2336,8 @@ body.mike-shake { animation: mike-shake 0.4s ease-in-out; }
     if (text != null) e.textContent = text;
     return e;
   };
+  var TRADES = Object.fromEntries(trades_default.map((t) => [t.id, t]));
+  var UP_ICON = { gauges: "icon_gauge" };
   function btn(act, id, main) {
     const b = el("button");
     b.type = "button";
@@ -1204,6 +2345,21 @@ body.mike-shake { animation: mike-shake 0.4s ease-in-out; }
     b.dataset.id = id;
     b.append(el("span", "btn-main", main), el("span", "btn-sub", ""));
     return b;
+  }
+  function infoBtn(key, label) {
+    const b = el("button", "info-btn", "\u24D8");
+    b.type = "button";
+    b.dataset.info = key;
+    b.setAttribute("aria-label", "About " + label);
+    return b;
+  }
+  function pix(name, cls = "picon") {
+    const i = el("img", cls);
+    i.src = ICONS[name] || "";
+    i.alt = "";
+    i.width = 40;
+    i.height = 40;
+    return i;
   }
   function build() {
     const jobs = $("jobs"), ups = $("upgrades"), cl = $("clients");
@@ -1215,14 +2371,15 @@ body.mike-shake { animation: mike-shake 0.4s ease-in-out; }
       c.dataset.id = j.id;
       const top = el("div", "card-top");
       const tx = el("div", "card-text");
-      tx.append(el("div", "card-name", j.name), el("div", "card-tag", j.tag));
-      top.append(el("div", "icon", j.icon), tx);
-      const info = el("div", "card-info techs", "");
+      const tr = TRADES[j.trade];
+      tx.append(el("div", "card-name", j.name), el("div", "card-tag", j.tag), el("span", "trade", tr ? tr.short : j.trade));
+      top.append(pix(j.icon), tx, infoBtn("job:" + j.id, j.name));
+      const info2 = el("div", "card-info techs", "");
       const bar = el("div", "bar");
       bar.append(el("i"));
       const row = el("div", "btns");
       row.append(btn("tap", j.id, "Inspect"), btn("hire", j.id, "Hire tech"), btn("send", j.id, "Send out"));
-      c.append(top, info, bar, row);
+      c.append(top, info2, bar, row);
       jobs.append(c);
     }
     for (const cdef of CLIENTS) {
@@ -1230,7 +2387,10 @@ body.mike-shake { animation: mike-shake 0.4s ease-in-out; }
       c.dataset.id = cdef.id;
       const top = el("div", "card-top");
       const tx = el("div", "card-text");
-      tx.append(el("div", "card-name", cdef.name), el("div", "card-tag", cdef.bonusText));
+      tx.append(el("div", "card-name", cdef.name), el("div", "card-tag", cdef.bonusText), el("div", "svc", cdef.services.map((id) => {
+        var _a, _b;
+        return (_b = (_a = jobDef(id)) == null ? void 0 : _a.emoji) != null ? _b : "";
+      }).join(" ")));
       top.append(el("div", "icon", cdef.icon), tx);
       c.append(top, el("div", "card-info cstatus", ""));
       cl.append(c);
@@ -1241,33 +2401,60 @@ body.mike-shake { animation: mike-shake 0.4s ease-in-out; }
       const top = el("div", "card-top");
       const tx = el("div", "card-text");
       tx.append(el("div", "card-name", u.name), el("div", "card-tag", u.desc));
-      top.append(el("div", "icon", u.icon), tx);
+      top.append(UP_ICON[u.id] ? pix(UP_ICON[u.id]) : el("div", "icon", u.icon), tx);
+      if (u.id === "manager") top.append(infoBtn("manager", u.name));
       const row = el("div", "btns");
-      row.append(btn("upgrade", u.id, u.kind === "auto" ? "Hire staff" : "Upgrade"));
+      row.append(btn("upgrade", u.id, u.kind === "auto" || u.kind === "autotap" ? "Hire staff" : "Upgrade"));
       c.append(top, el("div", "card-info lvl", ""), row);
       if (u.id === "manager") {
         const st = el("div", "mgr-status", "Not hired yet");
         st.id = "mgr-status";
-        c.append(st);
+        const note = el("div", "card-tag", "");
+        note.id = "mgr-note";
+        c.append(st, note);
       }
       ups.append(c);
     }
+    $("mike-img").src = ICONS.mike_neutral || "";
+    $("title-img").src = ICONS.mike_neutral || "";
+    $("tut-img").src = ICONS.mike_neutral || "";
+    $("bubble-img").src = ICONS.mike_smug || ICONS.mike_neutral || "";
+    setText($("title-tag"), lines_default.title.tag);
   }
   function setSub(b, text, disabled) {
     if (!b) return;
     b.disabled = disabled;
-    const sub = b.querySelector(".btn-sub");
-    if (sub.textContent !== text) sub.textContent = text;
+    const sub2 = b.querySelector(".btn-sub");
+    if (!sub2) return;
+    if (sub2.textContent !== text) sub2.textContent = text;
   }
   function setText(e, t) {
     if (e && e.textContent !== t) e.textContent = t;
   }
+  function setImg(id, name) {
+    const i = $(id);
+    const src = ICONS[name] || "";
+    if (i.dataset.n !== name) {
+      i.src = src;
+      i.dataset.n = name;
+    }
+  }
+  var starStr = (v) => "\u2605" + v.toFixed(1);
   function render(s, nowMs) {
-    var _a, _b, _c;
+    var _a, _b, _c, _d, _e, _f;
+    const bk = books(s);
     setText($("cash"), "$" + fmt(s.cash));
-    setText($("rate"), "$" + fmt(incomeRate(s)) + "/s");
+    setText($("rate"), "$" + fmt(bk.net) + "/s");
     const nx = nextClient(s);
-    setText($("rep"), `\u2B50 ${fmt(s.rep)} rep` + (nx ? ` \xB7 next: ${nx.name} at ${fmt(nx.rep)}` : " \xB7 every client won"));
+    setText($("rep"), `\u2B50 ${fmt(s.rep)} rep` + (nx ? ` \xB7 next: ${nx.name} at ${fmt(nx.rep)}` : " \xB7 every client won") + ` \xB7 ${starStr(avgStars(s))}`);
+    const gd = gameDay(s);
+    const fl = fridayLevel(s, nowMs);
+    setText($("calendar"), `\u{1F4C5} Day ${gd.day + 1} \xB7 ${gd.name}${fl === 2 ? " (double Friday!)" : ""} \xB7 ${seasonOf(nowMs).label}`);
+    const costs = bk.payroll + bk.wear + bk.tax;
+    setText($("costs"), `\u{1F9FE} \u2212$${fmt(costs)}/s costs`);
+    const sp = $("speed");
+    setText(sp, s.speed + "x");
+    sp.classList.toggle("fast", s.speed > 1);
     const speed = speedMult(s);
     let waiting = 0;
     for (const j of JOBS) {
@@ -1280,7 +2467,8 @@ body.mike-shake { animation: mike-shake 0.4s ease-in-out; }
       if (st.unlocked) {
         const idle = idleTechs(s, j.id);
         waiting += idle;
-        setText(c.querySelector(".techs"), `Techs: ${st.techs} \xB7 out ${st.out} \xB7 $${fmt(jobRate(s, j.id))}/s`);
+        const n = jobClients(s, j.id);
+        setText(c.querySelector(".techs"), `Techs: ${st.techs} \xB7 out ${st.out} \xB7 $${fmt(jobRate(s, j.id))}/s` + (n > 1 ? ` \xB7 ${n} clients` : ""));
         setSub(q("tap"), "+$" + fmt(tapValue(s, j.id)), false);
         const hc = hireCost(s, j.id);
         setSub(q("hire"), hc === Infinity ? "Max crew" : "$" + fmt(hc), !(hc <= s.cash));
@@ -1290,7 +2478,6 @@ body.mike-shake { animation: mike-shake 0.4s ease-in-out; }
         c.querySelector(".bar i").style.width = (frac * 100).toFixed(0) + "%";
       } else {
         setText(c.querySelector(".techs"), `\u{1F512} Win ${clientDef(j.client).name} (\u2B50 ${fmt(clientRepNeeded(j.client))} rep)`);
-        const cl = clientDef(j.client);
       }
     }
     const sa = $("sendall");
@@ -1300,7 +2487,7 @@ body.mike-shake { animation: mike-shake 0.4s ease-in-out; }
       const c = document.querySelector(`#clients .card[data-id="${cdef.id}"]`);
       const open = s.clients[cdef.id];
       c.classList.toggle("locked", !open);
-      setText(c.querySelector(".cstatus"), open ? "\u2705 Client \xB7 " + ((_b = (_a = JOBS.find((j) => j.client === cdef.id)) == null ? void 0 : _a.short) != null ? _b : "") : `\u{1F512} Needs \u2B50 ${fmt(cdef.rep)} rep (${Math.min(99, Math.floor(s.rep / Math.max(1, cdef.rep) * 100))}%)`);
+      setText(c.querySelector(".cstatus"), open ? `\u2705 Client \xB7 ${starStr(stars(s, cdef.id))} \xB7 covered ${Math.round(coverage(s, cdef.id) * 100)}%` : `\u{1F512} Needs \u2B50 ${fmt(cdef.rep)} rep (${Math.min(99, Math.floor(s.rep / Math.max(1, cdef.rep) * 100))}%)`);
     }
     for (const u of UPGRADES) {
       const c = document.querySelector(`#upgrades .card[data-id="${u.id}"]`);
@@ -1308,20 +2495,18 @@ body.mike-shake { animation: mike-shake 0.4s ease-in-out; }
       const req = u.requires && !upgradeAvailable(s, u.id) && lv < u.maxLevel ? upgradeDef(u.requires) : null;
       setText(c.querySelector(".lvl"), u.maxLevel === 1 ? lv ? "Owned" : req ? `Needs ${req.name} first` : "Not owned" : `Level ${lv}/${u.maxLevel}`);
       const cost = upgradeCost(s, u.id);
-      setSub(c.querySelector("button"), cost === Infinity ? u.maxLevel === 1 ? "Owned" : "Maxed" : req ? "Locked" : "$" + fmt(cost), !(cost <= s.cash) || !!req);
+      setSub(c.querySelector("button[data-act]"), cost === Infinity ? u.maxLevel === 1 ? "Owned" : "Maxed" : req ? "Locked" : "$" + fmt(cost), !(cost <= s.cash) || !!req);
     }
     const rb = document.querySelector('#rush [data-act="rush"]');
     const r = s.rush;
     if (r) {
       const jd = jobDef(r.job);
       setText($("rush-text"), `\u{1F4DE} ${r.title || jd.name}! +$${fmt(rushBonus(s, r.job))}`);
-      rb.disabled = false;
       setSub(rb, `Respond ${r.taps}/${r.need}`, false);
       $("rush-bar").style.width = Math.max(0, r.left / BALANCE.rush.timeLimit * 100).toFixed(0) + "%";
       $("rush").classList.add("active");
     } else {
       setText($("rush-text"), "\u{1F4DE} Phone is quiet. Rush calls pay a bonus.");
-      rb.disabled = true;
       setSub(rb, "Respond", true);
       $("rush-bar").style.width = "0%";
       $("rush").classList.remove("active");
@@ -1334,46 +2519,118 @@ body.mike-shake { animation: mike-shake 0.4s ease-in-out; }
       const ranting = !!(m.rant && elapsed >= m.rantAt);
       box.classList.add("active");
       box.classList.toggle("ranting", ranting);
-      setText($("mike-title"), `\u{1F4DE} ${m.title} \u2014 Mike is on it`);
-      setText($("mike-line"), m.quip);
+      box.classList.toggle("choosing", m.choice == null);
+      setImg("mike-img", ranting ? "mike_rant" : m.signature ? "mike_smug" : m.choice == null ? "mike_annoyed" : "mike_neutral");
+      setText($("mike-title"), m.choice == null ? `\u{1F4DE} ${m.title}` : `\u{1F4DE} ${m.title} \u2014 Mike is on it`);
+      setText($("mike-line"), m.choice == null ? `Talk the super through it, or send Mike? (${Math.ceil(Math.max(0, m.choiceLeft))}s)` : m.quip);
       setText($("mike-rant"), ranting && m.rant ? `\u{1F4FB} ${m.rant}` : "");
       setText($("mike-morale"), ranting ? `Office morale \u2212${MIKE.moraleHit}` : "");
       $("mike-bar").style.width = Math.max(0, m.left / Math.max(0.01, m.duration) * 100).toFixed(0) + "%";
     } else {
-      box.classList.remove("active", "ranting");
+      box.classList.remove("active", "ranting", "choosing");
       setText($("mike-title"), "");
       setText($("mike-line"), "");
       setText($("mike-rant"), "");
       setText($("mike-morale"), "");
       $("mike-bar").style.width = "0%";
     }
-    const mgr = document.querySelector('#upgrades .card[data-id="manager"] .mgr-status');
-    setText(mgr, managerStatus(s));
+    const gc = $("gc"), gb = $("gc-btns");
+    gc.classList.remove("idle");
+    if (s.gcOffer) {
+      const o = s.gcOffer, tr = TRADES[o.trade];
+      gc.classList.add("offer");
+      setText($("gc-head"), `\u{1F3D7}\uFE0F ${o.gc}: ${o.name}`);
+      setText($("gc-line"), `"${o.pitch}" Needs ${o.techs} ${(_a = tr == null ? void 0 : tr.short) != null ? _a : o.trade} tech${o.techs > 1 ? "s" : ""} for ${fmtDuration(o.seconds)} \xB7 pays $${fmt(o.pay)}`);
+      gb.style.display = "";
+      const ok = canAccept(s);
+      setSub(gb.querySelector('[data-act="gc-accept"]'), ok ? `${tradeTechs(s, o.trade)} ${(_b = tr == null ? void 0 : tr.short) != null ? _b : ""} techs` : `need ${o.techs} ${(_c = tr == null ? void 0 : tr.short) != null ? _c : ""} techs`, !ok);
+      setSub(gb.querySelector('[data-act="gc-decline"]'), `${Math.ceil(o.left)}s left`, false);
+      $("gc-bar").style.width = Math.max(0, o.left / BALANCE.projects.offerSeconds * 100).toFixed(0) + "%";
+    } else if (s.gc) {
+      gc.classList.remove("offer");
+      setText($("gc-head"), `\u{1F3D7}\uFE0F On the job: ${s.gc.offer.name}`);
+      setText($("gc-line"), `${s.gc.offer.techs} techs tied up \xB7 $${fmt(s.gc.offer.pay)} when done \xB7 ${Math.ceil(s.gc.left)}s`);
+      gb.style.display = "none";
+      $("gc-bar").style.width = Math.max(0, (1 - s.gc.left / s.gc.offer.seconds) * 100).toFixed(0) + "%";
+    } else {
+      gc.classList.remove("offer");
+      setText($("gc-head"), "\u{1F3D7}\uFE0F GC projects");
+      setText($("gc-line"), "Quiet. GCs call with one-off jobs.");
+      gb.style.display = "none";
+      gc.classList.add("idle");
+      $("gc-bar").style.width = "0%";
+    }
+    const ky = $("kyle");
+    if (s.kyle) {
+      ky.classList.add("active");
+      setText($("kyle-head"), `\u{1F47B} Kyle's gone again (${(_e = (_d = jobDef(s.kyle.job)) == null ? void 0 : _d.short) != null ? _e : ""} crew)`);
+      setText($("kyle-line"), `Last seen ${s.kyle.where}.`);
+      setSub(ky.querySelector('[data-act="kyle-find"]'), `${s.kyle.taps}/${s.kyle.need}`, false);
+      setSub(ky.querySelector('[data-act="kyle-fire"]'), s.kyleFireAttempts ? `tried ${s.kyleFireAttempts}x` : "", false);
+      $("kyle-bar").style.width = Math.max(0, s.kyle.left / CAST.kyle.seconds * 100).toFixed(0) + "%";
+    } else ky.classList.remove("active");
+    setText($("mgr-status"), managerStatus(s));
+    setText($("mgr-note"), managerNote(s));
     const list = $("buy-log-list");
-    if (list) {
-      const items = s.buyLog || [];
-      if (list.childElementCount !== items.length || items[0] && ((_c = list.firstElementChild) == null ? void 0 : _c.textContent) !== items[0].text) {
-        list.textContent = "";
-        for (const b of items) list.append(el("li", "", b.text));
-      }
+    const items = s.buyLog || [];
+    if (list.childElementCount !== items.length || items[0] && ((_f = list.firstElementChild) == null ? void 0 : _f.textContent) !== items[0].text) {
+      list.textContent = "";
+      for (const b of items) list.append(el("li", "", b.text));
     }
   }
-  function floatText(text, x, y, emergency = false) {
-    const f = el("div", "float" + (emergency ? " emerg" : ""), text);
-    f.style.left = Math.max(40, Math.min(innerWidth - 40, x)) + "px";
-    f.style.top = y + "px";
-    document.body.append(f);
-    setTimeout(() => f.remove(), 950);
+  var floats = [];
+  var floatEls = /* @__PURE__ */ new Map();
+  function floatText2(text, x, y, emergency = false, key = text, amount = 0) {
+    floats = addFloat(floats, { key, amount, prefix: amount > 0 ? text : text, x, y, hot: emergency }, performance.now());
+    drawFloats();
   }
+  function drawFloats() {
+    const now2 = performance.now();
+    floats = liveFloats(floats, now2);
+    const layer = $("floats");
+    for (const [f, e] of floatEls) if (!floats.includes(f)) {
+      e.remove();
+      floatEls.delete(f);
+    }
+    for (const f of floats) {
+      let e = floatEls.get(f);
+      if (!e) {
+        e = el("div", "float");
+        layer.append(e);
+        floatEls.set(f, e);
+      }
+      e.className = "float" + (f.hot ? " emerg" : "");
+      setText(e, floatText(f));
+      const age = (now2 - f.t0) / LIFE_MS;
+      e.style.left = Math.max(40, Math.min(innerWidth - 40, f.x)) + "px";
+      e.style.top = f.y - age * 60 + "px";
+      e.style.opacity = String(Math.max(0, 1 - age));
+      e.style.animation = "none";
+    }
+  }
+  var floatCount = () => $("floats").childElementCount;
+  var queue = [];
   var toastTimer = 0;
+  var showing = "";
   function toast(text) {
+    if (text === showing || queue.includes(text)) return;
+    queue.push(text);
+    if (queue.length > 4) queue.splice(0, queue.length - 4);
+    if (!showing) nextToast();
+  }
+  function nextToast() {
     const t = $("toast");
-    t.textContent = text;
+    const n = queue.shift();
+    if (!n) {
+      showing = "";
+      t.style.display = "none";
+      return;
+    }
+    showing = n;
+    t.textContent = n;
     t.style.display = "block";
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => {
-      t.style.display = "none";
-    }, 2500);
+    toastTimer = setTimeout(nextToast, queue.length ? 1800 : 2600);
   }
   function showWelcome(lines) {
     setText($("modal-title"), "Welcome back to the shop");
@@ -1392,6 +2649,157 @@ body.mike-shake { animation: mike-shake 0.4s ease-in-out; }
     void document.body.offsetWidth;
     document.body.classList.add("mike-shake");
     setTimeout(() => document.body.classList.remove("mike-shake"), 450);
+  }
+  function setChatter(line) {
+    setText($("chatter"), line);
+  }
+  var bubbleTimer = 0;
+  function bubble(text, anchor) {
+    const b = $("bubble");
+    setText($("bubble-text"), text);
+    b.classList.add("show");
+    b.classList.remove("above", "below");
+    const bw = b.offsetWidth, bh = b.offsetHeight;
+    const cx = anchor.left + anchor.width / 2;
+    const x = Math.max(8, Math.min(innerWidth - bw - 8, cx - bw / 2));
+    const above = anchor.top - bh - 12 > 60;
+    const y = above ? anchor.top - bh - 10 : anchor.bottom + 10;
+    b.classList.add(above ? "above" : "below");
+    b.style.left = x + "px";
+    b.style.top = Math.max(8, Math.min(innerHeight - bh - 8, y)) + "px";
+    b.style.setProperty("--tail", Math.max(14, Math.min(bw - 14, cx - x)) + "px");
+    clearTimeout(bubbleTimer);
+    bubbleTimer = setTimeout(() => b.classList.remove("show"), 3800);
+  }
+  var firstBuyLine = (key) => lines_default.firstBuy[key] || "";
+  function sheet(title, body2, buttons = []) {
+    setText($("sheet-title"), title);
+    const b = $("sheet-body");
+    b.textContent = "";
+    if (typeof body2 === "string") b.textContent = body2;
+    else b.append(body2);
+    const row = $("sheet-btns");
+    row.textContent = "";
+    for (const k of buttons) {
+      const x = el("button", "", k.label);
+      x.type = "button";
+      if (k.id) x.id = k.id;
+      x.addEventListener("click", k.on);
+      row.append(x);
+    }
+    const close = el("button", "", "Close");
+    close.type = "button";
+    close.id = "sheet-close";
+    close.addEventListener("click", hideSheet);
+    row.append(close);
+    $("sheet").classList.add("show");
+  }
+  function hideSheet() {
+    $("sheet").classList.remove("show");
+  }
+  function info(key, s) {
+    var _a, _b;
+    if (key.startsWith("job:")) {
+      const j = jobDef(key.slice(4));
+      const tr = TRADES[j.trade];
+      const buyers = CLIENTS.filter((c) => c.services.includes(j.id)).map((c) => (s.clients[c.id] ? "\u2705 " : "\u{1F512} ") + c.name).join(", ");
+      sheet(`${j.emoji} ${j.name}`, `${j.tag}
+
+Trade: ${(_a = tr == null ? void 0 : tr.name) != null ? _a : j.trade}. ${(_b = tr == null ? void 0 : tr.cred) != null ? _b : ""}
+
+Bought by: ${buyers}
+
+Each tech bills $${fmt(jobRatePerTech(s, j.id))}/s while out. More clients buying it = a bonus.`);
+      return;
+    }
+    const d = info_default[key];
+    if (!d) return;
+    let body2 = d.body;
+    if (key === "costs") {
+      const b = books(s);
+      body2 += `
+
+Per second now: billed $${fmt(b.gross)} \xB7 payroll $${fmt(b.payroll)} \xB7 wear $${fmt(b.wear)} \xB7 tax $${fmt(b.tax)} \xB7 to the bank $${fmt(b.net)}`;
+    }
+    if (key === "calendar") {
+      const g = gameDay(s);
+      body2 += `
+
+Today: Day ${g.day + 1}, ${g.name}. Next day in ${fmtDuration(g.left)}.`;
+    }
+    sheet(d.title, body2);
+  }
+  function achievementsNode(s) {
+    const box = el("div");
+    for (const a of ACHIEVEMENTS) {
+      const got = s.ach.includes(a.id);
+      const r = el("div", "ach" + (got ? "" : " locked"));
+      r.append(el("b", "", (got ? "\u{1F3C6} " : "\u{1F512} ") + a.name), el("div", "", a.desc));
+      box.append(r);
+    }
+    return box;
+  }
+  function statsText(s) {
+    const techs = JOBS.reduce((n, j) => n + s.jobs[j.id].techs, 0);
+    const st = s.stats;
+    return [
+      `Total earned: $${fmt(s.totalEarned)}`,
+      `Techs: ${techs}`,
+      `Jobs by hand: ${fmt(st.taps)}`,
+      `Rush calls taken: ${fmt(st.rushDone)}`,
+      `GC projects done: ${fmt(st.gcDone)}`,
+      `Days ruined by Mike: ${s.daysRuined} (Fridays: ${s.fridaysRuined})`,
+      `Supers talked down: ${fmt(st.talkFixed)}`,
+      `Ground faults found: ${fmt(st.sigDone)}`,
+      `Kyle found: ${fmt(st.kyleFound)} \xB7 tried to fire him: ${s.kyleFireAttempts}`,
+      `Inspections passed/failed: ${st.inspPass}/${st.inspFail}`,
+      `Average review: ${starStr(avgStars(s))}`,
+      `Achievements: ${s.ach.length}/${ACHIEVEMENTS.length}`
+    ].join("\n");
+  }
+  function showTitle(returning) {
+    setText($("title-go"), returning ? lines_default.title.continue : lines_default.title.start);
+    $("title").classList.add("show");
+  }
+  function hideTitle() {
+    $("title").classList.remove("show");
+  }
+  var TUTORIAL = lines_default.tutorial;
+  var hl = null;
+  function showTutorialStep(i) {
+    if (hl) {
+      hl.classList.remove("tut-hl");
+      hl = null;
+    }
+    const step = TUTORIAL[i];
+    if (!step) {
+      $("tut").classList.remove("show");
+      document.body.classList.remove("tutoring");
+      return false;
+    }
+    document.body.classList.add("tutoring");
+    const target = document.querySelector(step.sel);
+    if (target) {
+      target.classList.add("tut-hl");
+      hl = target;
+      try {
+        target.scrollIntoView({ block: "center", behavior: "auto" });
+      } catch {
+      }
+    }
+    setText($("tut-title"), `${step.title} (${i + 1}/${TUTORIAL.length})`);
+    setText($("tut-line"), step.line);
+    setText($("tut-next"), i === TUTORIAL.length - 1 ? "Got it" : "Next");
+    $("tut").classList.add("show");
+    return true;
+  }
+  function hideTutorial() {
+    if (hl) {
+      hl.classList.remove("tut-hl");
+      hl = null;
+    }
+    $("tut").classList.remove("show");
+    document.body.classList.remove("tutoring");
   }
 
   // src/data/map.json
@@ -1674,9 +3082,15 @@ body.mike-shake { animation: mike-shake 0.4s ease-in-out; }
     const open = new Set(unlockedClients(s));
     const all = parkingSlots().filter((p) => open.has(p.building));
     const used = /* @__PURE__ */ new Set();
-    const pick = (prefer) => {
-      const hit = all.find((p) => p.building === prefer && !used.has(p.building + "#" + p.slot)) || all.find((p) => !used.has(p.building + "#" + p.slot));
-      if (hit) used.add(hit.building + "#" + hit.slot);
+    const taken = [];
+    const pick = (prefer, job) => {
+      const buyers = CLIENTS.filter((c) => c.services.includes(job)).map((c) => c.id);
+      const free = (p) => !used.has(p.building + "#" + p.slot) && !taken.some((r) => overlapArea(inflate(r, MIN_GAP), p.rect) > 0);
+      const hit = all.find((p) => p.building === prefer && free(p)) || all.find((p) => buyers.includes(p.building) && free(p)) || all.find(free);
+      if (hit) {
+        used.add(hit.building + "#" + hit.slot);
+        taken.push(hit.rect);
+      }
       return hit;
     };
     const speed = speedMult(s);
@@ -1685,7 +3099,7 @@ body.mike-shake { animation: mike-shake 0.4s ease-in-out; }
     const vans = [];
     for (const j of jobs) {
       if (vans.length >= map_default.maxVans) break;
-      const base = pick(j.client);
+      const base = pick(j.client, j.id);
       if (!base) break;
       const i = vans.length;
       const dock = docks[i];
@@ -1702,7 +3116,8 @@ body.mike-shake { animation: mike-shake 0.4s ease-in-out; }
         const prefer = s.mike.pulledJob ? (_b = (_a = jobDef(s.mike.pulledJob)) == null ? void 0 : _a.client) != null ? _b : "" : "";
         const open2 = new Set(unlockedClients(s));
         const all2 = parkingSlots().filter((p) => open2.has(p.building));
-        const base = all2.find((p) => p.building === prefer && !vans.some((v) => v.slot.building === p.building && v.slot.slot === p.slot)) || all2.find((p) => !vans.some((v) => v.slot.building === p.building && v.slot.slot === p.slot)) || all2[0];
+        const clear = (p) => !vans.some((v) => v.slot.building === p.building && v.slot.slot === p.slot || overlapArea(inflate(v.slot.rect, MIN_GAP), p.rect) > 0);
+        const base = all2.find((p) => p.building === prefer && clear(p)) || all2.find(clear) || all2[0];
         if (base) {
           const dock = shopDocks()[0];
           const extra = { job: s.mike.pulledJob || "mike", slot: { ...base, path: route(dock, base.curb) }, cycleSeconds: s.mike.duration, offset: 0, mike: true };
@@ -1756,10 +3171,10 @@ body.mike-shake { animation: mike-shake 0.4s ease-in-out; }
         for (let i = 1; i < g.length; i++) {
           const lead = g[i - 1], fol = g[i];
           const need = body(lead.pose) / 2 + body(fol.pose) / 2 + MIN_GAP;
-          const gap2 = alongFacing(lead.pose) - alongFacing(fol.pose);
-          if (gap2 >= need) continue;
+          const gap3 = alongFacing(lead.pose) - alongFacing(fol.pose);
+          if (gap3 >= need) continue;
           const before = fol.pose.s;
-          fol.pose = retreat(fol.pose, Math.max(3, need - gap2));
+          fol.pose = retreat(fol.pose, Math.max(3, need - gap3));
           if (fol.pose.s < PULL) hold(fol, fol.pose.phase === "out" ? "shop" : "client");
           if (fol.pose.s !== before) moved = true;
         }
@@ -1783,13 +3198,38 @@ body.mike-shake { animation: mike-shake 0.4s ease-in-out; }
     return items;
   }
 
-  // src/render/cityart.ts
-  var CITY_ATLAS = "data:image/png;base64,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";
-  var CITY_RECTS = { "carV_g_a": [0, 0, 22, 29], "carV_g_b": [23, 0, 22, 29], "carV_s_a": [46, 0, 22, 29], "carV_s_b": [69, 0, 22, 29], "carV_o_a": [92, 0, 22, 29], "carV_o_b": [115, 0, 22, 29], "carH_g_a": [138, 0, 36, 24], "carH_g_b": [175, 0, 36, 24], "carH_s_a": [212, 0, 36, 24], "carH_s_b": [0, 30, 36, 24], "carH_o_a": [37, 30, 36, 24], "carH_o_b": [74, 30, 36, 24], "grass": [111, 30, 16, 16], "walk": [128, 30, 16, 16], "asphalt": [145, 30, 16, 16], "roof0_tl": [162, 30, 16, 16], "roof0_t": [179, 30, 16, 16], "roof0_tr": [196, 30, 16, 16], "roof0_l": [213, 30, 16, 16], "roof0_c": [230, 30, 16, 16], "roof0_r": [0, 55, 16, 16], "roof0_bl": [17, 55, 16, 16], "roof0_b": [34, 55, 16, 16], "roof0_br": [51, 55, 16, 16], "roof1_tl": [68, 55, 16, 16], "roof1_t": [85, 55, 16, 16], "roof1_tr": [102, 55, 16, 16], "roof1_l": [119, 55, 16, 16], "roof1_c": [136, 55, 16, 16], "roof1_r": [153, 55, 16, 16], "roof1_bl": [170, 55, 16, 16], "roof1_b": [187, 55, 16, 16], "roof1_br": [204, 55, 16, 16], "roof2_tl": [221, 55, 16, 16], "roof2_t": [238, 55, 16, 16], "roof2_tr": [0, 72, 16, 16], "roof2_l": [17, 72, 16, 16], "roof2_c": [34, 72, 16, 16], "roof2_r": [51, 72, 16, 16], "roof2_bl": [68, 72, 16, 16], "roof2_b": [85, 72, 16, 16], "roof2_br": [102, 72, 16, 16], "roof3_tl": [119, 72, 16, 16], "roof3_t": [136, 72, 16, 16], "roof3_tr": [153, 72, 16, 16], "roof3_l": [170, 72, 16, 16], "roof3_c": [187, 72, 16, 16], "roof3_r": [204, 72, 16, 16], "roof3_bl": [221, 72, 16, 16], "roof3_b": [238, 72, 16, 16], "roof3_br": [0, 89, 16, 16], "wall0": [17, 89, 16, 16], "wall1": [34, 89, 16, 16], "wall2": [51, 89, 16, 16], "wall3": [68, 89, 16, 16], "door": [85, 89, 16, 16], "tree": [102, 89, 16, 16] };
+  // src/logic/iso.ts
+  var KX = 0.625;
+  var KY = 0.3125;
+  var OY = 24;
+  var ISO = { w: (map_default.w + map_default.h) * KX, h: (map_default.w + map_default.h) * KY + OY, ox: map_default.h * KX, oy: OY, tw: 20, th: 10 };
+  function isoPt(x, y) {
+    return { x: ISO.ox + (x - y) * KX, y: ISO.oy + (x + y) * KY };
+  }
+  function buildingDraw(b, r) {
+    const c = isoPt(b.x + b.w / 2, b.y + b.h / 2);
+    return { x: Math.round(c.x - r[2] / 2), y: Math.round(c.y + r[2] / 4 - r[3]) };
+  }
+  function vanSprite(facing) {
+    if (facing === "down") return { name: "van_sw", flip: false };
+    if (facing === "right") return { name: "van_sw", flip: true };
+    if (facing === "up") return { name: "van_ne", flip: false };
+    return { name: "van_ne", flip: true };
+  }
+  function drawList(s, t) {
+    const open = new Set(unlockedClients(s));
+    const items = [];
+    for (const b of [map_default.shop, ...map_default.buildings]) items.push({ kind: "building", depth: b.x + b.w / 2 + b.y + b.h / 2, id: b.id, open: b.id === "shop" || open.has(b.id), b });
+    for (const v of fleetAt(s, t)) {
+      const r = v.pose.rect;
+      items.push({ kind: "van", depth: r.x + r.w / 2 + r.y + r.h / 2, v });
+    }
+    return items.sort((a, b) => a.depth - b.depth);
+  }
 
   // src/render/map.ts
-  var W = MAP.w;
-  var H = MAP.h;
+  var W = ISO.w;
+  var H = ISO.h;
   var T = MAP.tile;
   var canvas = null;
   var ctx = null;
@@ -1797,21 +3237,25 @@ body.mike-shake { animation: mike-shake 0.4s ease-in-out; }
   var ready = false;
   var scale = 1;
   var dpr = 1;
-  var layer = null;
-  var layerKey = "";
+  var ground = null;
+  var derived = {};
   var allInteger = true;
   var lastCycle = {};
   var pops = [];
-  var COLORS = ["g", "s", "o"];
+  var VAN_COLORS = ["#d63a2f", "#345fa8", "#2f9d55", "#e08a1e", "#8a4fc0", "#1f9aa8"];
   function initMap(c) {
     canvas = c;
     ctx = c.getContext("2d");
     atlas = new Image();
     atlas.onload = () => {
+      try {
+        buildDerived();
+      } catch {
+      }
       ready = true;
-      layerKey = "";
+      ground = null;
     };
-    atlas.src = CITY_ATLAS;
+    atlas.src = ISO_ATLAS;
     resizeMap();
     addEventListener("resize", resizeMap);
     addEventListener("orientationchange", resizeMap);
@@ -1822,129 +3266,186 @@ body.mike-shake { animation: mike-shake 0.4s ease-in-out; }
     if (!canvas) return;
     dpr = window.devicePixelRatio || 1;
     const parentW = (((_a = canvas.parentElement) == null ? void 0 : _a.clientWidth) || innerWidth) * dpr;
-    const maxH = innerHeight * 0.68 * dpr;
+    const maxH = innerHeight * 0.62 * dpr;
     scale = Math.max(1, Math.floor(Math.min(parentW / W, maxH / H)));
     canvas.width = W * scale;
     canvas.height = H * scale;
     canvas.style.width = canvas.width / dpr + "px";
     canvas.style.height = canvas.height / dpr + "px";
   }
-  function spr(g, name, x, y, dw, dh, flip = false) {
-    const r = CITY_RECTS[name];
-    if (!r || !atlas) return;
+  function sub(name) {
+    const r = ISO_RECTS[name];
+    const c = document.createElement("canvas");
+    c.width = r[2];
+    c.height = r[3];
+    const g = c.getContext("2d");
+    g.imageSmoothingEnabled = false;
+    g.drawImage(atlas, r[0], r[1], r[2], r[3], 0, 0, r[2], r[3]);
+    return c;
+  }
+  function buildDerived() {
+    for (const name of Object.keys(ISO_RECTS)) {
+      if (name.startsWith("b_")) {
+        const c = sub(name), g = c.getContext("2d");
+        g.globalCompositeOperation = "source-atop";
+        g.fillStyle = "rgba(16,20,28,0.62)";
+        g.fillRect(0, 0, c.width, c.height);
+        g.globalCompositeOperation = "source-over";
+        g.fillStyle = "#e6e8ef";
+        const cx = Math.floor(c.width / 2), cy = Math.floor(c.height / 2);
+        g.fillRect(cx - 1, cy - 6, 3, 7);
+        g.fillRect(cx - 1, cy + 3, 3, 2);
+        derived[name + ":locked"] = c;
+      }
+      if (name.startsWith("van_")) {
+        VAN_COLORS.forEach((hex, i) => {
+          const c = sub(name), g = c.getContext("2d");
+          const d = g.getImageData(0, 0, c.width, c.height);
+          const rr = parseInt(hex.slice(1, 3), 16), gg = parseInt(hex.slice(3, 5), 16), bb = parseInt(hex.slice(5, 7), 16);
+          for (let k = 0; k < d.data.length; k += 4) {
+            const R = d.data[k], Gc = d.data[k + 1], Bc = d.data[k + 2];
+            if (d.data[k + 3] > 0 && R > 120 && R > Gc * 1.8 && R > Bc * 1.8) {
+              const f = R / 220;
+              d.data[k] = Math.min(255, rr * f);
+              d.data[k + 1] = Math.min(255, gg * f);
+              d.data[k + 2] = Math.min(255, bb * f);
+            }
+          }
+          g.putImageData(d, 0, 0);
+          derived[name + ":" + i] = c;
+        });
+      }
+    }
+  }
+  function blit(g, img, w, h, x, y, flip = false) {
     const dx = Math.round(x), dy = Math.round(y);
-    const w = dw != null ? dw : r[2], h = dh != null ? dh : r[3];
     if (dx !== x || dy !== y) allInteger = false;
-    if (!flip) g.drawImage(atlas, r[0], r[1], r[2], r[3], dx, dy, w, h);
+    if (!flip) g.drawImage(img, dx, dy);
     else {
       g.save();
       g.translate(dx + w, dy);
       g.scale(-1, 1);
-      g.drawImage(atlas, r[0], r[1], r[2], r[3], 0, 0, w, h);
+      g.drawImage(img, 0, 0);
       g.restore();
     }
   }
   var isRoadTile = (x, y) => MAP.roads.some((r) => x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h);
-  function building(g, b, open) {
-    const cols = b.w / T, rows = b.h / T;
-    for (let ry = 0; ry < rows - 1; ry++) for (let cx = 0; cx < cols; cx++) {
-      const v = ry === 0 ? "t" : ry === rows - 2 ? "b" : "c";
-      const hpos = cx === 0 ? "l" : cx === cols - 1 ? "r" : "";
-      let k = v === "c" ? hpos || "c" : v + hpos;
-      if (rows - 1 === 1) k = hpos ? "t" + hpos : "t";
-      spr(g, `roof${b.roof}_${k}`, b.x + cx * T, b.y + ry * T);
-    }
-    for (let cx = 0; cx < cols; cx++) spr(g, cx === Math.floor(cols / 2) ? "door" : `wall${b.wall}`, b.x + cx * T, b.y + b.h - T);
-    if (!open) {
-      g.fillStyle = "rgba(16,20,28,0.62)";
-      g.fillRect(b.x, b.y, b.w, b.h);
-      g.fillStyle = "#c9ccd6";
-      g.fillRect(b.x + b.w / 2 - 1, b.y + b.h / 2 - 5, 3, 7);
-      g.fillRect(b.x + b.w / 2 - 1, b.y + b.h / 2 + 4, 3, 2);
-    }
+  var DIAMOND_ROWS = [2, 6, 10, 14, 18, 18, 14, 10, 6, 2];
+  function diamond(g, x, y, col) {
+    g.fillStyle = col;
+    DIAMOND_ROWS.forEach((w, r) => g.fillRect(x + 10 - w / 2, y + r, w, 1));
   }
-  function buildLayer(s) {
-    layer = layer || document.createElement("canvas");
-    layer.width = W;
-    layer.height = H;
-    const g = layer.getContext("2d");
+  function buildGround() {
+    ground = ground || document.createElement("canvas");
+    ground.width = W;
+    ground.height = H;
+    const g = ground.getContext("2d");
     g.imageSmoothingEnabled = false;
-    for (let y = 0; y < H; y += T) for (let x = 0; x < W; x += T) {
-      if (isRoadTile(x, y)) {
-        spr(g, "asphalt", x, y);
-        continue;
+    g.fillStyle = "#3f5a36";
+    g.fillRect(0, 0, W, H);
+    for (let y = 0; y < MAP.h; y += T) for (let x = 0; x < MAP.w; x += T) {
+      const p = isoPt(x, y);
+      let col;
+      if (isRoadTile(x, y)) col = "#4a4d55";
+      else {
+        let near = false;
+        for (const [dx, dy] of [[T, 0], [-T, 0], [0, T], [0, -T]]) if (isRoadTile(x + dx, y + dy)) near = true;
+        col = near ? (x / T + y / T) % 2 ? "#b9b4a6" : "#b1ac9e" : (x / T + y / T) % 2 ? "#5d8f4a" : "#578845";
       }
-      let nearRoad = false;
-      for (const [dx, dy] of [[T, 0], [-T, 0], [0, T], [0, -T], [T, T], [-T, -T], [T, -T], [-T, T]]) if (isRoadTile(x + dx, y + dy)) nearRoad = true;
-      spr(g, nearRoad ? "walk" : "grass", x, y);
+      diamond(g, p.x - 10, p.y, col);
     }
     g.fillStyle = "#e9e9e2";
     for (const r of MAP.roads) {
       if (r.dir === "h") {
-        const cy = r.y + r.h / 2 - 1;
-        for (let x = r.x + 2; x < r.x + r.w; x += 12) if (!isRoadTile(x, r.y - 1) && !isRoadTile(x + 6, r.y - 1)) g.fillRect(x, cy, 6, 2);
+        const cy = r.y + r.h / 2;
+        for (let x = r.x + 4; x < r.x + r.w; x += 12) if (!isRoadTile(x, r.y - 1)) {
+          const p = isoPt(x, cy);
+          g.fillRect(Math.round(p.x), Math.round(p.y), 3, 1);
+          g.fillRect(Math.round(p.x) + 3, Math.round(p.y) + 1, 2, 1);
+        }
       } else {
-        const cx = r.x + r.w / 2 - 1;
-        for (let y = r.y + 2; y < r.y + r.h; y += 12) if (!isRoadTile(r.x - 1, y) && !isRoadTile(r.x - 1, y + 6)) g.fillRect(cx, y, 2, 6);
+        const cx = r.x + r.w / 2;
+        for (let y = r.y + 4; y < r.y + r.h; y += 12) if (!isRoadTile(r.x - 1, y)) {
+          const p = isoPt(cx, y);
+          g.fillRect(Math.round(p.x) - 3, Math.round(p.y), 3, 1);
+          g.fillRect(Math.round(p.x) - 5, Math.round(p.y) + 1, 2, 1);
+        }
       }
     }
-    for (let y = 0; y < H; y += T) for (let x = 0; x < W; x += T) {
-      const free = !isRoadTile(x, y) && ![MAP.shop, ...MAP.buildings].some((b) => x >= b.x && x < b.x + b.w && y >= b.y && y < b.y + b.h);
-      if (free && (x / T * 7 + y / T * 3) % 11 === 0) spr(g, "tree", x, y);
+    for (let y = 0; y < MAP.h; y += T) for (let x = 0; x < MAP.w; x += T) {
+      const free = !isRoadTile(x, y) && ![MAP.shop, ...MAP.buildings].some((b) => x + T > b.x - T && x < b.x + b.w + T && y + T > b.y - T && y < b.y + b.h + T);
+      if (free && (x / T * 7 + y / T * 3) % 5 === 0) {
+        const p = isoPt(x + T / 2, y + T / 2), tx = Math.round(p.x), ty = Math.round(p.y);
+        g.fillStyle = "#5a3d22";
+        g.fillRect(tx, ty - 3, 2, 4);
+        g.fillStyle = "#2f6b2a";
+        g.fillRect(tx - 3, ty - 9, 8, 6);
+        g.fillRect(tx - 2, ty - 11, 6, 2);
+        g.fillStyle = "#3f8a36";
+        g.fillRect(tx - 2, ty - 9, 3, 2);
+      }
     }
-    const open = new Set(unlockedClients(s));
-    building(g, MAP.shop, true);
-    for (const b of MAP.buildings) building(g, b, open.has(b.id));
   }
   function drawMap(s, nowMs) {
+    var _a, _b;
     const g = ctx;
-    if (!g || !canvas || !ready) return;
-    const key = unlockedClients(s).join(",");
-    if (key !== layerKey || !layer) {
-      buildLayer(s);
-      layerKey = key;
-    }
+    if (!g || !canvas || !ready || !atlas) return;
+    if (!ground) buildGround();
     allInteger = true;
     g.setTransform(1, 0, 0, 1, 0, 0);
     g.imageSmoothingEnabled = false;
-    g.drawImage(layer, 0, 0, W * scale, H * scale);
+    g.drawImage(ground, 0, 0, W * scale, H * scale);
     g.setTransform(scale, 0, 0, scale, 0, 0);
     g.imageSmoothingEnabled = false;
     const t = nowMs / 1e3;
     const val = valueMult(s);
-    const shop = shopCurb();
-    fleetAt(s, t).forEach((v) => {
-      const p = v.pose;
-      const key2 = v.job + ":" + v.slot.building;
-      if (lastCycle[key2] != null && p.cycle > lastCycle[key2]) pops.push({ x: shop.x, y: shop.y - 14, t0: t, text: "+$" + fmt(jobDef(v.job).baseValue * val) });
-      lastCycle[key2] = p.cycle;
-      const col = COLORS[JOBS.findIndex((j) => j.id === v.job) % COLORS.length];
-      const r = p.rect;
-      if (p.facing === "right") spr(g, `carH_${col}_a`, r.x, r.y, r.w, r.h);
-      else if (p.facing === "left") spr(g, `carH_${col}_a`, r.x, r.y, r.w, r.h, true);
-      else if (p.facing === "down") spr(g, `carV_${col}_a`, r.x, r.y, r.w, r.h);
-      else spr(g, `carV_${col}_b`, r.x, r.y, r.w, r.h);
+    const shopP = isoPt(shopCurb().x, shopCurb().y);
+    const bars = [];
+    for (const it of drawList(s, t)) {
+      if (it.kind === "building") {
+        const name = "b_" + it.id, r2 = ISO_RECTS[name];
+        const d = buildingDraw(it.b, r2);
+        const img = it.open ? null : derived[name + ":locked"];
+        if (img) blit(g, img, r2[2], r2[3], d.x, d.y);
+        else {
+          if (d.x !== Math.round(d.x)) allInteger = false;
+          g.drawImage(atlas, r2[0], r2[1], r2[2], r2[3], d.x, d.y, r2[2], r2[3]);
+        }
+        continue;
+      }
+      const v = it.v, p = v.pose;
+      const key = v.job + ":" + v.slot.building;
+      if (lastCycle[key] != null && p.cycle > lastCycle[key]) pops.push({ x: shopP.x, y: shopP.y - 14, t0: t, text: "+$" + fmt(((_b = (_a = jobDef(v.job)) == null ? void 0 : _a.baseValue) != null ? _b : 0) * val) });
+      lastCycle[key] = p.cycle;
+      const vs = vanSprite(p.facing);
+      const r = ISO_RECTS[vs.name];
+      const ci = Math.max(0, JOBS.findIndex((j) => j.id === v.job)) % VAN_COLORS.length;
+      const c = isoPt(p.rect.x + p.rect.w / 2, p.rect.y + p.rect.h / 2);
+      const x = Math.round(c.x - r[2] / 2), y = Math.round(c.y + 4 - r[3]);
+      blit(g, derived[vs.name + ":" + ci] || derived[vs.name + ":0"], r[2], r[3], x, y, vs.flip);
       if (v.mike) {
         g.fillStyle = "#ffd24a";
-        g.fillRect(r.x + Math.round(r.w / 2) - 2, r.y - 2, 4, 3);
+        g.fillRect(x + Math.floor(r[2] / 2) - 2, y - 3, 5, 3);
         g.fillStyle = "#1a1c24";
-        g.fillRect(r.x + Math.round(r.w / 2) - 1, r.y - 1, 2, 2);
+        g.fillRect(x + Math.floor(r[2] / 2) - 1, y - 2, 3, 1);
       }
-      if (p.phase === "work") {
-        g.fillStyle = "rgba(0,0,0,0.65)";
-        g.fillRect(r.x + 1, r.y - 5, r.w - 2, 4);
-        g.fillStyle = "#ffd24a";
-        g.fillRect(r.x + 2, r.y - 4, Math.round((r.w - 4) * p.progress), 2);
-      }
-    });
+      if (p.phase === "work") bars.push({ x, y: y - 5, w: r[2], p: p.progress });
+    }
+    for (const b of bars) {
+      g.fillStyle = "rgba(0,0,0,0.65)";
+      g.fillRect(b.x + 2, b.y, b.w - 4, 4);
+      g.fillStyle = "#ffd24a";
+      g.fillRect(b.x + 3, b.y + 1, Math.round((b.w - 6) * b.p), 2);
+    }
     g.setTransform(1, 0, 0, 1, 0, 0);
-    const sh = MAP.shop;
+    const sb = buildingDraw(MAP.shop, ISO_RECTS.b_shop);
     g.font = `bold ${7 * scale}px monospace`;
     g.textAlign = "center";
+    const lx = sb.x + ISO_RECTS.b_shop[2] / 2, ly = sb.y - 2;
     g.fillStyle = "rgba(20,24,30,0.8)";
-    g.fillRect((sh.x + 14) * scale, (sh.y + 20) * scale, 36 * scale, 10 * scale);
+    g.fillRect((lx - 15) * scale, (ly - 8) * scale, 30 * scale, 10 * scale);
     g.fillStyle = "#ffd24a";
-    g.fillText("SHOP", (sh.x + 32) * scale, (sh.y + 28) * scale);
+    g.fillText("SHOP", lx * scale, ly * scale);
     pops = pops.filter((q) => t - q.t0 < 1.2).slice(-8);
     g.font = `bold ${8 * scale}px monospace`;
     for (const q of pops) {
@@ -1955,7 +3456,7 @@ body.mike-shake { animation: mike-shake 0.4s ease-in-out; }
   }
   function mapRenderInfo() {
     const r = canvas.getBoundingClientRect();
-    return { scale, dpr, nativeW: W, nativeH: H, canvasW: canvas.width, canvasH: canvas.height, cssW: r.width, cssH: r.height, smoothing: ctx.imageSmoothingEnabled, spritesInteger: allInteger, ready };
+    return { scale, dpr, nativeW: W, nativeH: H, canvasW: canvas.width, canvasH: canvas.height, cssW: r.width, cssH: r.height, smoothing: ctx.imageSmoothingEnabled, spritesInteger: allInteger, ready, iso: true };
   }
 
   // src/main.ts
@@ -2001,70 +3502,123 @@ body.mike-shake { animation: mike-shake 0.4s ease-in-out; }
     store.set(SAVE_KEY, serialize(state));
     lastSave = now();
   }
+  var saveTimer = 0;
+  function saveSoon() {
+    if (saveTimer) return;
+    saveTimer = setTimeout(() => {
+      saveTimer = 0;
+      saveNow();
+    }, 1e3);
+  }
+  var renderQueued = false;
+  function renderSoon() {
+    if (renderQueued) return;
+    renderQueued = true;
+    requestAnimationFrame(() => {
+      renderQueued = false;
+      render(state, now());
+    });
+  }
   build();
   var knownClients = new Set(unlockedClients(state));
   function announceUnlocks() {
     for (const id of unlockedClients(state)) if (!knownClients.has(id)) {
       const c = clientDef(id);
-      const j = JOBS.find((x) => x.client === id);
-      toast(`\u2B50 New client: ${c.name}!` + (j ? ` New job: ${j.short}` : ""));
+      const j = JOBS.filter((x) => x.client === id);
+      toast(`\u2B50 New client: ${c.name}!` + (j.length ? ` New work: ${j.map((x) => x.short).join(", ")}` : ""));
     }
     knownClients = new Set(unlockedClients(state));
   }
   initMap(document.getElementById("map"));
+  var chatterAt = 0;
   function tick() {
-    var _a;
+    var _a, _b, _c, _d, _e, _f, _g, _h, _i, _j, _k;
     const t = now();
-    const r = applyElapsed(state, t);
-    const away = r.seconds >= BALANCE.offlinePopupMinSeconds && (r.earned > 0 || r.spent > 0);
-    if (away) showWelcome(awayLines(r));
-    else if (r.seconds < 5) {
-      tickRush(state, r.seconds);
-      const ev = tickMike(state, r.seconds, t);
-      if (ev.rantStarted) shake();
-      if (ev.ended) toast(`\u{1F4FB} Mike: ${ev.ended.callback}`);
+    const f = frame(state, t);
+    if (f.away) showWelcome(awayLines(f.elapsed));
+    if ((_a = f.mike) == null ? void 0 : _a.rantStarted) shake();
+    if ((_b = f.mike) == null ? void 0 : _b.ended) toast(`\u{1F4FB} Mike: ${f.mike.ended.callback}` + (f.mike.ended.signature ? ` +$${fmt(f.mike.ended.payout)}` : ""));
+    if ((_c = f.pj) == null ? void 0 : _c.offered) toast(`\u{1F3D7}\uFE0F ${f.pj.offered.gc} has a project for you`);
+    if ((_d = f.pj) == null ? void 0 : _d.done) toast(`\u{1F3D7}\uFE0F ${f.pj.done.name} done! +$${fmt(f.pj.done.pay)}`);
+    if ((_e = f.ky) == null ? void 0 : _e.vanished) toast("\u{1F47B} Kyle's gone again. Find him?");
+    if ((_f = f.ky) == null ? void 0 : _f.back) toast("\u{1F9D1}\u200D\u{1F527} " + f.ky.back);
+    if ((_g = f.iv) == null ? void 0 : _g.visit) toast(`\u{1F4DD} ${(_h = clientDef(f.iv.visit.client)) == null ? void 0 : _h.name}: ${f.iv.visit.passed ? "passed!" : "failed, fine $" + fmt(f.iv.visit.fine)} ${f.iv.visit.line}`);
+    if ((_i = f.rv) == null ? void 0 : _i.review) toast(`${"\u2605".repeat(f.rv.review.stars)} ${(_j = clientDef(f.rv.review.client)) == null ? void 0 : _j.name}: "${f.rv.review.quote}"`);
+    if (!f.away && f.elapsed.seconds < 5 && t - chatterAt > 12e3) {
+      chatterAt = t;
+      const c = nextChatter(state);
+      setChatter(`${c.emoji} ${c.name}: ${c.line}`);
     }
-    if (!away) {
-      const a = r.buys && r.buys[r.buys.length - 1];
-      if (a) toast("Service manager bought: " + (((_a = state.buyLog[0]) == null ? void 0 : _a.text) || a.reason));
-    }
+    if (!f.away && f.buys.length) toast("Service manager bought: " + (((_k = state.buyLog[0]) == null ? void 0 : _k.text) || f.buys[f.buys.length - 1].reason));
+    for (const a of f.ach) toast(`\u{1F3C6} ${a.name}: ${a.desc}`);
     announceUnlocks();
     render(state, t);
     if (t - lastSave > BALANCE.autosaveSeconds * 1e3) saveNow();
   }
+  function firstBuy(key, rc) {
+    if (state.seen.includes(key)) return;
+    state.seen.push(key);
+    const line = firstBuyLine(key);
+    if (line) bubble(line, rc);
+  }
   document.addEventListener("click", (ev) => {
     var _a, _b, _c;
-    const b = ev.target.closest("button[data-act]");
+    const target = ev.target;
+    const ib = target.closest("[data-info]");
+    if (ib) {
+      info(ib.dataset.info, state);
+      return;
+    }
+    const b = target.closest("button[data-act]");
     if (!b || b.disabled) return;
     const id = b.dataset.id, act = b.dataset.act;
     const rc = b.getBoundingClientRect();
     const x = rc.left + rc.width / 2, y = rc.top;
     if (act === "tap") {
       const r = tap(state, id);
-      if (r.earned > 0) floatText((r.emergency ? "\u26A1 RUSH JOB! +$" : "+$") + fmt(r.earned), x, y, r.emergency);
+      if (r.earned > 0) floatText2(r.emergency ? "\u26A1 RUSH JOB! +$" : "+$", x, y, r.emergency, (r.emergency ? "em:" : "tap:") + id, r.earned);
       try {
         (_a = navigator.vibrate) == null ? void 0 : _a.call(navigator, r.emergency ? 40 : 8);
       } catch {
       }
     } else if (act === "hire") {
-      if (hire(state, id)) floatText("\u{1F477} +1 tech", x, y);
+      if (hire(state, id)) {
+        floatText2("\u{1F477} +1 tech", x, y, false, "hire:" + id);
+        firstBuy("hire:" + id, rc);
+      }
     } else if (act === "send") {
-      const n = dispatch(state, id, 1);
-      if (n > 0) floatText("\u{1F690} Sent out", x, y);
+      if (dispatch(state, id, 1) > 0) floatText2("\u{1F690} Sent out", x, y, false, "send:" + id);
     } else if (act === "sendall") {
       const n = sendAll(state);
-      if (n > 0) floatText(`\u{1F690} Sent ${n}`, x, y);
+      if (n > 0) floatText2(`\u{1F690} Sent ${n}`, x, y);
     } else if (act === "rush") {
       const r = rushRespond(state);
       if (r.done) {
-        floatText("\u{1F4DE} +$" + fmt(r.bonus), x, y, true);
+        floatText2("\u{1F4DE} +$", x, y, true, "rush", r.bonus);
         toast("Rush call done! Bonus $" + fmt(r.bonus));
       }
     } else if (act === "upgrade") {
-      if (buyUpgrade(state, id)) floatText("\u2B06 " + ((_c = (_b = upgradeDef(id)) == null ? void 0 : _b.name) != null ? _c : ""), x, y);
+      if (buyUpgrade(state, id)) {
+        floatText2("\u2B06 " + ((_c = (_b = upgradeDef(id)) == null ? void 0 : _b.name) != null ? _c : ""), x, y, false, "up:" + id);
+        firstBuy(id, rc);
+      }
+    } else if (act === "mike-talk" || act === "mike-send") {
+      const r = mikeChoose(state, act === "mike-talk" ? "talk" : "send", now());
+      if (r.line) toast((r.fixed ? "\u2705 " : "\u{1F4FB} ") + r.line);
+    } else if (act === "gc-accept") {
+      if (acceptProject(state)) toast("\u{1F3D7}\uFE0F Crew is on it.");
+    } else if (act === "gc-decline") {
+      declineProject(state);
+    } else if (act === "kyle-find") {
+      const r = findKyle(state);
+      if (r.found) toast("\u{1F9D1}\u200D\u{1F527} " + r.line);
+      else if (r.line) floatText2(r.line, x, y, false, "kyle");
+    } else if (act === "kyle-fire") {
+      toast(fireKyle(state).line);
     }
-    render(state, now());
-    saveNow();
+    if (act === "tap") renderSoon();
+    else render(state, now());
+    saveSoon();
   });
   document.getElementById("buy-log-toggle").addEventListener("click", () => {
     document.getElementById("buy-log").classList.toggle("open");
@@ -2073,23 +3627,71 @@ body.mike-shake { animation: mike-shake 0.4s ease-in-out; }
   document.getElementById("modal").addEventListener("click", (ev) => {
     if (ev.target === ev.currentTarget) hideModal();
   });
+  document.getElementById("sheet").addEventListener("click", (ev) => {
+    if (ev.target === ev.currentTarget) hideSheet();
+  });
+  document.getElementById("costs").addEventListener("click", () => info("costs", state));
+  document.getElementById("speed").addEventListener("click", () => {
+    const i = SPEEDS.indexOf(state.speed);
+    setSpeed(state, SPEEDS[(i + 1) % SPEEDS.length]);
+    toast(state.speed === 1 ? "Speed 1x" : `Speed ${state.speed}x (while the game is open)`);
+    render(state, now());
+    saveSoon();
+  });
+  function startTutorial() {
+    state.tutorial = 0;
+    hideSheet();
+    showTutorialStep(0);
+  }
+  function tutorialNext() {
+    state.tutorial = state.tutorial < 0 ? -1 : state.tutorial + 1;
+    if (!showTutorialStep(state.tutorial)) {
+      state.tutorial = -1;
+      hideTutorial();
+      window.scrollTo(0, 0);
+    }
+    saveSoon();
+  }
+  document.getElementById("tut-next").addEventListener("click", tutorialNext);
+  document.getElementById("tut-skip").addEventListener("click", () => {
+    state.tutorial = -1;
+    hideTutorial();
+    window.scrollTo(0, 0);
+    saveSoon();
+  });
   var resetArmed = 0;
-  document.getElementById("reset").addEventListener("click", (ev) => {
-    const b = ev.currentTarget;
+  function resetSave(btn2, label) {
     if (!resetArmed) {
       resetArmed = 1;
-      b.textContent = "Tap again to erase everything";
+      btn2.textContent = "Tap again to erase everything";
       setTimeout(() => {
         resetArmed = 0;
-        b.textContent = "Reset save";
+        btn2.textContent = label;
       }, 4e3);
       return;
     }
     resetArmed = 0;
-    b.textContent = "Reset save";
+    btn2.textContent = label;
     state = newGame(now(), now() >>> 0);
+    state.tutorial = -1;
     saveNow();
+    hideSheet();
     render(state, now());
+  }
+  document.getElementById("reset").addEventListener("click", (ev) => resetSave(ev.currentTarget, "Reset save"));
+  function openMenu() {
+    sheet("Menu", "", [
+      { label: "\u{1F3C6} Achievements", on: () => sheet(`Achievements (${state.ach.length}/${ACHIEVEMENTS.length})`, achievementsNode(state)) },
+      { label: "\u{1F4CA} Stats", on: () => sheet("Stats", statsText(state)) },
+      { label: "\u2753 How to play", on: startTutorial },
+      { label: "\u{1F3A8} Credits", on: () => sheet("Credits", "Pixel art: made for this game with PixelLab (buildings, vans, job icons, Mike). A few icons hand-pixelled in code.\nGround, roads and trees: drawn in code.\nGame by Mike's shop. Not inspection advice.") },
+      { label: "\u{1F5D1}\uFE0F Reset save", id: "menu-reset", on: (ev) => resetSave(document.getElementById("menu-reset"), "\u{1F5D1}\uFE0F Reset save") }
+    ]);
+  }
+  document.getElementById("menu-btn").addEventListener("click", openMenu);
+  document.getElementById("title-go").addEventListener("click", () => {
+    hideTitle();
+    if (state.tutorial >= 0) showTutorialStep(state.tutorial);
   });
   document.addEventListener("visibilitychange", () => {
     if (document.hidden) saveNow();
@@ -2104,6 +3706,23 @@ body.mike-shake { animation: mike-shake 0.4s ease-in-out; }
     spritesReady,
     mapRenderInfo,
     resizeMap,
+    floatCount,
+    showTitle() {
+      showTitle(loaded.ok);
+    },
+    startTutorial() {
+      hideTitle();
+      startTutorial();
+    },
+    tutorialNext,
+    openMenu,
+    info(k) {
+      info(k, state);
+    },
+    debugBubble(key = "pickup") {
+      const b = document.querySelector(`[data-act="upgrade"][data-id="${key}"]`) || document.querySelector('[data-act="hire"]');
+      bubble(firstBuyLine(key) || firstBuyLine("hire:extinguisher"), b.getBoundingClientRect());
+    },
     debugShowWelcome() {
       showWelcome(awayLines({
         seconds: 8 * 3600,
@@ -2114,6 +3733,7 @@ body.mike-shake { animation: mike-shake 0.4s ease-in-out; }
         hires: { alarm: 4, annual: 3 },
         repGained: 45e5,
         unlocked: ["office", "factory", "hospital"],
+        costs: { payroll: 31e6, wear: 4e6, tax: 9e6 },
         buys: [{ kind: "hire", id: "nfpa25a", cost: 1, reason: "Hire NFPA 25 Annual: best return" }, { kind: "upgrade", id: "sprinter", cost: 1, reason: "Buy Sprinter Van: best return" }, { kind: "upgrade", id: "gauges", cost: 1, reason: "Buy Calibrated Test Gauges: best return" }]
       }));
     },
@@ -2121,7 +3741,7 @@ body.mike-shake { animation: mike-shake 0.4s ease-in-out; }
       state.rush = { job: "sprinkler", left: 8, need: 6, taps: 2, title: title || rushTitle(state, "sprinkler") };
       render(state, now());
     },
-    debugShowMike() {
+    debugShowMike(choosing = false) {
       if (state.jobs.extinguisher.out < 1) {
         state.jobs.extinguisher.techs = Math.max(1, state.jobs.extinguisher.techs);
         state.jobs.extinguisher.out = 1;
@@ -2140,8 +3760,26 @@ body.mike-shake { animation: mike-shake 0.4s ease-in-out; }
         pulledJob: "extinguisher",
         stormed: false,
         rantAt: dur * MIKE.rantAtFraction,
-        payout: MIKE.payout
+        payout: MIKE.payout,
+        choice: choosing ? null : "send",
+        choiceLeft: choosing ? 6 : 0
       };
+      render(state, now());
+    },
+    debugShowGC() {
+      addRep(state, clientRepNeeded("plaza"));
+      state.jobs.alarm.techs = Math.max(3, state.jobs.alarm.techs);
+      state.jobs.alarm.out = state.jobs.alarm.techs;
+      state.gcOffer = makeOffer(state, "s537_plaza");
+      render(state, now());
+    },
+    debugShowKyle() {
+      if (state.jobs.extinguisher.out < 1) {
+        state.jobs.extinguisher.techs = Math.max(2, state.jobs.extinguisher.techs);
+        state.jobs.extinguisher.out = state.jobs.extinguisher.techs;
+      }
+      state.kyleIn = 0;
+      tickKyle(state, 1);
       render(state, now());
     },
     debugGiveCash(n) {
@@ -2158,7 +3796,7 @@ body.mike-shake { animation: mike-shake 0.4s ease-in-out; }
     },
     debugShowBuyLog() {
       state.upgrades.manager = Math.max(1, state.upgrades.manager || 0);
-      const samples = ["Used Pickup, $1.5K", "Extinguishers, $31", "Van Maintenance, $3.1K", "Tools & Test Gear, $2.5K", "Alarm Verification, $150", "Cargo Van, $125K", "Pro Tool Kit, $5.0K", "Annual Alarm, $1.5K", "Calibrated Test Gauges, $400K", "Sprinklers, $15K", "extra that should be dropped, $1"];
+      const samples = ["Used Pickup, $1.5K", "Extinguishers, $31", "Van Maintenance, $3.1K", "Tools & Test Gear, $2.5K", "Alarm Tests, $150", "Cargo Van, $125K", "Pro Tool Kit, $5.0K", "Annual Alarm, $1.5K", "Calibrated Test Gauges, $400K", "Sprinklers, $15K", "extra that should be dropped, $1"];
       state.buyLog = samples.slice(0, 10).map((text, i) => ({ text, cost: 1e3 + i }));
       document.getElementById("buy-log").classList.add("open");
       render(state, now());
@@ -2182,16 +3820,18 @@ body.mike-shake { animation: mike-shake 0.4s ease-in-out; }
     saveNow();
     render(state, now());
   }
+  if (!navigator.webdriver) showTitle(loaded.ok);
   setInterval(tick, 100);
   var lastDraw = 0;
-  function frame(ts) {
+  function frame2(ts) {
     if (ts - lastDraw > 33) {
       lastDraw = ts;
       drawMap(state, now());
+      drawFloats();
     }
-    requestAnimationFrame(frame);
+    requestAnimationFrame(frame2);
   }
-  requestAnimationFrame(frame);
+  requestAnimationFrame(frame2);
 })();
 
 </script>
